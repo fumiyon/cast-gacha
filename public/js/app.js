@@ -1,0 +1,355 @@
+import CONFIG from './config.js';
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const REGIONS=[
+ ['hokkaido','北海道','北海道'],
+ ['tohoku','東北','青森,岩手,宮城,秋田,山形,福島'],
+ ['kanto','関東','茨城,栃木,群馬,埼玉,千葉,東京,神奈川'],
+ ['chubu','中部','新潟,富山,石川,福井,山梨,長野,岐阜,静岡,愛知'],
+ ['kansai','関西','三重,滋賀,京都,大阪,兵庫,奈良,和歌山'],
+ ['chushikoku','中国・四国','鳥取,島根,岡山,広島,山口,徳島,香川,愛媛,高知'],
+ ['kyushu','九州・沖縄','福岡,佐賀,長崎,熊本,大分,宮崎,鹿児島,沖縄']
+].map(([id,n,p])=>({id,n,prefs:p.split(',')}));
+const PREFS=REGIONS.flatMap(r=>r.prefs);
+const regionOf=p=>REGIONS.find(r=>r.prefs.includes(p));
+
+/* サンプル(登録が0件のときだけ使う) */
+const SAREA=[['北海道','すすきの'],['宮城','国分町'],['東京','歌舞伎町'],['東京','六本木'],['東京','銀座'],['神奈川','関内'],['愛知','錦'],['愛知','栄'],['石川','片町'],['大阪','北新地'],['大阪','ミナミ'],['京都','祇園'],['兵庫','三宮'],['広島','流川'],['愛媛','二番町'],['福岡','中洲'],['熊本','中央街'],['鹿児島','天文館'],['沖縄','松山']];
+const NAMES='あいり,ありさ,いちか,えま,かのん,きらら,くるみ,ここな,さき,さくら,しおん,すず,せいら,つばさ,なつき,にこ,のあ,はるな,ひかり,ひより,ふうか,まお,まりあ,みう,みお,みれい,めい,もえ,ゆあ,ゆな,ゆめ,らん,りお,りこ,りな,るい,るか,れい'.split(',');
+const SUR='桜井,月城,白石,星野,水瀬,紅,天音,九条,黒瀬,夏目,一ノ瀬,小春,日向,藤,姫川,如月,朝比奈,神楽'.split(',');
+const STORE='Club Lumière,Lounge Étoile,Club Velvet,Club Aurora,Lounge Muse,Club Celeste,Club Opal,Lounge Lilac,Club Sirius,Club Ciel'.split(',');
+const MSG='今夜もかんぱいしよ!,お酒よりおしゃべりが好き,この街の夜景が自慢です,ダーツなら負けません,カラオケのデュエット募集中,地元のおいしいお店知ってます,ゆっくり飲むのが好き,笑顔で待ってます,ネイルは毎週チェンジ派,出張で来たらぜひ寄ってね'.split(',');
+const STIER=['SECRET','PRISM','PRISM','HOLO','HOLO','HOLO','KIRA','KIRA','KIRA','KIRA','GOLD','GOLD','GOLD','GOLD','GOLD','GOLD','SILVER','SILVER','SILVER','SILVER','SILVER','SILVER','SILVER','SILVER'];
+const SAMPLE=NAMES.map((nm,n)=>{const [pref,area]=SAREA[n%SAREA.length];const r=regionOf(pref);return{rar:STIER[(n*7)%NAMES.length]||'N',id:'s'+n,name:SUR[(n*7)%SUR.length]+' '+nm,pref,area,store:STORE[(n*3)%STORE.length],msg:MSG[(n*5)%MSG.length],r:r.id,i:n,ig:'',tt:'',photo:''}});
+let REAL=[],CAST=SAMPLE,byId={};
+function rebuild(){CAST=REAL.length?REAL:SAMPLE;byId=Object.fromEntries([...SAMPLE,...REAL].map(c=>[c.id,c]));drawStack();total();if(!$('#v-dex').hidden)renderDex()}
+
+const FIN=[['SECRET',.3,'シークレット','#ffe9a8'],['PRISM',1.2,'プリズム','#ff7ab6'],['HOLO',3.5,'ホロ','#7bf0d9'],['KIRA',8,'キラ','#ff9ac8'],['GOLD',15,'ゴールド','#e8c46a'],['SILVER',25,'シルバー','#d4dbe6'],['N',47,'ノーマル','#7f7a85']];
+const FORD=['N','SILVER','GOLD','KIRA','HOLO','PRISM','SECRET'];
+const fname=f=>FIN.find(a=>a[0]==f)[2];
+const KEY='cast-gacha-web-v1';
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.own)S={own:{},pulls:0,adult:false};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let region='all',dregion='all';
+
+const okPhoto=p=>typeof p=='string'&&(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p)&&p.length<300000||/^https:\/\/firebasestorage\.googleapis\.com\/[^\s"'<>]+$/.test(p));
+const okHandle=h=>typeof h=='string'&&/^[A-Za-z0-9._]{1,30}$/.test(h);
+function hashI(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)%997}
+let uid=0;
+function portrait(c){
+  const k=++uid,h=c.i%3,col=`hsl(${(c.i*47)%360} 70% 55%)`;
+  let sp='';for(let j=0;j<9;j++){const x=(c.i*37+j*53)%100,y=(c.i*29+j*71)%90+5;sp+=`<circle cx="${x}" cy="${y}" r="${(j%3)*.5+.6}" fill="#fff" opacity=".7"/>`}
+  const back=[`M29 52Q26 18 50 17Q74 18 71 52L77 112Q50 120 23 112Z`,`M30 50Q27 19 50 18Q73 19 70 50L72 80Q50 86 28 80Z`,`M32 48Q31 23 50 22Q69 23 68 48Z`][h];
+  const bun=h==2?`<circle cx="50" cy="17" r="10" fill="#1b0f18" stroke="${col}" stroke-opacity=".7"/>`:'';
+  return `<svg viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="#140a14"/></linearGradient><radialGradient id="l${k}" cx=".5" cy=".32" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="100" height="140" fill="url(#g${k})"/><rect width="100" height="140" fill="url(#l${k})"/>${sp}${bun}<path d="${back}" fill="#1b0f18" stroke="${col}" stroke-opacity=".7"/><path d="M16 140Q18 100 50 95Q82 100 84 140Z" fill="#1b0f18" stroke="${col}" stroke-opacity=".8"/><rect x="45" y="70" width="10" height="20" fill="#1b0f18"/><ellipse cx="50" cy="52" rx="15" ry="19" fill="#1b0f18" stroke="#fff" stroke-opacity=".35"/><path d="M35 46Q38 30 50 30Q62 30 66 46Q56 38 44 40Z" fill="#1b0f18"/><path d="M36 99Q50 112 64 99" fill="none" stroke="#f6dc9c" stroke-width="1.3" stroke-dasharray="1 2.4"/></svg>`;
+}
+function card(c,f,o={}){
+  const tag=o.btn?'button':'div';
+  return `<${tag} class="card f-${f} ${o.cls||''}" data-id="${esc(c.id)}" ${o.style?`style="${o.style}"`:''} aria-label="${esc(c.name)}">
+  <div class="art">${okPhoto(c.photo)?`<img alt="" loading="lazy" src="${esc(c.photo)}">`:portrait(c)}</div>
+  <span class="rb">${fname(f)}</span><span class="gm">${FORD.map((k,i)=>`<i class="${i<=FORD.indexOf(f)?'on':''}"></i>`).join('')}</span>
+  <div class="foot"><div class="nm">${esc(c.name)}</div><div class="st">${esc(c.store)} ・ ${esc(c.area)}</div></div></${tag}>`;
+}
+const best=id=>byId[id]&&byId[id].rar||'N';
+function total(){$('#tot').textContent=`収録 ${CAST.length}人${REAL.length?'':'(サンプル表示中)'} / 引いた回数 ${S.pulls}`}
+
+/* tabs */
+function show(v){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==v));
+  ['gacha','dex','apply','admin'].forEach(x=>{const e=$('#v-'+x);if(e)e.hidden=x!=v});const ft=$('#foot');if(ft)ft.hidden=v=='apply'||v=='admin';
+  if(v=='dex')renderDex();if(v=='apply')renderPrev();if(v=='admin')renderAdmin();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* gacha */
+const chipList=sel=>[['all','全国'],...REGIONS.map(r=>[r.id,r.n])].map(([id,nm])=>`<button data-r="${id}" aria-pressed="${id==sel}">${nm}</button>`).join('');
+function drawChips(){$('#regions').innerHTML=chipList(region)}
+$('#regions').onclick=e=>{const b=e.target.closest('[data-r]');if(b){region=b.dataset.r;drawChips()}};
+function drawStack(){const p=CAST.length>=3?[CAST[2],CAST[1],CAST[0]]:[SAMPLE[20],SAMPLE[31],SAMPLE[0]];$('#stack').innerHTML=[[p[0],-14,-58],[p[1],10,-46],[p[2],0,-50]].map(([c,r,x])=>card(c,c.rar,{style:`transform:translate(${x}%,-50%) rotate(${r}deg)`})).join('')}
+const LG={N:'#c9c4cf',SILVER:'linear-gradient(180deg,#fff,#cfd7e2)',GOLD:'linear-gradient(180deg,#fff1c2,#e0b655)',KIRA:'linear-gradient(90deg,#ffb3d6,#ffe3f0)',HOLO:'linear-gradient(90deg,#9ff5e4,#b4c3ff,#ffc2dd)',PRISM:'linear-gradient(90deg,#ffa3cb,#ffe08f,#9ff5e4,#b4c3ff)',SECRET:'#000;color:#ffe9a8;outline:1px solid #ffe9a8'};
+$('#rates').innerHTML=FIN.map(([f,w,j])=>`<span class="rate"><b style="background:${LG[f]}">${j}</b>${w}%</span>`).join('');
+function roll(pool,min=0){
+  const fs=FIN.filter(([k])=>FORD.indexOf(k)>=min&&pool.some(c=>c.rar==k));if(!fs.length)return null;
+  const sum=fs.reduce((s,a)=>s+a[1],0);let x=Math.random()*sum,f=fs[fs.length-1][0];for(const [k,w] of fs){if(x<w){f=k;break}x-=w}
+  const t=pool.filter(c=>c.rar==f);const c=t[Math.floor(Math.random()*t.length)];return{c,f};
+}
+/* ---------- レア演出 ---------- */
+const FX=$('#fx'),FXC=FX.querySelector('canvas'),RM=matchMedia('(prefers-reduced-motion: reduce)');
+const tcol=f=>FIN.find(a=>a[0]==f)[3];
+let AC=null;
+function tone(freq,t0,dur,vol=.12,type='triangle'){if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=freq;const t=AC.currentTime+t0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.05)}catch(e){}}
+function noise(dur,vol=.2,freq=800){if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*dur,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const src=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();src.buffer=b;fl.type='lowpass';fl.frequency.value=freq;g.gain.value=vol;src.connect(fl).connect(g).connect(AC.destination);src.start()}catch(e){}}
+const chime=i=>tone(440*Math.pow(2,(i*3)/12),0,.35);
+function fanfare(i){const base=[523,659,784,1047];base.forEach((f,k)=>tone(f*(i>=5?1.26:1),k*.09,.6,.1));if(i>=5)[1319,1568,2093].forEach((f,k)=>tone(f,.4+k*.08,.8,.07,'sine'))}
+function sndLabel(){FX.querySelector('.snd').textContent=S.mute?'音 OFF':'音 ON'}
+FX.querySelector('.snd').onclick=e=>{e.stopPropagation();S.mute=!S.mute;save();sndLabel()};
+let parts=[],raf=0,spark=0;
+function burst(n,cols){const r=FXC.getBoundingClientRect(),cx=r.width/2,cy=r.height*.43;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=2+Math.random()*7;parts.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,l:1,c:cols[i%cols.length],s:2+Math.random()*3.5,st:Math.random()<.4})}}
+function loop(){
+  const dpr=devicePixelRatio||1,W=FXC.clientWidth,H=FXC.clientHeight;if(FXC.width!=W*dpr){FXC.width=W*dpr;FXC.height=H*dpr}
+  const x=FXC.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  if(spark&&Math.random()<spark)parts.push({x:Math.random()*W,y:-10,vx:(Math.random()-.5)*.6,vy:1+Math.random()*2,l:1.6,c:spark>.5?'#ffe9a8':'#fff',s:1.5+Math.random()*2.5,st:true});
+  parts=parts.filter(p=>p.l>0);
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=(p.g??.08);p.vx*=.985;p.l-=.011;x.globalAlpha=Math.max(0,Math.min(1,p.l));x.fillStyle=p.c;
+    if(p.pt){p.vx+=Math.sin(p.y/28+p.s)*.06;x.save();x.translate(p.x,p.y);x.rotate(p.y/40+p.s);x.beginPath();x.ellipse(0,0,p.s*1.6,p.s*.8,0,0,7);x.fill();x.restore();continue}
+    if(p.tr){x.strokeStyle=p.c;x.lineWidth=p.s;x.lineCap='round';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-p.vx*9,p.y-p.vy*9);x.stroke();continue}
+    if(p.b){x.strokeStyle=p.c;x.lineWidth=1.2;x.beginPath();x.arc(p.x,p.y,p.s,0,7);x.stroke();continue}
+    if(p.st){x.beginPath();const s=p.s*1.6;x.moveTo(p.x,p.y-s);x.lineTo(p.x+s*.3,p.y-s*.3);x.lineTo(p.x+s,p.y);x.lineTo(p.x+s*.3,p.y+s*.3);x.lineTo(p.x,p.y+s);x.lineTo(p.x-s*.3,p.y+s*.3);x.lineTo(p.x-s,p.y);x.lineTo(p.x-s*.3,p.y-s*.3);x.fill()}
+    else x.fillRect(p.x,p.y,p.s,p.s)}
+  x.globalAlpha=1;raf=requestAnimationFrame(loop);
+}
+function cinematic(c,f,force){
+  return new Promise(res=>{
+    const idx=FORD.indexOf(f);let skip=false,done=false,wake=null;
+    const wait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(r,ms);wake=()=>{clearTimeout(t);r()}});
+    const bk=FX.querySelector('.bk');
+    FX.className='';FX.style.setProperty('--c',tcol('GOLD'));bk.className='bk shake';bk.textContent='?';FX.querySelector('.say').className='say';FX.querySelector('.fc').classList.remove('rise');
+    FX.querySelector('.fr').innerHTML=card(c,f);
+    FX.querySelector('.tt b').innerHTML=[...fname(f)].map((ch,i)=>`<i style="--d:${i}">${esc(ch)}</i>`).join('');
+    const big=idx>=5;FX.querySelector('.pillar').classList.remove('go');
+    FX.querySelector('.tt span').textContent=`${c.name} ・ ${c.store}`;
+    sndLabel();parts=[];spark=0;FX.hidden=false;cancelAnimationFrame(raf);loop();
+    const finish=()=>{if(done)return;done=true;FX.hidden=true;FX.querySelector('.say').className='say';cancelAnimationFrame(raf);parts=[];res()};
+    let ready=false;
+    FX.onclick=()=>{if(ready)finish();else{skip=true;if(wake)wake()}};
+    (async()=>{
+      const SAY=FX.querySelector('.say');
+      const say=(t,cls='')=>{SAY.textContent=t;SAY.className='say '+cls;SAY.style.fontSize='';const mw=FX.clientWidth*.9;if(SAY.offsetWidth>mw)SAY.style.fontSize=Math.floor(parseFloat(getComputedStyle(SAY).fontSize)*mw/SAY.offsetWidth*.96)+'px';void SAY.offsetWidth;SAY.classList.add('on')};
+      const hush=()=>SAY.className='say';
+      const setC=k=>FX.style.setProperty('--c',k.startsWith('#')?k:tcol(k));
+      const pulse=()=>{bk.classList.remove('pulse');void bk.offsetWidth;bk.classList.add('pulse')};
+      const quake=async ms=>{FX.classList.add('quake');await wait(ms);FX.classList.remove('quake')};
+      const bolt=()=>{const b=FX.querySelector('.bolt');b.style.transform=`scaleX(${Math.random()<.5?-1:1})`;b.classList.remove('go');void b.offsetWidth;b.classList.add('go');const fl=FX.querySelector('.flash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');noise(.9,.35,500)};
+      const climb=async(from,ms)=>{for(let k=from;k<=idx;k++){if(skip)break;setC(FORD[k]);pulse();chime(k-1);if(k>=3)say(fname(FORD[k]));await wait(ms)}};
+      const PRE={
+        promote:async()=>{chime(0);await wait(big?900:650);await climb(3,big?560:420)},
+        champagne:async()=>{const fc=FX.querySelector('.fc');fc.classList.remove('rise');void fc.offsetWidth;fc.classList.add('rise');bk.classList.remove('shake');
+          say('かんぱーい!');const r=FXC.getBoundingClientRect();
+          for(let i=0;i<90;i++)parts.push({x:Math.random()*r.width,y:r.height+Math.random()*120,vx:(Math.random()-.5)*.4,vy:-(1.5+Math.random()*3),g:-.01,l:1.4,c:Math.random()<.5?'#ffe9a8':'#fff',s:2+Math.random()*5,b:1});
+          noise(.15,.4,2500);tone(1200,.02,.15,.08,'sine');await wait(1500);fc.classList.remove('rise');await climb(3,380)},
+        roulette:async()=>{bk.classList.remove('shake');const seq=[];for(let k=0;k<14;k++)seq.push(FORD[k%7]);for(let k=0;k<=idx;k++)seq.push(FORD[k]);
+          for(let i=0;i<seq.length;i++){if(skip)break;setC(seq[i]);say(fname(seq[i]));tone(1400,0,.05,.06,'square');await wait(50+Math.pow(i/seq.length,3)*420)}
+          pulse();chime(idx);await wait(500)},
+        thunder:async()=>{setC('#8fa8ff');say('ゴゴゴゴ…','dim');tone(55,0,1.2,.2,'sawtooth');await wait(700);bolt();await quake(350);await wait(350);setC(f);bolt();pulse();await quake(350);hush();await wait(300)},
+        neon:async()=>{bk.classList.remove('shake');setC('#ff5fa2');say('✦ OPEN ✦','neon');for(let i=0;i<6;i++)tone(118,i*.18,.12,.05,'sawtooth');await wait(1500);hush();await climb(3,360)},
+        petals:async()=>{say('薔薇の嵐');const r=FXC.getBoundingClientRect();for(let i=0;i<140;i++)parts.push({x:Math.random()*r.width,y:-20-Math.random()*r.height*.8,vx:(Math.random()-.5)*1.5,vy:1.5+Math.random()*2,g:.005,l:2.2,c:['#ff5fa2','#c9184a','#ff9ac8','#fff'][i%4],s:3+Math.random()*4,pt:1});
+          tone(659,0,.5,.06,'sine');tone(880,.25,.6,.06,'sine');await wait(1600);hush();await climb(3,380)},
+        disco:async()=>{bk.classList.remove('shake');FX.classList.add('disco');say('PARTY TIME','neon');for(let i=0;i<8;i++){tone(65,i*.25,.18,.25,'sine');if(i%2)noise(.05,.15,6000)}await wait(2000);hush();await climb(3,330)},
+        countdown:async()=>{bk.classList.remove('shake');for(const n of ['3','2','1']){if(skip)break;say(n,'huge');tone(880,0,.12,.1,'square');pulse();await wait(650)}hush();tone(1760,0,.3,.1,'square');await wait(200);await climb(3,300)},
+        heart:async()=>{FX.classList.add('heart');say('ドキ…ドキ…','dim');for(let i=0;i<4;i++){if(skip)break;tone(60,0,.12,.35,'sine');tone(55,.16,.14,.3,'sine');pulse();await wait(700-i*120)}FX.classList.remove('heart');hush();await climb(3,380)},
+        stars:async()=>{bk.classList.remove('shake');say('流れ星に願いを…','dim');const r=FXC.getBoundingClientRect();
+          for(let k=0;k<6&&!skip;k++){parts.push({x:r.width*(.3+Math.random()*.9),y:-10,vx:-(6+Math.random()*4),vy:3+Math.random()*3,g:0,l:1.2,c:k%2?'#fff':'#ffe9a8',s:2.2,tr:1});tone(1568+k*120,0,.4,.05,'sine');await wait(260)}
+          await wait(500);hush();await climb(3,380)},
+        typing:async()=>{bk.classList.remove('shake');const t='運命の出会いは…';for(let i=1;i<=t.length;i++){if(skip)break;say(t.slice(0,i));SAY.classList.add('on');tone(2200,0,.02,.05,'square');await wait(130)}await wait(600);hush();await climb(3,330)},
+        blackout:async()=>{bk.classList.remove('shake');bk.classList.add('grey');setC('#7f7a85');say('ノーマル…','dim');await wait(1000);
+          hush();tone(440,0,.5,.1,'sawtooth');tone(220,.15,.6,.1,'sawtooth');tone(110,.3,.8,.1,'sawtooth');await wait(450);FX.classList.add('bo');await wait(1300);
+          say('……停電?','dim');await wait(900);tone(60,0,.12,.35,'sine');tone(55,.16,.14,.3,'sine');await wait(700);tone(60,0,.12,.35,'sine');tone(55,.16,.14,.3,'sine');await wait(600);
+          hush();bk.classList.remove('grey');setC(f);noise(.2,.5,4000);FX.classList.remove('bo');const fl=FX.querySelector('.flash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');say('復活!!');await quake(400);await climb(1,240)},
+        shatter:async()=>{bk.classList.remove('shake');bk.classList.add('grey');bk.textContent='ハズレ';setC('#7f7a85');say('残念…','dim');tone(330,0,.4,.08,'sine');tone(262,.35,.7,.08,'sine');await wait(1500);
+          bk.classList.add('crack','shake');noise(.12,.5,5000);await wait(350);noise(.12,.5,5000);await wait(300);
+          const r=FXC.getBoundingClientRect();for(let i=0;i<60;i++){const a=Math.random()*Math.PI*2,v=3+Math.random()*8;parts.push({x:r.width/2,y:r.height*.43,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:i%2?'#cfd7e2':'#7f7a85',s:3+Math.random()*5})}
+          noise(.5,.6,7000);bk.className='bk shake';bk.textContent='?';say('…じゃなかった!!');await quake(450);await climb(2,280)},
+        closing:async()=>{bk.classList.remove('shake');bk.classList.add('grey');setC('#7f7a85');say('本日の営業は終了しました','dim');FX.classList.add('closed');[392,330,262,196].forEach((q,i)=>tone(q,i*.3,.5,.08,'sine'));await wait(2000);
+          tone(800,0,.06,.15,'square');await wait(220);tone(800,0,.06,.15,'square');await wait(500);say('…と思いきや!');bk.classList.remove('grey');setC(f);FX.classList.remove('closed');noise(.3,.3,3000);await wait(500);await climb(1,260)},
+        rewind:async()=>{bk.classList.remove('shake');for(let k=idx;k>=0;k--){if(skip)break;setC(FORD[k]);pulse();tone(300+k*80,0,.2,.07,'sine');await wait(260)}
+          bk.classList.add('grey');say('ノーマル…','dim');await wait(1000);FX.classList.add('vhs');say('◀◀ 巻き戻し','red');for(let i=0;i<12;i++)tone(1800-i*90,i*.05,.05,.05,'square');await wait(1100);
+          FX.classList.remove('vhs');bk.classList.remove('grey');hush();await climb(1,220)},
+        interrupt:async()=>{bk.classList.remove('shake');bk.classList.add('grey');setC('#7f7a85');say('ノーマル…','dim');await wait(1200);
+          bk.classList.remove('grey');setC(f);say('ちょっと待った!!','huge');tone(196,0,.25,.2,'sawtooth');tone(147,.05,.3,.2,'square');await quake(600);await wait(400);hush();await climb(2,300)},
+        glitch:async()=>{FX.classList.add('glitch');say('ERROR','red');for(let i=0;i<6;i++)setTimeout(()=>noise(.08,.4,8000),i*180);await wait(1300);
+          FX.classList.remove('glitch');FX.classList.add('bo');hush();await wait(500);const t='SYSTEM REBOOT…';for(let i=1;i<=t.length;i++){if(skip)break;say(t.slice(0,i),'red');SAY.classList.add('on');tone(2400,0,.02,.04,'square');await wait(70)}
+          await wait(400);FX.classList.remove('bo');hush();setC(f);await climb(1,240)},
+        fakeout:async()=>{bk.classList.remove('shake');bk.classList.add('grey');setC('#7f7a85');say('ノーマル…','dim');tone(262,0,.5,.08,'sine');tone(220,.3,.6,.08,'sine');await wait(1300);
+          bk.classList.remove('grey');bk.classList.add('crack','shake');noise(.35,.5,3000);say('…まだだ!');await quake(500);bk.classList.remove('crack');await climb(1,300)}
+      };
+      const pats=['promote','champagne','roulette','thunder','neon','petals','disco','countdown','heart','stars','typing'];
+      const rev=['fakeout','blackout','shatter','closing','rewind','interrupt','glitch'];
+      const pick=a=>a[Math.floor(Math.random()*a.length)];
+      await PRE[force&&PRE[force]?force:(idx>=5&&Math.random()<.45?pick(rev):pick(pats))]();FX.classList.remove('disco','heart','bo','bo2','vhs','glitch','closed');
+      setC(f);hush();
+      if(big&&!skip){
+        FX.classList.add('closed');tone(196,0,.3,.15,'sawtooth');await wait(550);
+        say('!?','huge');FX.classList.add('quake');tone(110,0,.6,.2,'sawtooth');tone(82,.05,.8,.2,'square');await wait(1000);FX.classList.remove('quake');hush();
+        if(f=='SECRET'){bk.classList.remove('shake');bk.textContent='';FX.classList.add('SECRET');[0,.45].forEach(t=>tone(55,t,.35,.25,'sine'));await wait(1000)}
+        const fl0=FX.querySelector('.flash');
+        for(let k=0;k<3&&!skip;k++){fl0.classList.remove('go');void fl0.offsetWidth;fl0.classList.add('go');tone(880+k*220,0,.15,.08,'square');await wait(220)}
+      }
+      FX.className=f+' open'+(big?' big':'');bk.classList.remove('shake');
+      if(big){const pl=FX.querySelector('.pillar');pl.classList.remove('go');void pl.offsetWidth;pl.classList.add('go')}
+      const fl=FX.querySelector('.flash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
+      fanfare(idx);
+      const cols=f=='PRISM'?['#ff7ab6','#ffd36b','#7bf0d9','#8fa8ff','#fff']:f=='SECRET'?['#ffe9a8','#fff4c8','#b88a2a','#fff']:[tcol(f),'#fff'];
+      burst([0,0,40,70,100,150,220][idx],cols);spark=f=='SECRET'?.9:f=='PRISM'?.35:idx>=3?.12:0;
+      if(big){const r=FXC.getBoundingClientRect();for(let k=0;k<6;k++)setTimeout(()=>{if(done)return;const bx=r.width*(.15+Math.random()*.7),by=r.height*(.12+Math.random()*.45);for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,v=1.5+Math.random()*5;parts.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:cols[(i+k)%cols.length],s:2+Math.random()*2.5,st:i%3==0})}tone(300+Math.random()*500,0,.25,.05,'sine')},600+k*380)}
+      await new Promise(r=>setTimeout(r,big?1400:500));ready=true;
+    })();
+  });
+}
+async function pull(cnt){
+  const pool=region=='all'?CAST:CAST.filter(c=>c.r==region);
+  const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;
+  if(!pool.length){$('#res').hidden=false;$('#restitle').textContent=`${rn}にはまだ掲載キャストがいません`;$('#gres').innerHTML='';$('#share').hidden=true;return}
+  const got=Array.from({length:cnt},()=>roll(pool));if(cnt==10&&!got.some(g=>FORD.indexOf(g.f)>=2)){const g=roll(pool,2);if(g)got[9]=g}
+  got.forEach(({c})=>{const o=S.own[c.id];if(!o)S.own[c.id]={n:1};else o.n++});
+  S.pulls+=cnt;save();total();
+  const topI=Math.max(...got.map(g=>FORD.indexOf(g.f)));
+  if(topI>=2&&!RM.matches){const t=got.find(g=>FORD.indexOf(g.f)==topI);$('#p1').disabled=$('#p10').disabled=true;await cinematic(t.c,t.f);$('#p1').disabled=$('#p10').disabled=false}
+  const tp=FORD[Math.max(...got.map(g=>FORD.indexOf(g.f)))];
+  $('#restitle').textContent=`${rn}から${cnt}枚 ・ 最高 ${fname(tp)}`;
+  $('#gres').innerHTML=got.map(({c,f},i)=>card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.08}s`})).join('');
+  const top=got.slice().sort((a,b)=>FORD.indexOf(b.f)-FORD.indexOf(a.f))[0];
+  const txt=`キャストガチャで${top.c.pref}・${top.c.area}の「${top.c.name}」(${top.c.store})を引いた!【${fname(top.f)}】\n#キャストガチャ`;
+  $('#share').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt);$('#share').hidden=false;
+  $('#res').hidden=false;
+}
+$('#p1').onclick=()=>pull(1);$('#p10').onclick=()=>pull(10);
+$('#gres').onclick=e=>{const c=e.target.closest('.card');if(c)openCard(c.dataset.id)};
+
+/* dex */
+function renderDex(){
+  const q=$('#q').value.trim();
+  const own=CAST.filter(c=>S.own[c.id]).length;
+  $('#dexn').textContent=`${own} / ${CAST.length}`;
+  $('#prog').innerHTML=REGIONS.map(r=>{const all=CAST.filter(c=>c.r==r.id),g=all.filter(c=>S.own[c.id]).length;return `<div>${r.n} <span class="note">${g}/${all.length}</span><b><i style="width:${all.length?g/all.length*100:0}%"></i></b></div>`}).join('');
+  $('#dregions').innerHTML=chipList(dregion);
+  let list=CAST.filter(c=>dregion=='all'||c.r==dregion);
+  if(q)list=list.filter(c=>S.own[c.id]&&(c.name+c.store+c.pref+c.area).includes(q));
+  $('#dex').innerHTML=list.length?list.map(c=>S.own[c.id]?card(c,best(c.id),{btn:1}):'<div class="card back">?</div>').join(''):`<div class="empty">${q?'集めたカードの中に見つかりません':'まだカードがありません'}</div>`;
+}
+$('#q').oninput=renderDex;
+$('#dregions').onclick=e=>{const b=e.target.closest('[data-r]');if(b){dregion=b.dataset.r;renderDex()}};
+$('#dex').onclick=e=>{const c=e.target.closest('.card[data-id]');if(c)openCard(c.dataset.id)};
+
+/* detail */
+function openCard(id){
+  const c=byId[id],o=S.own[id];if(!c||!o)return;
+  const sns=(okHandle(c.ig)?`<a class="btn" href="https://www.instagram.com/${c.ig}/" target="_blank" rel="noopener">Instagram</a>`:'')+(okHandle(c.tt)?`<a class="btn" href="https://www.tiktok.com/@${c.tt}" target="_blank" rel="noopener">TikTok</a>`:'');
+  $('#mbox').innerHTML=`${card(c,best(id))}<div><h3>${esc(c.name)}</h3><div class="cp">「${esc(c.msg||'よろしくお願いします')}」</div>
+  <dl><dt>お店</dt><dd>${esc(c.store)}</dd><dt>エリア</dt><dd>${esc(c.pref)}・${esc(c.area)}</dd><dt>引いた回数</dt><dd>${o.n}回</dd><dt>レア度</dt><dd>${fname(best(id))}</dd></dl>
+  <div class="btns">${sns}<button id="mx">閉じる</button></div>
+  ${id.startsWith('s')?'<p class="note">架空のサンプルキャストです。</p>':''}</div>`;
+  $('#modal').hidden=false;$('#mx').onclick=()=>$('#modal').hidden=true;
+}
+$('#modal').onclick=e=>{if(e.target.id=='modal')$('#modal').hidden=true};
+document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#modal').hidden=true});
+
+/* ---------- 申請(公開ページ) ---------- */
+const IS_ADMIN_PAGE=document.body.dataset.page==='admin';
+$('#pref').innerHTML='<option value="">選択</option>'+PREFS.map(p=>`<option>${p}</option>`).join('');
+let aphoto='',FB=null,MINE=[],PEND=[],renderAdmin=()=>{},adminAuth=()=>{},mineUnsub=null;
+function formData(){const f=new FormData($('#af'));const g=k=>String(f.get(k)||'').trim();return{name:g('name'),store:g('store'),pref:g('pref'),area:g('area'),ig:g('ig').replace(/^@/,''),tt:g('tt').replace(/^@/,''),msg:g('msg')}}
+function renderPrev(){const d=formData();$('#apv').innerHTML=card({id:'pv',i:7,name:d.name||'源氏名',store:d.store||'店名',pref:d.pref||'都道府県',area:d.area||'エリア',photo:aphoto},'GOLD')}
+$('#af').oninput=renderPrev;
+$('#aphoto').onchange=e=>{const f=e.target.files[0];if(!f){aphoto='';renderPrev();return}const img=new Image();img.onload=()=>{const W=360,H=504,cv=document.createElement('canvas');cv.width=W;cv.height=H;const s=Math.max(W/img.width,H/img.height);cv.getContext('2d').drawImage(img,(W-img.width*s)/2,(H-img.height*s)/2,img.width*s,img.height*s);aphoto=cv.toDataURL('image/jpeg',.8);URL.revokeObjectURL(img.src);renderPrev()};img.src=URL.createObjectURL(f)};
+function amsg(t,bad){$('#amsg').textContent=t;$('#amsg').style.color=bad?'var(--pink)':'var(--gold2)'}
+$('#af').onsubmit=async e=>{
+  e.preventDefault();const d=formData(),f=new FormData($('#af'));
+  const miss=[!d.name&&'源氏名',!d.store&&'店名',!d.pref&&'都道府県',!d.area&&'エリア',!f.get('c1')&&'本人の同意',!f.get('c2')&&'店舗の同意',!f.get('c3')&&'18歳以上の確認'].filter(Boolean);
+  if(miss.length)return amsg(`未入力: ${miss.join('、')}`,1);
+  if(d.ig&&!okHandle(d.ig))return amsg('Instagramは英数字・ピリオド・アンダーバーで入力してください',1);
+  if(d.tt&&!okHandle(d.tt))return amsg('TikTokは英数字・ピリオド・アンダーバーで入力してください',1);
+  if(!FB)return amsg('現在、申請を受け付けられません。時間をおいてお試しください。',1);
+  $('#asub').disabled=true;amsg('送信中…');
+  try{
+    const {fs,st,auth,F}=FB;
+    if(!auth.currentUser)await F.signInAnonymously(auth);
+    const uid=auth.currentUser.uid,id=F.doc(F.collection(fs,'applications')).id;
+    let photoPath='';
+    if(aphoto){const blob=await (await fetch(aphoto)).blob();photoPath=`photos/${id}.jpg`;await F.uploadBytes(F.sref(st,photoPath),blob,{contentType:'image/jpeg'})}
+    await F.setDoc(F.doc(fs,'applications',id),{...d,photoPath,uid,status:'pending',at:Date.now(),consent:true});
+    $('#af').reset();aphoto='';renderPrev();amsg('申請しました。運営が確認して承認するとガチャに登場します。');
+    watchMine();
+  }catch(err){console.error(err);amsg('申請できませんでした。時間をおいてもう一度お試しください。',1)}
+  $('#asub').disabled=false;
+};
+const ST={pending:['審査中','wait'],approved:['掲載中','ok'],rejected:['見送り','ng'],stopped:['掲載停止','ng']};
+function appRow(a,btns){const s=ST[a.status]||ST.pending;const c={id:'x',i:hashI(a._id||'x'),name:a.name,store:a.store,pref:a.pref,area:a.area,photo:a.photo};
+  return `<div class="row">${card(c,'N')}<div><b>${esc(a.name)} <span class="tag ${s[1]}">${s[0]}</span></b><span class="note">${esc(a.store)} ・ ${esc(a.pref)}・${esc(a.area)}${a.ig?` ・ IG @${esc(a.ig)}`:''}${a.tt?` ・ TT @${esc(a.tt)}`:''}</span>${a.msg?`<div class="note">「${esc(a.msg)}」</div>`:''}</div><div class="btns">${btns}</div></div>`}
+function renderMine(){$('#mine').innerHTML=MINE.length?MINE.map(a=>appRow(a,a.status=='pending'?`<button data-cancel="${esc(a._id)}">取り下げ</button>`:'')).join(''):'<p class="note">まだ申請はありません(この端末から送った申請が表示されます)</p>'}
+$('#mine').onclick=async e=>{const id=e.target.dataset.cancel;if(!id||!FB)return;e.target.disabled=true;try{await FB.F.deleteDoc(FB.F.doc(FB.fs,'applications',id))}catch(err){e.target.disabled=false}};
+function watchMine(){
+  if(!FB||mineUnsub)return;const {auth,fs,F}=FB,u=auth.currentUser;if(!u)return;
+  mineUnsub=F.onSnapshot(F.query(F.collection(fs,'applications'),F.where('uid','==',u.uid)),s=>{MINE=s.docs.map(parseApp).sort((a,b)=>b.at-a.at);renderMine()},e=>console.error(e));
+}
+const str=(v,n)=>typeof v=='string'?v.slice(0,n):'';
+function parseCast(d){
+  const x=d.data();if(!x)return null;
+  const pref=str(x.pref,5),r=regionOf(pref);if(!r||!str(x.name,16))return null;
+  return{id:'g_'+d.id,_id:d.id,name:str(x.name,16),store:str(x.store,30),pref,area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photo:okPhoto(x.photo)?x.photo:'',photoPath:str(x.photoPath,100),appId:str(x.appId,64),rar:FORD.includes(x.rar)?x.rar:'N',r:r.id,i:hashI(d.id),at:Number(x.at)||0};
+}
+function parseApp(d){const x=d.data()||{};return{_id:d.id,name:str(x.name,16),store:str(x.store,30),pref:str(x.pref,5),area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photoPath:str(x.photoPath,100),photo:'',status:str(x.status,12),at:Number(x.at)||0}}
+
+/* ---------- 運営ページ ---------- */
+if(IS_ADMIN_PAGE){
+  const PH={};let pendUnsub=null;
+  const needPhoto=a=>{if(!a.photoPath||PH[a._id]!==undefined||!FB)return;PH[a._id]='';FB.F.getDownloadURL(FB.F.sref(FB.st,a.photoPath)).then(u=>{PH[a._id]=u;renderAdmin()}).catch(()=>{})};
+  const sel=(cur,attr)=>`<select ${attr} aria-label="レア度" style="width:auto">${FORD.slice().reverse().map(k=>`<option value="${k}" ${k==cur?'selected':''}>${fname(k)}</option>`).join('')}</select>`;
+  renderAdmin=()=>{
+    if($('#acontent').hidden)return;
+    $('#pn').textContent=`${PEND.length}件`;
+    $('#pend').innerHTML=PEND.length?PEND.map(a=>{needPhoto(a);const k=esc(a._id);return appRow({...a,photo:PH[a._id]||''},`${sel('N',`data-rsel="${k}"`)}<button class="main" data-ok="${k}">承認</button><button data-ng="${k}">見送り</button>`)}).join(''):'<p class="note">審査待ちはありません</p>';
+    const cnt=FORD.slice().reverse().map(k=>[k,REAL.filter(c=>c.rar==k).length]).filter(x=>x[1]).map(([k,n])=>`${fname(k)} ${n}`).join(' / ');
+    $('#ln').textContent=`${REAL.length}人${cnt?' ('+cnt+')':''}`;
+    $('#live').innerHTML=REAL.length?REAL.slice().sort((a,b)=>FORD.indexOf(b.rar)-FORD.indexOf(a.rar)).map(c=>appRow({...c,status:'approved'},`${sel(c.rar,`data-rset="${esc(c._id)}"`)}<button data-stop="${esc(c._id)}">掲載停止</button>`)).join(''):'<p class="note">まだ掲載中のキャストはいません</p>';
+  };
+  $('#v-admin').onclick=async e=>{
+    const t=e.target,ok=t.dataset.ok,ng=t.dataset.ng,stop=t.dataset.stop;if(!(ok||ng||stop)||!FB)return;
+    const {fs,st,F}=FB;t.disabled=true;
+    try{
+      if(ok){const a=PEND.find(x=>x._id==ok);if(!a)return;
+        const rs=[...document.querySelectorAll('#pend [data-rsel]')].find(x=>x.dataset.rsel==ok);const rar=rs&&FORD.includes(rs.value)?rs.value:'N';
+        let photo=PH[ok]||'';if(!photo&&a.photoPath)photo=await F.getDownloadURL(F.sref(st,a.photoPath)).catch(()=>'');
+        await F.setDoc(F.doc(fs,'casts',ok),{rar,name:a.name,store:a.store,pref:a.pref,area:a.area,ig:a.ig||'',tt:a.tt||'',msg:a.msg||'',photo,photoPath:a.photoPath||'',appId:ok,at:Date.now()});
+        await F.updateDoc(F.doc(fs,'applications',ok),{status:'approved'});}
+      else if(ng){await F.updateDoc(F.doc(fs,'applications',ng),{status:'rejected'})}
+      else if(stop){const c=REAL.find(x=>x._id==stop);await F.deleteDoc(F.doc(fs,'casts',stop));
+        if(c&&c.photoPath)F.deleteObject(F.sref(st,c.photoPath)).catch(()=>{});
+        if(c&&c.appId)F.updateDoc(F.doc(fs,'applications',c.appId),{status:'stopped'}).catch(()=>{})}
+    }catch(err){console.error(err);t.disabled=false;alertBox('操作できませんでした。もう一度お試しください。')}
+  };
+  $('#live').onchange=async e=>{const id=e.target.dataset.rset,v=e.target.value;if(!id||!FB||!FORD.includes(v))return;e.target.disabled=true;try{await FB.F.updateDoc(FB.F.doc(FB.fs,'casts',id),{rar:v})}catch(err){alertBox('変更できませんでした')}e.target.disabled=false};
+  $('#tgo').onclick=()=>{const c=CAST[0]||SAMPLE[0];cinematic(c,$('#tr').value,$('#tp').value)};
+  adminAuth=async u=>{
+    const login=()=>{$('#lgbox').hidden=false;$('#acontent').hidden=true;$('#glogout').hidden=!u};
+    if(!u||u.isAnonymous){login();$('#lgmsg').textContent='';return}
+    let ok=false;try{ok=(await FB.F.getDoc(FB.F.doc(FB.fs,'admins',u.uid))).exists()}catch(e){}
+    if(!ok){login();$('#lgmsg').innerHTML=`このアカウントは運営として登録されていません。<br>Firestoreの <code>admins</code> コレクションに、ドキュメントID <code>${esc(u.uid)}</code> を追加してから再読み込みしてください。`;return}
+    $('#lgbox').hidden=true;$('#acontent').hidden=false;$('#glogout').hidden=false;
+    if(!pendUnsub)pendUnsub=FB.F.onSnapshot(FB.F.query(FB.F.collection(FB.fs,'applications'),FB.F.where('status','==','pending')),s=>{PEND=s.docs.map(parseApp).sort((a,b)=>b.at-a.at);renderAdmin()},e=>console.error(e));
+    renderAdmin();
+  };
+  $('#glogin').onclick=()=>{if(!FB){$('#lgmsg').textContent='Firebaseの設定が読み込めていません';return}FB.F.signInWithPopup(FB.auth,new FB.F.GoogleAuthProvider()).catch(e=>{console.error(e);$('#lgmsg').textContent='ログインできませんでした。'})};
+  $('#glogout').onclick=()=>FB&&FB.F.signOut(FB.auth);
+}
+function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${esc(t)}</p><button id="mx">閉じる</button></div>`;$('#modal').hidden=false;$('#mx').onclick=()=>$('#modal').hidden=true}
+
+/* ---------- Firebase ---------- */
+(async()=>{
+  const cfg=CONFIG&&CONFIG.firebase;
+  if(!cfg||!cfg.apiKey){console.warn('Firebase未設定: js/config.js を編集してください');if(IS_ADMIN_PAGE)$('#lgmsg').textContent='Firebaseの設定がまだです(js/config.js)';return}
+  try{
+    const B='https://www.gstatic.com/firebasejs/10.12.2/';
+    const [A,FSm,STm,AU]=await Promise.all(['firebase-app','firebase-firestore','firebase-storage','firebase-auth'].map(m=>import(B+m+'.js')));
+    const app=A.initializeApp(cfg);
+    const fs=FSm.getFirestore(app),st=STm.getStorage(app),auth=AU.getAuth(app);
+    const F={...FSm,...AU,sref:STm.ref,uploadBytes:STm.uploadBytes,getDownloadURL:STm.getDownloadURL,deleteObject:STm.deleteObject};
+    FB={fs,st,auth,F};
+    F.onSnapshot(F.collection(fs,'casts'),s=>{REAL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);rebuild();renderAdmin()},e=>console.error(e));
+    F.onAuthStateChanged(auth,u=>{if(IS_ADMIN_PAGE)adminAuth(u);else if(u)watchMine()});
+  }catch(e){console.error('Firebaseの初期化に失敗',e)}
+})();
+
+/* ---------- 画面切り替え・年齢確認 ---------- */
+$('#toApply').onclick=()=>{show('apply');scrollTo(0,0)};
+$('#apBack').onclick=()=>{show('gacha');scrollTo(0,0)};
+if(CONFIG&&CONFIG.contact){const c=$('#contact');if(c){c.textContent=`掲載停止・お問い合わせ: ${CONFIG.contact}`;c.hidden=false}}
+if(IS_ADMIN_PAGE){document.querySelector('nav').hidden=true;show('admin')}
+else{
+  if(!S.adult)$('#gate').hidden=false;
+  $('#g-yes').onclick=()=>{S.adult=true;save();$('#gate').hidden=true};
+  $('#g-no').onclick=()=>{$('#g-msg').textContent='申し訳ありません。18歳未満の方はご利用いただけません。'};
+}
+rebuild();drawChips();
+}

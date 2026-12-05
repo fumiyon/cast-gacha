@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>キャストガチャ 運営</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<meta name="description" content="全国の夜の街から、まだ知らないキャストに出会えるガチャ。無料・登録なしで遊べます。">
+<meta property="og:title" content="キャストガチャ">
+<meta property="og:description" content="全国の夜の街から、まだ知らないキャストに出会えるガチャ。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-page="admin">
+<div class="wrap">
+<header><div><h1>キャストガチャ</h1><p>全国の夜の街から、まだ知らないキャストに出会える</p></div><div class="note" id="tot"></div></header>
+<nav role="tablist">
+  <button role="tab" data-v="gacha" aria-selected="true">ガチャ</button>
+  <button role="tab" data-v="dex">図鑑</button>
+</nav>
+
+
+<section id="v-gacha">
+<div class="panel stage">
+  <div class="stack" id="stack"></div>
+  <div>
+    <h2>どの街から引く?</h2>
+    <div class="chips" id="regions"></div>
+    <div class="pull"><button class="main" id="p1">1回引く</button><button class="main" id="p10">10連</button></div>
+    <div class="rates" id="rates"></div>
+    <p class="note" style="margin:8px 0 0">無料・登録なしで何回でも。10連はゴールド以上が1枚確定。レア度は管理人が独断と偏見で決めています(売上・指名とは関係ありません)。</p>
+  </div>
+</div>
+<div class="res" id="res" hidden>
+  <div class="reshead"><h3 id="restitle"></h3><a class="btn" id="share" target="_blank" rel="noopener">Xでシェア</a></div>
+  <div class="grid" id="gres"></div>
+</div>
+</section>
+
+<section id="v-dex" hidden>
+<h2 style="margin:0;font-size:28px">図鑑</h2>
+<div class="dexbar"><input id="q" type="search" placeholder="源氏名・店名・エリアで検索" aria-label="検索"><span class="note" id="dexn"></span></div>
+<div class="prog" id="prog"></div>
+<div class="chips" id="dregions" style="margin-bottom:14px"></div>
+<div class="grid" id="dex"></div>
+<p class="note" style="margin-top:18px">※掲載キャストが登録されるまでは架空のサンプルを表示しています。集めたカードはこのブラウザ内に保存されます。</p>
+</section>
+
+<section id="v-apply" hidden>
+<div class="apply">
+<form id="af" class="panel" novalidate>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:26px">キャスト掲載申請</h2><button type="button" id="apBack" style="min-height:36px;padding:4px 12px;font-size:13px">ガチャに戻る</button></div>
+  <p class="note" style="margin:0">本人とお店の両方の同意がある場合だけ申請できます。運営が確認して承認すると、ガチャに登場します。</p>
+  <div class="two"><label>源氏名<input name="name" maxlength="16" required></label><label>店名<input name="store" maxlength="30" required></label></div>
+  <div class="two"><label>都道府県<select name="pref" id="pref" required></select></label><label>エリア(街)<input name="area" maxlength="20" placeholder="例: 錦" required></label></div>
+  <div class="two"><label>Instagram(@なし)<input name="ig" maxlength="30" autocomplete="off"></label><label>TikTok(@なし)<input name="tt" maxlength="30" autocomplete="off"></label></div>
+  <label>ひと言(30文字まで)<input name="msg" maxlength="30"></label>
+  <label>写真(縦長がおすすめ)<input type="file" name="photo" accept="image/*" id="aphoto"></label>
+  <label class="chk"><input type="checkbox" name="c1" required><span>キャスト本人が掲載に同意しています</span></label>
+  <label class="chk"><input type="checkbox" name="c2" required><span>所属店舗が掲載に同意しています</span></label>
+  <label class="chk"><input type="checkbox" name="c3" required><span>キャストは18歳以上です</span></label>
+  <div class="btns"><button class="main" type="submit" id="asub">申請する</button></div>
+  <p id="amsg" role="status" style="margin:0;min-height:1.5em"></p>
+</form>
+<div class="prev"><div class="note" style="margin-bottom:6px">カードのプレビュー</div><div id="apv"></div></div>
+</div>
+<h3 style="margin:26px 0 0;font-size:22px">あなたの申請</h3>
+<div class="rows" id="mine"><p class="note">まだ申請はありません</p></div>
+</section>
+
+<section id="v-admin" hidden>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0 0 4px;font-size:28px">運営用・審査</h2><div class="btns"><a class="btn" href="/" target="_blank" rel="noopener">公開ページを見る</a><button id="glogout" hidden>ログアウト</button></div></div>
+<div id="lgbox" class="panel" style="margin-top:16px;max-width:520px">
+  <h3 style="margin:0 0 8px;font-size:20px">運営ログイン</h3>
+  <p class="note" style="margin:0 0 12px">運営として登録したGoogleアカウントでログインしてください。</p>
+  <button class="main" id="glogin">Googleでログイン</button>
+  <p id="lgmsg" class="note" style="margin:12px 0 0;overflow-wrap:anywhere"></p>
+</div>
+<div id="acontent" hidden>
+<p class="note" style="margin:8px 0 0">レア度を選んで承認すると、すぐに公開ページのガチャと図鑑に登場します。掲載中のキャストもレア度を変えたり掲載停止にしたりできます。</p>
+<div class="panel" style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>演出テスト</b><select id="tp" style="width:auto"><option value="">ランダム</option><option value="promote">昇格</option><option value="champagne">シャンパン</option><option value="roulette">ルーレット</option><option value="thunder">落雷</option><option value="neon">ネオン</option><option value="petals">薔薇の嵐</option><option value="disco">ミラーボール</option><option value="countdown">カウントダウン</option><option value="heart">ドキドキ</option><option value="stars">流れ星</option><option value="typing">タイプライター</option><option value="fakeout">逆転：ヒビ</option><option value="blackout">逆転：ブラックアウト</option><option value="shatter">逆転：ハズレ粉砕</option><option value="closing">逆転：閉店</option><option value="rewind">逆転：巻き戻し</option><option value="interrupt">逆転：ちょっと待った</option><option value="glitch">逆転：システムエラー</option></select><select id="tr" style="width:auto"><option value="GOLD">ゴールド</option><option value="KIRA">キラ</option><option value="HOLO">ホロ</option><option value="PRISM">プリズム</option><option value="SECRET" selected>シークレット</option></select><button class="main" id="tgo">再生</button></div>
+<h3 style="margin:20px 0 0;font-size:20px">審査待ち <span id="pn" class="note"></span></h3>
+<div class="rows" id="pend"></div>
+<h3 style="margin:26px 0 0;font-size:20px">掲載中 <span id="ln" class="note"></span></h3>
+<div class="rows" id="live"></div>
+</div>
+</section>
+<footer id="foot" hidden style="margin-top:40px;padding-top:16px;border-top:1px solid #ffffff14;text-align:center" class="note"><span id="contact" hidden style="display:block;margin-bottom:8px"></span>キャスト・店舗の方へ <button id="toApply" style="min-height:36px;padding:4px 12px;font-size:13px;margin-left:6px">掲載申請はこちら</button></footer>
+</div>
+
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<div id="fx" hidden role="dialog" aria-label="レア演出">
+  <div class="pillar"></div><div class="rays"></div><div class="halo"></div>
+  <div class="ring"><svg viewBox="0 0 200 200"><g fill="none" stroke="var(--c)"><circle cx="100" cy="100" r="96" stroke-width=".8" stroke-dasharray="2 4"/><circle cx="100" cy="100" r="88" stroke-width=".5"/><g class="r2"><circle cx="100" cy="100" r="78" stroke-width="1.4" stroke-dasharray="14 6 2 6"/><polygon points="100,26 164,137 36,137" stroke-width=".6"/><polygon points="100,174 36,63 164,63" stroke-width=".6"/></g></g></svg></div><canvas></canvas>
+  <div class="kakutei">✦ 超レア確定 ✦</div><div class="dark"></div><div class="say"></div><div class="ball"></div><svg class="bolt" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="62,0 48,30 58,33 40,62 52,64 30,100" fill="none" stroke="#fff" stroke-width="1.2"/><polyline points="62,0 48,30 58,33 40,62 52,64 30,100" fill="none" stroke="var(--c)" stroke-width="4" opacity=".5"/></svg><div class="cur l"></div><div class="cur r"></div>
+  <button class="snd" type="button"></button>
+  <div class="fc"><div class="in"><div class="bk">?</div><div class="fr"></div></div></div>
+  <div class="tt"><b></b><span></span><small>タップで次へ</small></div>
+  <div class="flash"></div>
+</div>
+<div class="modal" id="gate" hidden><div class="mbox gate">
+  <h3 style="color:var(--gold2)">18歳以上ですか?</h3>
+  <p>このサイトには接待飲食店で働くキャストの情報が含まれます。18歳未満の方はご利用いただけません。</p>
+  <div class="btns" style="justify-content:center"><button class="main" id="g-yes">18歳以上です</button><button id="g-no">18歳未満です</button></div>
+  <p id="g-msg" class="note"></p>
+</div></div>
+
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
