@@ -651,9 +651,9 @@ else{
 rebuild();drawChips();
 /* ---------- 対戦 CAST BATTLE(試作) ---------- */
 /* タイプ・必殺技・ヘルプスキルはカードIDから決まる(レア度は強さに関係しない) */
-const BTYPES=[['カリスマ','#ff5fa2','女王の一撃','相手に40ダメージ'],['テクニシャン','#a05cff','完全支配','相手の次のターンの消費EP+2'],['ヒーラー','#3fd29a','奇跡の接客','自分のHPを40回復'],['ディフェンダー','#3fa8ff','ロイヤルカウンター','攻撃ダメージを無効化し、50%を反射'],['サポーター','#f2c14e','シャンパンタワー','相手に25ダメージ＋EP3回復'],['トリックスター','#ff8a3d','ラストナイト','HP30以下なら55ダメージ(それ以外は20)']];
-const BHELPS=[['神ヘルプ','攻撃ダメージ+15(このターンか次の攻撃)'],['チームプレー','EPを4回復'],['完璧な気配り','HPを15回復'],['鉄壁の接客','このターンの被ダメージを無効化'],['心理誘導','相手は次のターン、今回と同じ行動を使えない'],['延長交渉','相手のEPを2減らす'],['カウンター','このターンの被ダメージの50%を相手にも与える'],['独占指名','相手が同じターンに使ったヘルプを無効化'],['サプライズ','攻撃+10、相手の軽減・無効化を無視(このターンか次の攻撃)'],['ラストオーダー','HP50以下なら追加で25ダメージ'],['テーブルチェンジ','自分への弱体効果を解除し、EP+2'],['場内指名','使用済みのもう一方のヘルプを再使用可能に']];
-const BACTS={atk:['通常接客',1,'相手に10ダメージ'],rush:['シャンパンラッシュ',4,'相手に35ダメージ'],vip:['VIP接客',2,'被ダメージ75%軽減(連続使用で効果ダウン)'],kake:['駆け引き',2,'ラッシュ・必殺技を無効化/VIPを見破る。読み勝ちで15ダメージ'],heal:['お色直し',3,'HPを12回復'],h0:['ヘルプ①',1,''],h1:['ヘルプ②',1,''],sp:['必殺技',4,''],rest:['待機',0,'EPをさらに2回復']};
+const BTYPES=[['カリスマ','#ff5fa2','シャンパンラッシュ','相手に40ダメージ'],['テクニシャン','#a05cff','顧客管理','相手の次のターンの消費EP+2'],['ヒーラー','#3fd29a','奇跡の接客','自分のHPを40回復'],['ディフェンダー','#3fa8ff','神対応','攻撃ダメージを無効化し、50%を反射'],['サポーター','#f2c14e','オーラス','相手に25ダメージ＋EP3回復'],['トリックスター','#ff8a3d','ラストオーダー','HP30以下なら55ダメージ(それ以外は20)']];
+const BHELPS=[['神ヘルプ','攻撃ダメージ+15(このターンか次の攻撃)'],['チームプレー','EPを4回復'],['完璧な気配り','HPを15回復'],['鉄壁の接客','このターンの被ダメージを無効化'],['出禁','相手は次のターン、今回と同じ行動を使えない'],['延長交渉','相手のEPを2減らす'],['同業返し','このターンの被ダメージの50%を相手にも与える'],['ヘルプカット','相手が同じターンに使ったヘルプを無効化'],['サプライズ','攻撃+10、相手の軽減・無効化を無視(このターンか次の攻撃)'],['追加注文','HP50以下なら追加で25ダメージ'],['テーブルチェンジ','自分への弱体効果を解除し、EP+2'],['場内指名','使用済みのもう一方のヘルプを再使用可能に']];
+const BACTS={atk:['通常接客',1,'相手に10ダメージ'],rush:['VIP接客',4,'相手に35ダメージ'],vip:['チェイサー',2,'被ダメージ75%軽減(連続使用で効果ダウン)'],kake:['駆け引き',2,'VIP接客・必殺技を無効化/チェイサーを見破る。読み勝ちで15ダメージ'],heal:['お色直し',3,'HPを12回復'],h0:['ヘルプ①',1,''],h1:['ヘルプ②',1,''],sp:['必殺技',4,''],rest:['待機',0,'EPをさらに2回復']};
 /* ボタン用の短い説明(1行に収まる長さ) */
 const BTSHORT=['40ダメージ','相手の消費EP+2','HPを40回復','無効化＆50%反射','25ダメ＋EP+3','20(瀕死なら55)'];
 const BHSHORT=['攻撃+15','EP+4','HPを15回復','被ダメージ0','相手の同じ技を封印','相手のEP-2','被ダメ50%反射','相手のヘルプを無効','攻撃+10・防御貫通','HP50以下で+25ダメ','弱体解除＋EP+2','使ったヘルプを再使用'];
@@ -665,7 +665,7 @@ let BTY=null,BHP=null;
 function bmaps(){if(BTY&&BTY.n==CAST.length)return;BTY={n:CAST.length};BHP={};CASTS.forEach((c,i)=>BTY[c.id]=i%6);CAST.forEach((c,j)=>BHP[c.id]=(j*5)%12)}
 const btype=id=>{bmaps();const k=castKey(id);return k in BTY?BTY[k]:hashI(k+'ty')%6};
 const bhelp=id=>{bmaps();const k=String(id);return k in BHP?BHP[k]:hashI(k+'hp')%12};
-const VIPR=[.25,.5,.75];/* VIP接客: 連続で使うと軽減が 75%→50%→25% に下がる */
+const VIPR=[.25,.5,.75];/* チェイサー: 連続で使うと軽減が 75%→50%→25% に下がる */
 const MAXT=8,TSEC=60;
 const newP=()=>({ban:'',banN:'',dealt:0,hp:100,ep:3,sp:false,hu:[false,false],atkUp:0,pierce:false,cd:0,cu:0,cdN:0,cuN:0});
 const bcost=(P,a)=>a=='rest'?0:Math.max(0,BACTS[a][1]+P.cu-P.cd);
@@ -689,7 +689,7 @@ function bresolve(P,D,act,nm){
   [0,1].forEach(i=>{const p=P[i],x=a[i],h=hs[i];p.ep-=bcost(p,x)+(h?bcost(p,h):0);p.vs=x=='vip'?(p.vs||0)+1:0;if(x=='sp')p.sp=true;if(h=='h0')p.hu[0]=true;if(h=='h1')p.hu[1]=true;p.cd=0;p.cu=0;p.ban=''});
   // 2. 妨害・無効化
   const nulM=[false,false],nulH=[false,false];
-  [0,1].forEach(i=>{const o=1-i;if(help[i]=='H7'&&help[o]){nulH[o]=true;log.push(`${nm[i]}の独占指名で、${nm[o]}の「${hn(o)}」が無効に`)}});
+  [0,1].forEach(i=>{const o=1-i;if(help[i]=='H7'&&help[o]){nulH[o]=true;log.push(`${nm[i]}のヘルプカットで、${nm[o]}の「${hn(o)}」が無効に`)}});
   [0,1].forEach(i=>{const o=1-i;if(main[i]=='kake'&&(a[o]=='rush'||a[o]=='sp')){nulM[o]=true;log.push(`${nm[i]}が読み勝ち!${nm[o]}の「${actName(D[o],a[o])}」を無効化`)}});
   const M=main.map((x,i)=>nulM[i]?'none':x),H=help.map((x,i)=>nulH[i]?'':x);
   const cleanse=[0,1].map(i=>H[i]=='H10');
@@ -702,7 +702,7 @@ function bresolve(P,D,act,nm){
     if(H[i]=='H0'){p.atkUp+=15}if(H[i]=='H8'){p.pierce=true;p.atkUp+=10}
     let d=(x=='kake'&&((nulM[o]&&(a[o]=='rush'||a[o]=='sp'))||M[o]=='vip'))?15:x=='atk'?10:x=='rush'?35:x=='S0'?40:x=='S4'?25:x=='S5'?(hp0[i]<=30?55:20):0;
     if(H[i]=='H9'&&hp0[i]<=50)d+=25;
-    if(x=='kake'&&M[o]=='vip'){pierce[i]=true;log.push(`${nm[i]}が見破った!${nm[o]}のVIP接客を貫通`)}
+    if(x=='kake'&&M[o]=='vip'){pierce[i]=true;log.push(`${nm[i]}が見破った!${nm[o]}のチェイサーを貫通`)}
     if(d>0){if(p.atkUp){d+=p.atkUp;p.atkUp=0}if(p.pierce){pierce[i]=true;p.pierce=false}}dmg[i]=d});
   const taken=[0,0],refl=[0,0];
   [0,1].forEach(i=>{const o=1-i,d=dmg[o];if(!d)return;let t=d;
@@ -710,7 +710,7 @@ function bresolve(P,D,act,nm){
     else if(!pierce[o]&&red[i])t=Math.floor(d*VIPR[Math.min(P[i].vs-1,2)]);
     taken[i]=t;
     log.push(`${nm[o]}の「${mvName(D[o],a[o]+(H[o]=='H0'||H[o]=='H8'||H[o]=='H9'?'+'+hs[o]:''))}」→ ${nm[i]}に${t}ダメージ${pierce[o]&&(block[i]||royal[i]||red[i])?'(防御を貫通)':t<d?`(${d}を防御)`:''}`)});
-  // 5. カウンター・反射
+  // 5. 同業返し・反射
   [0,1].forEach(i=>{if(ctr[i]&&taken[i])refl[1-i]+=Math.floor(taken[i]*.5)});
   [0,1].forEach(i=>{if(refl[i])log.push(`反射で${nm[i]}に${refl[i]}ダメージ`)});
   // 6. 回復・その他の効果
@@ -723,8 +723,8 @@ function bresolve(P,D,act,nm){
     if(y=='H0'&&p.atkUp)log.push(`${nm[i]}は神ヘルプで次の攻撃+15`);
     if(y=='H8'&&p.pierce)log.push(`${nm[i]}はサプライズを準備`);
     if(y=='H5'){const st=Math.min(2,P[o].ep);P[o].ep-=st;log.push(`${nm[i]}の延長交渉!${nm[o]}のEPを${st}減らした`)}
-    if(y=='H4'){if(cleanse[o])log.push(`心理誘導はテーブルチェンジで防がれた`);else if(a[o]!='rest'){P[o].banN=a[o];log.push(`${nm[i]}の心理誘導!${nm[o]}は次のターン「${actName(D[o],a[o])}」を使えない`)}else log.push(`${nm[i]}の心理誘導は空振り(相手が待機)`)}
-    if(x=='S1'){if(cleanse[o])log.push(`完全支配はテーブルチェンジで防がれた`);else{P[o].cuN=2;log.push(`${nm[i]}の完全支配!${nm[o]}は次のターン消費EP+2`)}}
+    if(y=='H4'){if(cleanse[o])log.push(`出禁はテーブルチェンジで防がれた`);else if(a[o]!='rest'){P[o].banN=a[o];log.push(`${nm[i]}の出禁!${nm[o]}は次のターン「${actName(D[o],a[o])}」を使えない`)}else log.push(`${nm[i]}の出禁は空振り(相手が待機)`)}
+    if(x=='S1'){if(cleanse[o])log.push(`顧客管理はテーブルチェンジで防がれた`);else{P[o].cuN=2;log.push(`${nm[i]}の顧客管理!${nm[o]}は次のターン消費EP+2`)}}
     if(y=='H11'){const j=hs[i]=='h0'?1:0;if(p.hu[j]){p.hu[j]=false;log.push(`${nm[i]}は場内指名でヘルプを再使用可能に`)}}
     if(((x=='vip'||x=='S3')&&!dmg[o])||(y=='H3'&&!dmg[o])||(x=='kake'&&!(nulM[o])&&M[o]!='vip'))log.push(`${nm[i]}の「${actName(D[i],x=='kake'||x=='vip'||x=='S3'?a[i]:hs[i])}」は空振り`)});
   // 8. EP回復・次のターンの効果
@@ -846,7 +846,7 @@ function bstate(){const nm=['あなた',BG.opn];const R=breplay([BG.my,BG.op],BG
 function openInfo(focus){if(!BG)return;const R=bstate();const oused=[0,1].map(i=>R.turns.some(t=>t.hs[1]=='h'+i));
   const row=(lab,n,d,cls='')=>`<div class="bin-r ${cls}"><i>${lab}</i><div><b>${esc(n)}</b><small>${esc(d)}</small></div></div>`;
   const team=(D,me)=>row('必',BTYPES[btype(D[0])][2],BTYPES[btype(D[0])][3]+'(1試合1回・EP4)','sp')+[0,1].map(i=>me||oused[i]?row(i?'②':'①',BHELPS[bhelp(D[i+1])][0],BHELPS[bhelp(D[i+1])][1]+'(1試合1回・EP1)'):row(i?'②':'①','？？？','まだ使われていません')).join('');
-  const basic=['atk','rush','vip','kake','heal','rest'].map(a=>row(BACTS[a][1],BACTS[a][0],a=='vip'?'被ダメージ75%軽減。連続で使うと50%→25%に下がる':a=='kake'?'相手のラッシュ・必殺技を無効化し、VIP接客は見破って貫通。読み勝つと15ダメージ':BACTS[a][2],'b')).join('');
+  const basic=['atk','rush','vip','kake','heal','rest'].map(a=>row(BACTS[a][1],BACTS[a][0],a=='vip'?'被ダメージ75%軽減。連続で使うと50%→25%に下がる':a=='kake'?'相手のVIP接客・必殺技を無効化し、チェイサーは見破って貫通。読み勝つと15ダメージ':BACTS[a][2],'b')).join('');
   $('#binfo .bin-b').innerHTML=`<h4 class="${focus=='me'?'hl':''}">あなたのチーム</h4>${team(BG.my,true)}<h4 class="${focus=='op'?'hl':''}">${esc(BG.opn)}のチーム</h4>${team(BG.op,false)}<h4>基本の行動(数字は消費EP)</h4>${basic}<p class="note">ヘルプは「＋」で選んでからメイン行動を選ぶと、同じターンに一緒に使えます。</p>`;
   $('#binfo').hidden=false;const h=$('#binfo .hl');if(h)h.scrollIntoView({block:'start'})}
 let ffArm=0;
@@ -862,7 +862,7 @@ async function bchoose(m){if(!BG||BG.waiting)return;const R=bstate();if(R.over)r
 const RING=2*Math.PI*26;
 /* ---------- 技ごとの演出 ---------- */
 const FXD=1150;
-const CUT={S0:['女王の一撃','#fff1c2','#d9ae4f','#2a1a00'],S1:['完全支配','#c9a0ff','#5a1fa8','#fff'],S2:['奇跡の接客','#c8ffe6','#3fd29a','#062a1c'],S3:['ロイヤルカウンター','#ffd0d0','#b3123a','#fff'],S4:['シャンパンタワー','#fff4c8','#e8c46a','#2a1a00'],S5:['ラストナイト','#9fb4ff','#121a4a','#fff']};
+const CUT={S0:['シャンパンラッシュ','#fff1c2','#d9ae4f','#2a1a00'],S1:['顧客管理','#c9a0ff','#5a1fa8','#fff'],S2:['奇跡の接客','#c8ffe6','#3fd29a','#062a1c'],S3:['神対応','#fffbe6','#ffd36b','#2a1a00'],S4:['オーラス','#ffd0e8','#ff5fa2','#fff'],S5:['ラストオーダー','#9fb4ff','#121a4a','#fff']};
 function fxEl(L,cls,html='',css=''){const e=document.createElement('div');e.className='fx '+cls;if(css)e.style.cssText=css;e.innerHTML=html;L.appendChild(e);return e}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function fxParts(L,cls,n,side,mk){let h='';for(let i=0;i<n;i++)h+=mk(i);return fxEl(L,cls+' on-'+side,h)}
@@ -878,27 +878,27 @@ function bfx(side,k,nul,D,a){const st=$('.bstage');if(!st)return;let L=st.queryS
   else if(k=='none'){const n=a=='sp'?CUT['S'+btype(D[0])][0]:a=='h0'||a=='h1'?BHELPS[bhelp(D[a=='h0'?1:2])][0]:BACTS[a][0];cut(n,'#ddd','#555','#fff',1)}
   switch(k){
     case 'atk':proj('kiss',5);break;
-    case 'rush':proj('bub',16,null,150);aura('pop',other,'<b>POP!</b>');flash('#ffe9a8');tone(880,.1,.15,.06,'square');break;
-    case 'vip':aura('vip',side,'<b>VIP</b>');break;
+    case 'rush':proj('vipc',3,()=>'VIP',150);aura('pop',other,'<b>VIP!</b>');flash('#ffe9a8');tone(880,.1,.15,.06,'square');break;
+    case 'vip':aura('chaser',side,'<b>チェイサー</b>');break;
     case 'kake':aura('scan',other);aura('eye',side);break;
     case 'heal':rise('petal',14);break;
     case 'rest':rise('dia',8);break;
-    case 'S0':aura('crown',side,'<b>♛</b>');aura('slash',other);flash('#fff1c2');break;
-    case 'S1':aura('chain',other);break;
+    case 'S0':proj('bub',26,null,150);aura('pop',other,'<b>POP!</b>');flash('#fff1c2');tone(880,.1,.15,.06,'square');break;
+    case 'S1':aura('ledger',other,'<b>管理</b>');break;
     case 'S2':aura('pillar',side);rise('spark',16);flash('#c8ffe6');break;
-    case 'S3':aura('royal',side);break;
-    case 'S4':aura('tower',side,'<b></b>'.repeat(10));proj('bub',14,null,700);break;
-    case 'S5':add(fxEl(L,'fx-night','<b></b>'+'<i></i>'.repeat(14)));proj('star',1,null,600);break;
+    case 'S3':aura('god',side,'<b>神</b>');aura('halo',side);break;
+    case 'S4':aura('spot',side);rise('note',12);proj('kiss',6,null,700);break;
+    case 'S5':add(fxEl(L,'fx-night','<b></b>'+'<i></i>'.repeat(14)));aura('bell',other);proj('star',1,null,600);break;
     case 'H0':aura('halo',side);break;
     case 'H1':rise('dia',12);break;
     case 'H2':rise('petal',12);rise('spark',8);break;
     case 'H3':aura('wall',side);break;
-    case 'H4':aura('spiral',other);break;
+    case 'H4':aura('ban',other,'<b>出禁</b>');break;
     case 'H5':aura('clock',side);break;
     case 'H6':aura('bolt',side);break;
-    case 'H7':aura('lock',other,'<b>独占</b>');break;
+    case 'H7':aura('cut',other,'<b>CUT</b>');break;
     case 'H8':add(fxParts(L,'fx-conf',22,side,i=>`<i style="--a:${rnd(0,360).toFixed(0)}deg;--r:${rnd(50,120).toFixed(0)}px;--c:${['#ff5fa2','#ffe9a8','#7bf0d9','#8fa8ff','#fff'][i%5]}"></i>`));break;
-    case 'H9':aura('bell',other);proj('kiss',4);break;
+    case 'H9':aura('pop',other,'<b>追加!</b>');proj('kiss',4);break;
     case 'H10':{const f=$(side=='me'?'#bfme':'#bfop');f.classList.remove('swap');void f.offsetWidth;f.classList.add('swap');break}
     case 'H11':aura('spot',side);break;
   }
@@ -934,7 +934,7 @@ function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length
   else if(!n)$('#breveal').innerHTML='<div class="bvh">行動を1つ選んでください</div><ul class="blog"><li>相手の行動は、両方そろってから同時に公開されます</li></ul>';
   const P=me;if(BG.selHelp&&!bcan(P,BG.selHelp))BG.selHelp='';const sel=BG.selHelp||'';
   $('#bacts').innerHTML=R.over?'':AVIEW.map(a=>{const isH=a=='h0'||a=='h1',c=bcost(P,a),ok=(isH?bcan(P,a):bcanMv(P,a,sel))&&!BG.waiting;const nmx=actName(BG.my,a),cat=ACAT[a];
-    const desc=P.ban==a?'心理誘導で封印中':a=='vip'?`被ダメ${Math.round((1-VIPR[Math.min(P.vs||0,2)])*100)}%カット${P.vs?'(連続)':''}`:a=='sp'?BTSHORT[btype(BG.my[0])]:a=='h0'?BHSHORT[bhelp(BG.my[1])]:a=='h1'?BHSHORT[bhelp(BG.my[2])]:BASHORT[a];
+    const desc=P.ban==a?'出禁で封印中':a=='vip'?`被ダメ${Math.round((1-VIPR[Math.min(P.vs||0,2)])*100)}%カット${P.vs?'(連続)':''}`:a=='sp'?BTSHORT[btype(BG.my[0])]:a=='h0'?BHSHORT[bhelp(BG.my[1])]:a=='h1'?BHSHORT[bhelp(BG.my[2])]:BASHORT[a];
     const usedL=(a=='sp'&&P.sp)||(a=='h0'&&P.hu[0])||(a=='h1'&&P.hu[1]);
     if(isH)return `<button type="button" data-h="${a}" class="bact bhelp c-help ${sel==a?'on':''}" ${ok||sel==a?'':'disabled'} aria-pressed="${sel==a}"><span class="bic">${sel==a?'✓':'＋'}</span><span class="bcost">${usedL?'済':c}</span><b>${esc(nmx)}</b><small>${sel==a?'＋メイン行動を選ぶ':esc(desc)}</small></button>`;
     return `<button type="button" data-a="${a}" class="bact c-${cat[1]}" ${ok?'':'disabled'}><span class="bic">${cat[0]}</span><span class="bcost">${c+(sel?bcost(P,sel):0)}</span><b>${esc(nmx)}</b><small>${esc(desc)}</small></button>`}).join('');
