@@ -28,7 +28,7 @@ const tierPhoto=(c,t)=>{if(c.photos&&okPhoto(c.photos[t]))return c.photos[t];ret
 const tiersOf=c=>{if(Array.isArray(c.tiers)&&c.tiers.length)return c.tiers;const k=FORD.filter(t=>c.photos&&okPhoto(c.photos[t]));return k.length?k:[FORD.includes(c.rar)?c.rar:'N']};
 const expand=list=>list.flatMap(c=>tiersOf(c).map(t=>({...c,id:c.id+':'+t,castId:c.id,rar:t,photo:tierPhoto(c,t)})));
 function migrateOwn(list){let ch=false;for(const c of list){const o=S.own[c.id];if(o){const k=c.id+':'+(c.rar||'N');if(!S.own[k])S.own[k]=o;delete S.own[c.id];ch=true}}if(ch)save()}
-function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(!$('#v-dex').hidden)renderDex()}
+function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);const noMap=new Map(CASTS.map((c,i)=>[c.id,i+1]));CAST.forEach(x=>x.no=noMap.get(x.castId)||0);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(!$('#v-dex').hidden)renderDex()}
 
 const FIN=[['SECRET',.15,'シークレット','#ffe9a8'],['PRISM',.55,'プリズム','#ff7ab6'],['HOLO',1.8,'ホロ','#7bf0d9'],['KIRA',3.5,'キラ','#ff9ac8'],['GOLD',8,'ゴールド','#e8c46a'],['SILVER',16,'シルバー','#d4dbe6'],['N',70,'ノーマル','#7f7a85']];
 const FORD=['N','SILVER','GOLD','KIRA','HOLO','PRISM','SECRET'];
@@ -56,7 +56,7 @@ function card(c,f,o={}){
   return `<${tag} class="card f-${f} ${o.cls||''}" data-id="${esc(c.id)}" ${o.style?`style="${o.style}"`:''} aria-label="${esc(c.name)}">
   <div class="art">${okPhoto(c.photo)?`<img alt="" loading="lazy" src="${esc(c.photo)}">`:portrait(c)}</div>
   <span class="rb">${fname(f)}</span><span class="gm">${FORD.map((k,i)=>`<i class="${i<=FORD.indexOf(f)?'on':''}"></i>`).join('')}</span>
-  <div class="foot"><div class="nm">${esc(c.name)}</div><div class="st">${esc(c.store)} ・ ${esc(c.area)}</div></div></${tag}>`;
+  <div class="foot"><div class="nm">${esc(c.name)}</div><div class="st">${esc(c.store)} ・ ${esc(c.area)}</div>${c.no?`<span class="cno">No.${String(c.no).padStart(3,'0')}</span>`:''}</div></${tag}>`;
 }
 const best=id=>byId[id]&&byId[id].rar||'N';
 function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set('#sCast',CASTS.length+'人');set('#sDex',`${own}/${CAST.length}`);set('#sPull',S.pulls.toLocaleString()+'回');const sm=$('#sSample');if(sm)sm.hidden=!!REAL.length}
@@ -288,6 +288,18 @@ function openCard(id){
 }
 $('#modal').onclick=e=>{if(e.target.id=='modal'){$('#modal').hidden=true;return}const v=e.target.closest('[data-open]');if(v)openCard(v.dataset.open)};
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#modal').hidden=true});
+
+/* ---------- カードを傾ける(指・マウスの位置で光と角度が変わる) ---------- */
+{const SEL='.card.f-GOLD,.card.f-KIRA,.card.f-HOLO,.card.f-PRISM,.card.f-SECRET';let cur=null;
+const reset=c=>{if(!c)return;c.classList.remove('tilt');c.style.removeProperty('--rx');c.style.removeProperty('--ry')};
+const move=e=>{const c=e.target.closest&&e.target.closest(SEL);if(c!==cur){reset(cur);cur=null}
+  if(!c||c.closest('.stack')||RM.matches)return;cur=c;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  if(x<0||x>1||y<0||y>1){reset(c);cur=null;return}
+  c.classList.add('tilt');c.style.setProperty('--mx',(x*100).toFixed(1)+'%');c.style.setProperty('--my',(y*100).toFixed(1)+'%');
+  c.style.setProperty('--ry',((x-.5)*16).toFixed(2)+'deg');c.style.setProperty('--rx',((.5-y)*16).toFixed(2)+'deg')};
+document.addEventListener('pointermove',move,{passive:true});
+document.addEventListener('pointerdown',move,{passive:true});
+['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>{reset(cur);cur=null},{passive:true}));}
 
 /* ---------- シェア画像 ---------- */
 let SHARE=null;
