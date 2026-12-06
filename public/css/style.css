@@ -181,3 +181,27 @@ nav button[aria-selected=true]{background:var(--bg2);color:var(--gold2);font-wei
 #fx.big.open .kakutei{opacity:1;animation:blink 1s ease-in-out infinite alternate}
 @keyframes blink{to{opacity:.45}}
 #fx.PRISM .rays{background:repeating-conic-gradient(from 0deg,#ff7ab6 0 5deg,transparent 5deg 15deg,#7bf0d9 15deg 20deg,transparent 20deg 30deg,#ffd36b 30deg 35deg,transparent 35deg 45deg)}
+
+/* ---- 引くエリア(わかりやすく) ---- */
+.ctrl{display:grid;gap:14px}
+.area{display:grid;gap:8px}
+.albl{font-size:13px;font-weight:700;color:var(--mute)}
+.area .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.area .chips::-webkit-scrollbar{display:none}
+.area .chips button{flex:none}
+.pull{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;margin:0}
+.pbtn{display:grid!important;place-items:center;gap:2px;min-height:72px;border-radius:18px;border:0;font-weight:800;padding:10px 12px;line-height:1.2;box-shadow:0 6px 0 #0006,0 10px 24px #0007;transition:transform .08s,box-shadow .08s}
+.pbtn b{font-size:clamp(19px,5.4vw,24px);font-family:"Shippori Mincho",serif;letter-spacing:.04em}
+.pbtn small{font-size:12px;font-weight:700;opacity:.9}
+.pbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #0006,0 4px 12px #0007}
+.pbtn.p1{background:linear-gradient(180deg,#fff1c2,#dcb66d);color:#2a1505}
+.pbtn.p10{background:linear-gradient(180deg,#ff8ac0,#e0457b);color:#fff;text-shadow:0 1px 0 #0005;animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 6px 0 #7a1f45,0 10px 24px #0007}50%{box-shadow:0 6px 0 #7a1f45,0 0 28px #ff5fa2aa}}
+.pbtn:disabled{opacity:.5;animation:none}
+.free{margin:-4px 0 0;text-align:center}
+.rd summary{cursor:pointer;font-size:13px;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.rd .rates{margin-top:6px}
+.again{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;margin-top:16px}
+.again .pbtn{min-height:58px}
+@media(max-width:640px){.stage{gap:10px}.stack{height:210px}}
+#res{scroll-margin-top:72px}

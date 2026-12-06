@@ -26,17 +26,21 @@
 <section id="v-gacha">
 <div class="panel stage">
   <div class="stack" id="stack"></div>
-  <div>
-    <h2>どの街から引く?</h2>
-    <div class="chips" id="regions"></div>
-    <div class="pull"><button class="main" id="p1">1回引く</button><button class="main" id="p10">10連</button></div>
-    <div class="rates" id="rates"></div>
-    <p class="note" style="margin:8px 0 0">無料・登録なしで何回でも。10連はゴールド以上が1枚確定。レア度は管理人が独断と偏見で決めています(売上・指名とは関係ありません)。</p>
+  <div class="ctrl">
+    <div class="area"><span class="albl">引くエリア</span><div class="chips" id="regions"></div></div>
+    <div class="pull">
+      <button class="pbtn p1" id="p1"><b>1回引く</b><small id="p1s">全国から1枚</small></button>
+      <button class="pbtn p10" id="p10"><b>10連ガチャ</b><small>ゴールド以上1枚確定!</small></button>
+    </div>
+    <p class="note free">無料・登録なしで何回でも引けます</p>
+    <details class="rd"><summary>排出率を見る</summary><div class="rates" id="rates"></div>
+    <p class="note" style="margin:8px 0 0">レア度は管理人が独断と偏見で決めています(売上・指名とは関係ありません)。</p></details>
   </div>
 </div>
 <div class="res" id="res" hidden>
   <div class="reshead"><h3 id="restitle"></h3><a class="btn" id="share" target="_blank" rel="noopener">Xでシェア</a></div>
   <div class="grid" id="gres"></div>
+  <div class="again"><button class="pbtn p1" id="r1"><b>もう1回</b></button><button class="pbtn p10" id="r10"><b>もう10連</b></button></div>
 </div>
 </section>
 

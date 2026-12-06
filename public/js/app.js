@@ -65,7 +65,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.
 
 /* gacha */
 const chipList=sel=>[['all','全国'],...REGIONS.map(r=>[r.id,r.n])].map(([id,nm])=>`<button data-r="${id}" aria-pressed="${id==sel}">${nm}</button>`).join('');
-function drawChips(){$('#regions').innerHTML=chipList(region)}
+function drawChips(){$('#regions').innerHTML=chipList(region);const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;const s=$('#p1s');if(s)s.textContent=`${rn}から1枚`}
 $('#regions').onclick=e=>{const b=e.target.closest('[data-r]');if(b){region=b.dataset.r;drawChips()}};
 function drawStack(){const p=CAST.length>=3?[CAST[2],CAST[1],CAST[0]]:[SAMPLE[20],SAMPLE[31],SAMPLE[0]];$('#stack').innerHTML=[[p[0],-14,-58],[p[1],10,-46],[p[2],0,-50]].map(([c,r,x])=>card(c,c.rar,{style:`transform:translate(${x}%,-50%) rotate(${r}deg)`})).join('')}
 const LG={N:'#c9c4cf',SILVER:'linear-gradient(180deg,#fff,#cfd7e2)',GOLD:'linear-gradient(180deg,#fff1c2,#e0b655)',KIRA:'linear-gradient(90deg,#ffb3d6,#ffe3f0)',HOLO:'linear-gradient(90deg,#9ff5e4,#b4c3ff,#ffc2dd)',PRISM:'linear-gradient(90deg,#ffa3cb,#ffe08f,#9ff5e4,#b4c3ff)',SECRET:'#000;color:#ffe9a8;outline:1px solid #ffe9a8'};
@@ -195,7 +195,7 @@ async function pull(cnt){
   got.forEach(({c})=>{const o=S.own[c.id];if(!o)S.own[c.id]={n:1};else o.n++});
   S.pulls+=cnt;save();total();
   const topI=Math.max(...got.map(g=>FORD.indexOf(g.f)));
-  if(topI>=2&&!RM.matches){const t=got.find(g=>FORD.indexOf(g.f)==topI);$('#p1').disabled=$('#p10').disabled=true;await cinematic(t.c,t.f);$('#p1').disabled=$('#p10').disabled=false}
+  if(topI>=2&&!RM.matches){const t=got.find(g=>FORD.indexOf(g.f)==topI);const bs=['#p1','#p10','#r1','#r10'].map(x=>$(x));bs.forEach(b=>b.disabled=true);await cinematic(t.c,t.f);bs.forEach(b=>b.disabled=false)}
   const tp=FORD[Math.max(...got.map(g=>FORD.indexOf(g.f)))];
   $('#restitle').textContent=`${rn}から${cnt}枚 ・ 最高 ${fname(tp)}`;
   $('#gres').innerHTML=got.map(({c,f},i)=>card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.08}s`})).join('');
@@ -203,8 +203,9 @@ async function pull(cnt){
   const txt=`キャストガチャで${top.c.pref}・${top.c.area}の「${top.c.name}」(${top.c.store})を引いた!【${fname(top.f)}】\n#キャストガチャ`;
   $('#share').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt);$('#share').hidden=false;
   $('#res').hidden=false;
+  $('#res').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});
 }
-$('#p1').onclick=()=>pull(1);$('#p10').onclick=()=>pull(10);
+$('#p1').onclick=()=>pull(1);$('#p10').onclick=()=>pull(10);$('#r1').onclick=()=>pull(1);$('#r10').onclick=()=>pull(10);
 $('#gres').onclick=e=>{const c=e.target.closest('.card');if(c)openCard(c.dataset.id)};
 
 /* dex */
