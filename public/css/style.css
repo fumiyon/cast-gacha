@@ -893,3 +893,9 @@ body.inbattle .bact small{font-size:9.5px}
 .bslot .bsk b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bslot[data-s="1"],.bslot[data-s="2"]{margin-top:22px}
 .bslot{display:flex;flex-direction:column;justify-content:flex-start;gap:4px}.bslot>.bmini{width:100%}
+/* 演出中: 「?」を丸い紋章の中に表示(✦と重ねない) */
+#fx .bk{isolation:isolate}
+#fx .bk::after{content:"";z-index:-1}
+/* 演出中は後ろのページを隠す(画面下のすき間から図鑑などが見えないように) */
+body.fxon{background:#000}
+body.fxon>*:not(#fx):not(script):not(.modal){visibility:hidden}

@@ -83,6 +83,7 @@ function roll(pool,min=0){
 }
 /* ---------- レア演出 ---------- */
 const FX=$('#fx'),FXC=FX.querySelector('canvas'),RM=matchMedia('(prefers-reduced-motion: reduce)');
+new MutationObserver(()=>document.body.classList.toggle('fxon',!FX.hidden)).observe(FX,{attributes:true,attributeFilter:['hidden']});
 const tcol=f=>FIN.find(a=>a[0]==f)[3];
 let AC=null;
 function tone(freq,t0,dur,vol=.12,type='triangle'){if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=freq;const t=AC.currentTime+t0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.05)}catch(e){}}
