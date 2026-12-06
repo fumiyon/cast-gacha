@@ -814,3 +814,4 @@ button.danger{border-color:#ff5f7a88;color:#ff9aaa}
 .rcell .rate{min-width:0;flex:none}.rcell .rate b{letter-spacing:0;white-space:nowrap}
 .rcell>span:last-child{flex:none}
 .rarbar{padding-top:7px;padding-right:5px}
+.card .cno{display:none}
