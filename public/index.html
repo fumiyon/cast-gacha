@@ -82,6 +82,7 @@
   <div class="two"><label>都道府県<select name="pref" id="pref" required></select></label><label>エリア(街)<input name="area" maxlength="20" placeholder="例: 錦" required></label></div>
   <div class="two"><label>Instagram(@なし)<input name="ig" maxlength="30" autocomplete="off"></label><label>TikTok(@なし)<input name="tt" maxlength="30" autocomplete="off"></label></div>
   <label>ひと言(30文字まで)<input name="msg" maxlength="30"></label>
+  <label>メールアドレス(運営からの連絡用・公開されません)<input name="email" type="email" maxlength="100" autocomplete="email" inputmode="email" placeholder="example@mail.com"></label>
   <div class="ptbox"><div class="ptl">写真を2枚 <span class="note">普段の写真と、とっておきの1枚(ドレス・イベントなど)。写真1はノーマルのカードに、写真2のレア度は管理人が決めます。</span></div>
   <div class="ptiers two" id="ptiers"></div></div>
   <label class="chk"><input type="checkbox" name="c1" required><span>キャスト本人が掲載に同意しています</span></label>
@@ -102,7 +103,7 @@
   <label style="display:grid;gap:4px;font-size:14px">対象のキャスト<select name="cast" id="apcast"></select></label>
   <label style="display:grid;gap:4px;font-size:14px">希望するレア度(任意)<select name="want"><option value="">特になし</option><option value="SILVER">シルバー</option><option value="GOLD">ゴールド</option><option value="KIRA">キラ</option><option value="HOLO">ホロ</option><option value="PRISM">プリズム</option><option value="SECRET">シークレット</option></select></label>
   <label style="display:grid;gap:4px;font-size:14px">理由(300文字まで)<textarea name="reason" maxlength="300" rows="4" style="min-height:110px;resize:vertical"></textarea></label>
-  <label style="display:grid;gap:4px;font-size:14px">連絡先(任意・返事が必要な場合)<input name="contact" maxlength="60" placeholder="メールやLINE ID"></label>
+  <label style="display:grid;gap:4px;font-size:14px">メールアドレス(運営からの返事用・公開されません)<input name="email" type="email" maxlength="100" autocomplete="email" inputmode="email" placeholder="example@mail.com"></label>
   <label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-size:14px"><input type="checkbox" name="self" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--pink)"><span>キャスト本人、または所属店舗です</span></label>
   <div class="btns"><button class="main" type="submit" id="apsub">申し立てる</button></div>
   <p id="apmsg" role="status" style="margin:0;min-height:1.5em"></p>

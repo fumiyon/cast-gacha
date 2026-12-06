@@ -4,6 +4,7 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function s(v, n) { return v is string && v.size() <= n; }
+    function okMail(v) { return s(v, 100) && v.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$'); }
 
     // 掲載中のキャスト: 誰でも読める / 運営だけ書ける
     match /casts/{id} {
@@ -20,7 +21,7 @@ service cloud.firestore {
     // 掲載申請: 本人(匿名ログイン)が作成・確認・審査中の取り下げ / 運営が確認・更新
     match /applications/{id} {
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['name','store','pref','area','ig','tt','msg','photoPaths','uid','status','at','consent'])
+        && request.resource.data.keys().hasOnly(['name','store','pref','area','ig','tt','msg','email','photoPaths','uid','status','at','consent'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.consent == true
@@ -28,6 +29,7 @@ service cloud.firestore {
         && s(request.resource.data.store, 30) && request.resource.data.store.size() > 0
         && s(request.resource.data.pref, 5) && s(request.resource.data.area, 20)
         && s(request.resource.data.ig, 30) && s(request.resource.data.tt, 30) && s(request.resource.data.msg, 30)
+        && okMail(request.resource.data.email)
         && request.resource.data.photoPaths is map
         && request.resource.data.photoPaths.keys().hasOnly(['p1','p2'])
         && request.resource.data.photoPaths.get('p1', '') == 'photos/' + id + '_1.jpg'
@@ -41,13 +43,13 @@ service cloud.firestore {
     // レア度への異議申し立て: 誰でも(匿名ログイン)送れる / 見る・対応するのは運営
     match /appeals/{id} {
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['castId','castName','reason','want','contact','uid','status','at'])
+        && request.resource.data.keys().hasOnly(['castId','castName','reason','want','email','uid','status','at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'open'
         && s(request.resource.data.castId, 64) && request.resource.data.castId.size() > 0
         && s(request.resource.data.castName, 16)
         && s(request.resource.data.reason, 300) && request.resource.data.reason.size() > 0
-        && s(request.resource.data.want, 8) && s(request.resource.data.contact, 60)
+        && s(request.resource.data.want, 8) && okMail(request.resource.data.email)
         && request.resource.data.at is number;
       allow read, update, delete: if isAdmin();
     }
