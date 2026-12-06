@@ -186,9 +186,7 @@ nav button[aria-selected=true]{background:var(--bg2);color:var(--gold2);font-wei
 .ctrl{display:grid;gap:14px}
 .area{display:grid;gap:8px}
 .albl{font-size:13px;font-weight:700;color:var(--mute)}
-.area .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.area .chips::-webkit-scrollbar{display:none}
-.area .chips button{flex:none}
+.area h2{margin:0}
 .pull{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;margin:0}
 .pbtn{display:grid!important;place-items:center;gap:2px;min-height:72px;border-radius:18px;border:0;font-weight:800;padding:10px 12px;line-height:1.2;box-shadow:0 6px 0 #0006,0 10px 24px #0007;transition:transform .08s,box-shadow .08s}
 .pbtn b{font-size:clamp(19px,5.4vw,24px);font-family:"Shippori Mincho",serif;letter-spacing:.04em}
