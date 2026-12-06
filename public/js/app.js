@@ -358,6 +358,17 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
 (async()=>{
   const cfg=CONFIG&&CONFIG.firebase;
   if(!cfg||!cfg.apiKey){console.warn('Firebase未設定: js/config.js を編集してください');if(IS_ADMIN_PAGE)$('#lgmsg').textContent='Firebaseの設定がまだです(js/config.js)';return}
+  let live=false;
+  const showErr=m=>{const t=$('#tot');if(t&&!REAL.length)t.textContent='キャストを読み込めませんでした('+m+')。再読み込みしてください'};
+  /* SDKを待たずに、公開データをREST APIで先に読み込む(SDKが動かない環境でも表示できるように) */
+  (async()=>{try{
+    const val=v=>v==null?'':'stringValue' in v?v.stringValue:'integerValue' in v?Number(v.integerValue):'doubleValue' in v?v.doubleValue:'';
+    const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/casts?pageSize=300&key=${encodeURIComponent(cfg.apiKey)}`);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();if(live)return;
+    const docs=(j.documents||[]).map(d=>{const o={};for(const [k,v] of Object.entries(d.fields||{}))o[k]=val(v);return{id:d.name.split('/').pop(),data:()=>o}});
+    REAL=docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);rebuild();renderAdmin();
+  }catch(e){console.error('REST読み込み失敗',e);setTimeout(()=>{if(!live)showErr(String(e.message||e).slice(0,40))},8000)}})();
   try{
     const B='https://www.gstatic.com/firebasejs/10.12.2/';
     const [A,FSm,STm,AU]=await Promise.all(['firebase-app','firebase-firestore','firebase-storage','firebase-auth'].map(m=>import(B+m+'.js')));
@@ -365,9 +376,9 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
     const fs=FSm.getFirestore(app),st=STm.getStorage(app),auth=AU.getAuth(app);
     const F={...FSm,...AU,sref:STm.ref,uploadBytes:STm.uploadBytes,getDownloadURL:STm.getDownloadURL,deleteObject:STm.deleteObject};
     FB={fs,st,auth,F};
-    F.onSnapshot(F.collection(fs,'casts'),s=>{REAL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);rebuild();renderAdmin()},e=>console.error(e));
+    F.onSnapshot(F.collection(fs,'casts'),s=>{live=true;REAL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);rebuild();renderAdmin()},e=>{console.error(e);showErr(e.code||'エラー')});
     F.onAuthStateChanged(auth,u=>{if(IS_ADMIN_PAGE)adminAuth(u);else if(u)watchMine()});
-  }catch(e){console.error('Firebaseの初期化に失敗',e)}
+  }catch(e){console.error('Firebaseの初期化に失敗',e);setTimeout(()=>showErr('初期化失敗'),3000)}
 })();
 
 /* ---------- 画面切り替え・年齢確認 ---------- */
