@@ -807,13 +807,13 @@ if($('#v-battle')){
   /* ランダム対戦: 待っている人がいれば入り、いなければ部屋を作って待つ */
   $('#bquick').onclick=async()=>{bmsg('対戦相手を探しています…');$('#bquick').disabled=true;
     try{const me=await ensureFB();const {fs,F}=FB,now=Date.now();
-      const snap=await F.getDocs(F.query(F.collection(fs,'rooms'),F.where('pub','==',true),F.where('g','==',''),F.limit(20)));
+      let snap={docs:[]};try{snap=await F.getDocs(F.query(F.collection(fs,'rooms'),F.where('pub','==',true),F.where('g','==',''),F.limit(20)))}catch(e){console.error('search',e);if(e.code=='permission-denied')throw Object.assign(new Error('部屋の検索が許可されていません(Firestoreのルールを確認してください)'),{code:'permission-denied(検索)'})}
       const cands=snap.docs.filter(d=>{const x=d.data();return x.h!=me&&now-(x.hb||0)<25000}).sort(()=>Math.random()-.5);
       for(const d of cands){let ok=false;try{ok=await F.runTransaction(fs,async tx=>{const x=(await tx.get(d.ref)).data();if(!x||x.g||!x.pub)return false;tx.update(d.ref,{g:me,gd:BDECK,pub:false});return true})}catch(e){console.error(e)}
         if(ok){bmsg('');watchRoom(d.id,'g');return}}
       let code='';for(let k=0;k<6;k++){const c=String(1000+Math.floor(Math.random()*9000));const ex=await F.getDoc(F.doc(fs,'rooms',c));if(!ex.exists()||ex.data().h==me){code=c;break}}
       if(!code)throw new Error('混み合っています。もう一度お試しください');
-      await F.setDoc(F.doc(fs,'rooms',code),{h:me,g:'',hd:BDECK,gd:[],m:{},at:Date.now(),pub:true,hb:Date.now()});bmsg('');watchRoom(code,'h',true);
+      try{await F.setDoc(F.doc(fs,'rooms',code),{h:me,g:'',hd:BDECK,gd:[],m:{},at:Date.now(),pub:true,hb:Date.now()})}catch(e){throw Object.assign(e,{code:(e.code||'')+'(部屋作成)'})}bmsg('');watchRoom(code,'h',true);
       const ref=F.doc(fs,'rooms',code);QM={code,iv:setInterval(()=>{F.updateDoc(ref,{hb:Date.now()}).catch(()=>{})},10000)}}
     catch(e){console.error(e);bmsg('マッチングできませんでした: '+(e.code||e.message))}finally{$('#bquick').disabled=false}};
   $('#bshare').onclick=async()=>{const url=location.origin+'/?room='+$('#broom').textContent,t='キャストガチャで対戦しよう!部屋番号 '+$('#broom').textContent;
