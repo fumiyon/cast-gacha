@@ -76,12 +76,14 @@
 
 <section id="v-battle" hidden>
 <div id="blobby">
-  <h2 style="margin:0;font-size:28px">対戦 <small class="beta">試作版</small></h2>
-  <p class="note" style="margin:4px 0 10px">5枚のデッキで5回勝負。1枚ずつ同時に出して、強い方が1ポイント。</p>
-  <details class="rd brule"><summary>ルール</summary><p class="note">・カードの強さはレア度で決まります(＋少しの個性)。<br>・タイプの相性: <b class="ty ty0">華</b> は <b class="ty ty1">艶</b> に強い / <b class="ty ty1">艶</b> は <b class="ty ty2">知</b> に強い / <b class="ty ty2">知</b> は <b class="ty ty0">華</b> に強い。有利だと強さ1.5倍。<br>・手持ちが5枚に足りないときはノーマルのレンタルカードで補います。</p></details>
-  <div class="bdeckh"><b>デッキ <span id="bcnt">0</span>/5</b><button type="button" id="bauto" class="mini">おまかせ</button></div>
-  <div class="bdeck" id="bdeck"></div>
-  <p class="note" style="margin:8px 0 4px">手持ちのカードをタップして入れ替え</p>
+  <h2 style="margin:0;font-size:28px">CAST BATTLE <small class="beta">試作版</small></h2>
+  <p class="note" style="margin:4px 0 10px">本指名1人＋ヘルプ2人でチームを組んで1対1。HP100から、相手のHPを0にしたら勝ち(最大8ターン)。</p>
+  <details class="rd brule"><summary>ルール</summary><div class="note">
+  <p>・毎ターン、お互いに行動を1つ選び、同時に公開します(制限時間20秒・時間切れは「温存」)。<br>・EPは最初5、毎ターン+2(最大10)。<br>・必殺技とヘルプは1試合1回ずつ。相手のヘルプは使われるまで見えません。<br>・タイプ・必殺技・ヘルプスキルはカードごとに決まっていて、<b>レア度は強さに関係しません</b>。</p>
+  <table class="btbl"><tr><th>行動</th><th>EP</th><th>効果</th></tr><tr><td>通常接客</td><td>1</td><td>12ダメージ</td></tr><tr><td>シャンパンラッシュ</td><td>4</td><td>35ダメージ</td></tr><tr><td>VIP接客</td><td>2</td><td>被ダメージ75%軽減</td></tr><tr><td>駆け引き</td><td>2</td><td>相手のラッシュ・必殺技を無効化</td></tr><tr><td>お色直し</td><td>2</td><td>HP18回復</td></tr><tr><td>ヘルプ</td><td>2</td><td>ヘルプのスキル</td></tr><tr><td>必殺技</td><td>5</td><td>本指名の固有技</td></tr><tr><td>温存</td><td>0</td><td>EPをさらに2回復</td></tr></table></div></details>
+  <div class="bdeckh"><b>チーム</b><button type="button" id="bauto" class="mini">おまかせ</button></div>
+  <div class="bslots" id="bslots"></div>
+  <p class="note" id="bpoolh" style="margin:12px 0 6px"></p>
   <div class="bpool" id="bpool"></div>
   <div class="bmodes">
     <button type="button" id="bcpu" class="bbig">CPUと対戦</button>
@@ -98,10 +100,11 @@
   <button type="button" id="bcancel" class="mini" style="margin-top:12px">やめる</button>
 </div>
 <div id="bplay" hidden>
-  <div class="bscore"><div><span id="bmyn">あなた</span><b id="bms">0</b></div><div class="bround" id="bround">1 / 5</div><div><b id="bos">0</b><span id="bopn">相手</span></div></div>
-  <div class="bfield" id="bfield"></div>
-  <p class="bturn" id="bturn">出すカードを選んでください</p>
-  <div class="bhand" id="bhand"></div>
+  <div class="bpanel op" id="bopp"></div>
+  <div class="bmid"><div class="bmh"><span id="bturnn">ターン 1 / 8</span><span id="bopn" hidden></span><div class="btime" id="btime"><i></i><b>20</b></div></div><div id="breveal"></div></div>
+  <div class="bpanel me" id="bme"></div>
+  <p class="bnote" id="bnote" role="status"></p>
+  <div class="bacts" id="bacts"></div>
   <div class="bend" id="bend" hidden></div>
 </div>
 </section>

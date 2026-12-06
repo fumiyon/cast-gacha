@@ -638,35 +638,108 @@ else{
   $('#g-no').onclick=()=>{$('#g-msg').textContent='申し訳ありません。18歳未満の方はご利用いただけません。'};
 }
 rebuild();drawChips();
-/* ---------- 対戦(試作) ---------- */
-const BASE={N:10,SILVER:15,GOLD:22,KIRA:30,HOLO:38,PRISM:48,SECRET:60},TYN=['華','艶','知'];
-const bstat=id=>{const c=byId[id];if(!c)return{pow:10,ty:0};return{pow:BASE[c.rar]+hashI(c.castId+'p')%9,ty:hashI(c.castId+'t')%3}};
-const bpower=(a,b)=>{const A=bstat(a),B=bstat(b);return A.pow*((A.ty+1)%3==B.ty?1.5:1)};
-const adv=(a,b)=>{const A=bstat(a),B=bstat(b);return (A.ty+1)%3==B.ty};
-function bcard(id,o={}){const c=byId[id];if(!c)return '';const st=bstat(id);return `<div class="bc ${o.cls||''}" ${o.idx!=null?`data-i="${o.idx}"`:''} data-id="${esc(id)}">${card(c,c.rar)}<span class="bst"><b class="ty ty${st.ty}">${TYN[st.ty]}</b><i>${st.pow}</i></span>${o.rent?'<span class="brent">レンタル</span>':''}</div>`}
-let BDECK=[],BG=null,broomUnsub=null;
+/* ---------- 対戦 CAST BATTLE(試作) ---------- */
+/* タイプ・必殺技・ヘルプスキルはカードIDから決まる(レア度は強さに関係しない) */
+const BTYPES=[['カリスマ','#ff5fa2','女王の一撃','相手に40ダメージ'],['テクニシャン','#a05cff','完全支配','相手の次のターンの消費EP+2'],['ヒーラー','#3fd29a','奇跡の接客','自分のHPを40回復'],['ディフェンダー','#3fa8ff','ロイヤルカウンター','攻撃ダメージを無効化し、50%を反射'],['サポーター','#f2c14e','シャンパンタワー','相手に25ダメージ＋EP3回復'],['トリックスター','#ff8a3d','ラストナイト','HP30以下なら55ダメージ(それ以外は20)']];
+const BHELPS=[['神ヘルプ','次の攻撃ダメージ+15'],['チームプレー','EPを4回復'],['完璧な気配り','HPを25回復'],['鉄壁の接客','このターンの被ダメージを無効化'],['心理誘導','相手のシャンパンラッシュ・必殺技を無効化'],['延長交渉','次のターンの消費EP-2'],['カウンター','このターンの被ダメージの50%を相手にも与える'],['独占指名','相手が同じターンに使ったヘルプを無効化'],['サプライズ','次の攻撃が相手の軽減・無効化を無視'],['ラストオーダー','HP30以下なら相手に25ダメージ'],['テーブルチェンジ','自分への弱体効果を解除'],['場内指名','使用済みのもう一方のヘルプを再使用可能に']];
+const BACTS={atk:['通常接客',1,'相手に12ダメージ'],rush:['シャンパンラッシュ',4,'相手に35ダメージ'],vip:['VIP接客',2,'被ダメージ75%軽減'],kake:['駆け引き',2,'相手のラッシュ・必殺技を無効化'],heal:['お色直し',2,'HPを18回復'],h0:['ヘルプ①',2,''],h1:['ヘルプ②',2,''],sp:['必殺技',5,''],rest:['温存',0,'EPをさらに2回復']};
+const AORD=['atk','rush','vip','kake','heal','h0','h1','sp','rest'];
+const castKey=id=>String(id).split(':')[0];
+const btype=id=>hashI(castKey(id)+'ty')%6;
+const bhelp=id=>hashI(String(id)+'hp')%12;
+const MAXT=8,TSEC=20;
+const newP=()=>({hp:100,ep:5,sp:false,hu:[false,false],atkUp:0,pierce:false,cd:0,cu:0,cdN:0,cuN:0});
+const bcost=(P,a)=>a=='rest'?0:Math.max(0,BACTS[a][1]+P.cu-P.cd);
+const bcan=(P,a)=>!(a=='sp'&&P.sp)&&!(a=='h0'&&P.hu[0])&&!(a=='h1'&&P.hu[1])&&P.ep>=bcost(P,a);
+const actName=(deck,a)=>a=='sp'?BTYPES[btype(deck[0])][2]:a=='h0'?BHELPS[bhelp(deck[1])][0]:a=='h1'?BHELPS[bhelp(deck[2])][0]:BACTS[a][0];
+/* 1ターンの処理: 仕様書の処理順(EP消費→無効化→防御→攻撃→反射→回復→勝敗→EP回復) */
+function bresolve(P,D,act,nm){
+  const a=[0,1].map(i=>bcan(P[i],act[i])?act[i]:'rest');const log=[];
+  const kind=a.map((x,i)=>x=='sp'?'S'+btype(D[i][0]):x=='h0'?'H'+bhelp(D[i][1]):x=='h1'?'H'+bhelp(D[i][2]):x);
+  const hp0=P.map(p=>p.hp);
+  // 1. EP消費・使用回数
+  a.forEach((x,i)=>{const p=P[i];p.ep-=bcost(p,x);if(x=='sp')p.sp=true;if(x=='h0')p.hu[0]=true;if(x=='h1')p.hu[1]=true;p.cd=0;p.cu=0});
+  // 2. 妨害・無効化
+  const nul=[false,false];
+  [0,1].forEach(i=>{const o=1-i;if(kind[i]=='H7'&&kind[o][0]=='H'){nul[o]=true;log.push(`${nm[i]}の独占指名で、${nm[o]}の「${actName(D[o],a[o])}」が無効に`)}});
+  [0,1].forEach(i=>{const o=1-i;if(nul[i])return;if((kind[i]=='kake'||kind[i]=='H4')&&(a[o]=='rush'||a[o]=='sp')&&!nul[o]){nul[o]=true;log.push(`${nm[i]}が読み勝ち!${nm[o]}の「${actName(D[o],a[o])}」を無効化`)}});
+  const k=kind.map((x,i)=>nul[i]?'none':x);
+  const cleanse=[0,1].map(i=>k[i]=='H10');
+  cleanse.forEach((c,i)=>{if(c){P[i].cuN=0;log.push(`${nm[i]}はテーブルチェンジで弱体効果を解除`)}});
+  // 3. 防御
+  const red=k.map(x=>x=='vip'),block=k.map(x=>x=='H3'),royal=k.map(x=>x=='S3'),ctr=k.map(x=>x=='H6');
+  // 4. 攻撃
+  const pierce=[false,false],dmg=[0,0];
+  [0,1].forEach(i=>{const p=P[i],x=k[i];let d=x=='atk'?12:x=='rush'?35:x=='S0'?40:x=='S4'?25:x=='S5'?(hp0[i]<=30?55:20):x=='H9'?(hp0[i]<=30?25:0):0;
+    if(d>0){if(p.atkUp){d+=p.atkUp;p.atkUp=0}if(p.pierce){pierce[i]=true;p.pierce=false}}dmg[i]=d});
+  const taken=[0,0],refl=[0,0];
+  [0,1].forEach(i=>{const o=1-i,d=dmg[o];if(!d)return;let t=d;
+    if(!pierce[o]&&(block[i]||royal[i])){t=0;if(royal[i]){refl[o]+=Math.floor(d*.5)}}
+    else if(!pierce[o]&&red[i])t=Math.floor(d*.25);
+    taken[i]=t;
+    log.push(`${nm[o]}の「${actName(D[o],a[o])}」→ ${nm[i]}に${t}ダメージ${pierce[o]&&(block[i]||royal[i]||red[i])?'(サプライズで防御を貫通)':t<d?`(${d}を防御)`:''}`)});
+  // 5. カウンター・反射
+  [0,1].forEach(i=>{if(ctr[i]&&taken[i])refl[1-i]+=Math.floor(taken[i]*.5)});
+  [0,1].forEach(i=>{if(refl[i])log.push(`反射で${nm[i]}に${refl[i]}ダメージ`)});
+  // 6. 回復・その他の効果
+  const heal=k.map(x=>x=='heal'?18:x=='H2'?25:x=='S2'?40:0);
+  const epg=[2,2];
+  [0,1].forEach(i=>{const p=P[i],o=1-i,x=k[i];
+    p.hp=Math.max(0,Math.min(100,p.hp-taken[i]-refl[i]+heal[i]));if(heal[i])log.push(`${nm[i]}はHPを${heal[i]}回復`);
+    if(x=='rest')epg[i]+=2;if(x=='H1'){epg[i]+=4;log.push(`${nm[i]}はチームプレーでEP+4`)}if(x=='S4')epg[i]+=3;
+    if(x=='H0'){p.atkUp+=15;log.push(`${nm[i]}は神ヘルプで次の攻撃+15`)}
+    if(x=='H8'){p.pierce=true;log.push(`${nm[i]}はサプライズを準備`)}
+    if(x=='H5'){p.cdN=2;log.push(`${nm[i]}は延長交渉で次のターンの消費EP-2`)}
+    if(x=='S1'){if(cleanse[o])log.push(`完全支配はテーブルチェンジで防がれた`);else{P[o].cuN=2;log.push(`${nm[i]}の完全支配!${nm[o]}は次のターン消費EP+2`)}}
+    if(x=='H11'){const j=a[i]=='h0'?1:0;if(p.hu[j]){p.hu[j]=false;log.push(`${nm[i]}は場内指名でヘルプを再使用可能に`)}}
+    if(((x=='vip'||x=='H3'||x=='S3')&&!dmg[o])||((x=='kake'||x=='H4')&&!(nul[o]&&(a[o]=='rush'||a[o]=='sp'))))log.push(`${nm[i]}の「${actName(D[i],a[i])}」は空振り`)});
+  // 8. EP回復・次のターンの効果
+  [0,1].forEach(i=>{const p=P[i];p.ep=Math.min(10,p.ep+epg[i]);p.cu=p.cuN;p.cuN=0;p.cd=p.cdN;p.cdN=0});
+  return {a,log};
+}
+function breplay(D,moves,nm){const P=[newP(),newP()],turns=[];for(const mv of moves){if(P[0].hp<=0||P[1].hp<=0||turns.length>=MAXT)break;turns.push(bresolve(P,D,mv,nm))}
+  const over=P[0].hp<=0||P[1].hp<=0||turns.length>=MAXT;const res=!over?'':P[0].hp>P[1].hp?'win':P[0].hp<P[1].hp?'lose':'draw';return{P,turns,over,res}}
+
+/* ----- CPU ----- */
+function cpuPick(me,op,D){const ok=AORD.filter(a=>bcan(me,a));const hp=me.hp,dm={atk:12,rush:35};const sp=btype(D[0]);
+  const spD=sp==0?40:sp==4?25:sp==5?(hp<=30?55:20):0;
+  const kill=ok.find(a=>(a=='sp'&&spD+me.atkUp>=op.hp)||(dm[a]&&dm[a]+me.atkUp>=op.hp));if(kill&&Math.random()<.8)return kill;
+  const w={};const add=(a,v)=>{if(ok.includes(a))w[a]=(w[a]||0)+v};
+  add('atk',3);add('rush',me.ep>=6?4:2);add('sp',(sp==2&&hp<=55)||(sp==5&&hp<=30)?8:sp==2||sp==3?1:3);
+  add('heal',hp<=50?4:0);add('vip',op.ep>=4?2:.5);add('kake',op.ep>=4?2.5:.3);add('h0',1.5);add('h1',1.5);add('rest',me.ep<=2?4:.5);
+  const ks=Object.keys(w);let r=Math.random()*ks.reduce((s,x)=>s+w[x],0);for(const x of ks){r-=w[x];if(r<=0)return x}return 'rest'}
+
+/* ----- デッキ ----- */
+let BDECK=[],BG=null,broomUnsub=null,bslot=0,btimer=0;
 const owned=()=>CAST.filter(c=>S.own[c.id]).map(c=>c.id);
-function autoDeck(){const o=owned().sort((a,b)=>bstat(b).pow-bstat(a).pow);const d=o.slice(0,5);const rent=CAST.filter(c=>c.rar=='N'&&!d.includes(c.id));while(d.length<5&&rent.length)d.push(rent.splice(Math.floor(Math.random()*rent.length),1)[0].id);return d}
-function loadDeck(){const o=new Set(owned());let d=((S.battle&&S.battle.deck)||[]).filter(id=>byId[id]&&(o.has(id)||byId[id].rar=='N'));d=[...new Set(d)].slice(0,5);if(d.length<5){const a=autoDeck();for(const x of a)if(d.length<5&&!d.includes(x))d.push(x)}return d}
-const saveDeck=()=>{S.battle={...(S.battle||{}),deck:BDECK};save()};
-function renderLobby(){if(!$('#v-battle'))return;if(!BDECK.length||BDECK.some(id=>!byId[id]))BDECK=loadDeck();const o=new Set(owned());
-  $('#bdeck').innerHTML=BDECK.map((id,i)=>bcard(id,{idx:i,rent:!o.has(id)})).join('');$('#bcnt').textContent=BDECK.length;
-  const pool=owned().filter(id=>!BDECK.includes(id)).sort((a,b)=>bstat(b).pow-bstat(a).pow);
-  $('#bpool').innerHTML=pool.length?pool.map(id=>bcard(id)).join(''):'<p class="note">ガチャでカードを集めると、ここから選べます</p>'}
-let bsel=null;
+const SLOTN=['本指名','ヘルプ①','ヘルプ②'];
+function autoDeck(){const o=owned();const d=[];const pick=f=>{const c=o.find(id=>!d.includes(id)&&f(id));if(c)d.push(c)};
+  pick(id=>[0,5].includes(btype(id)));pick(id=>[0,1,8].includes(bhelp(id)));pick(id=>[2,3,4].includes(bhelp(id)));
+  for(const id of o)if(d.length<3&&!d.includes(id))d.push(id);
+  const rent=CAST.filter(c=>c.rar=='N'&&!d.includes(c.id));while(d.length<3&&rent.length)d.push(rent.splice(Math.floor(Math.random()*rent.length),1)[0].id);return d}
+function loadDeck(){const o=new Set(owned());let d=((S.battle&&S.battle.deck3)||[]).filter(id=>byId[id]&&(o.has(id)||byId[id].rar=='N'));d=[...new Set(d)].slice(0,3);if(d.length<3){for(const x of autoDeck())if(d.length<3&&!d.includes(x))d.push(x)}return d}
+const saveDeck=()=>{S.battle={...(S.battle||{}),deck3:BDECK};save()};
+const tyTag=id=>{const t=BTYPES[btype(id)];return `<span class="btag" style="--c:${t[1]}">${t[0]}</span>`};
+function mini(id,o={}){const c=byId[id];if(!c)return '<div class="bmini unk"></div>';return `<div class="bmini ${o.cls||''}" data-id="${esc(id)}">${card(c,c.rar)}${o.hide?'':tyTag(id)}</div>`}
+function renderLobby(){if(!$('#v-battle'))return;if(BDECK.length!=3||BDECK.some(id=>!byId[id]))BDECK=loadDeck();const o=new Set(owned());
+  $('#bslots').innerHTML=BDECK.map((id,i)=>{const t=BTYPES[btype(id)],h=BHELPS[bhelp(id)];return `<button type="button" class="bslot ${i==bslot?'sel':''}" data-s="${i}"><span class="bsl">${SLOTN[i]}</span>${mini(id)}<span class="bsk"><b>${i==0?t[2]:h[0]}</b><small>${i==0?t[3]:h[1]}</small></span>${o.has(id)?'':'<span class="brent">レンタル</span>'}</button>`}).join('');
+  const pool=owned().filter(id=>!BDECK.includes(id));
+  $('#bpool').innerHTML=pool.length?pool.map(id=>`<button type="button" class="bpc" data-id="${esc(id)}">${mini(id)}<span class="bpn">${bslot==0?BTYPES[btype(id)][2]:BHELPS[bhelp(id)][0]}</span></button>`).join(''):'<p class="note">ガチャでカードを集めると、ここから選べます</p>';
+  $('#bpoolh').textContent=`${SLOTN[bslot]}に入れるカードを選ぶ`}
+
+function bview(v){$('#blobby').hidden=v!='lobby';$('#bwait').hidden=v!='wait';$('#bplay').hidden=v!='play';if(v=='lobby')renderLobby()}
+function leaveRoom(){if(broomUnsub){broomUnsub();broomUnsub=null}clearInterval(btimer)}
 if($('#v-battle')){
-  $('#bdeck').onclick=e=>{const b=e.target.closest('.bc');if(!b)return;bsel=+b.dataset.i;document.querySelectorAll('#bdeck .bc').forEach(x=>x.classList.toggle('sel',+x.dataset.i==bsel))};
-  $('#bpool').onclick=e=>{const b=e.target.closest('.bc');if(!b)return;const i=bsel!=null?bsel:BDECK.reduce((m,id,k)=>bstat(id).pow<bstat(BDECK[m]).pow?k:m,0);BDECK[i]=b.dataset.id;bsel=null;saveDeck();renderLobby()};
+  $('#bslots').onclick=e=>{const b=e.target.closest('.bslot');if(!b)return;bslot=+b.dataset.s;renderLobby()};
+  $('#bpool').onclick=e=>{const b=e.target.closest('.bpc');if(!b)return;BDECK[bslot]=b.dataset.id;bslot=(bslot+1)%3;saveDeck();renderLobby()};
   $('#bauto').onclick=()=>{BDECK=autoDeck();saveDeck();renderLobby()};
-  $('#bcpu').onclick=()=>{const pool=CAST.slice();const myAvg=BDECK.reduce((a,id)=>a+FORD.indexOf(byId[id].rar),0)/5;const op=[];
-    for(let k=0;k<5;k++){const t=Math.max(0,Math.min(6,Math.round(myAvg+(Math.random()*2-1))));let c=pool.filter(x=>x.rar==FORD[t]&&!op.includes(x.id));if(!c.length)c=pool.filter(x=>!op.includes(x.id));op.push(c[Math.floor(Math.random()*c.length)].id)}
-    startMatch({mode:'cpu',my:BDECK.slice(),op,mp:[],opp:[],opn:'CPU'})};
+  $('#bcpu').onclick=()=>{const pool=CAST.map(c=>c.id).sort(()=>Math.random()-.5);const op=pool.filter(id=>!BDECK.includes(id)).slice(0,3);startMatch({mode:'cpu',my:BDECK.slice(),op,moves:[],opn:'CPU'})};
   const ensureFB=async()=>{if(!FB)throw new Error('オンラインに接続できません。再読み込みしてください。');const {auth,F}=FB;if(!auth.currentUser)await F.signInAnonymously(auth);return auth.currentUser.uid};
   const bmsg=t=>$('#bmsg').textContent=t;
   $('#bmake').onclick=async()=>{bmsg('部屋を作っています…');try{const me=await ensureFB();const {fs,F}=FB;let code='';
-    for(let k=0;k<6;k++){const c=String(1000+Math.floor(Math.random()*9000));const r=F.doc(fs,'rooms',c);const ex=await F.getDoc(r);if(!ex.exists()||Date.now()-(ex.data().at||0)>3600e3&&ex.data().h==me){code=c;break}}
+    for(let k=0;k<6;k++){const c=String(1000+Math.floor(Math.random()*9000));const ex=await F.getDoc(F.doc(fs,'rooms',c));if(!ex.exists()||ex.data().h==me){code=c;break}}
     if(!code)throw new Error('部屋が混んでいます。もう一度お試しください');
-    await F.setDoc(F.doc(fs,'rooms',code),{h:me,g:'',hd:BDECK,gd:[],hp:[],gp:[],at:Date.now()});bmsg('');watchRoom(code,'h')}catch(e){console.error(e);bmsg('作れませんでした: '+(e.code||e.message))}};
+    await F.setDoc(F.doc(fs,'rooms',code),{h:me,g:'',hd:BDECK,gd:[],m:{},at:Date.now()});bmsg('');watchRoom(code,'h')}catch(e){console.error(e);bmsg('作れませんでした: '+(e.code||e.message))}};
   $('#bjoin').onclick=async()=>{const code=$('#bcode').value.trim();if(!/^\d{4}$/.test(code)){bmsg('部屋番号は4桁の数字です');return}bmsg('入室しています…');
     try{const me=await ensureFB();const {fs,F}=FB;const r=F.doc(fs,'rooms',code);const d=await F.getDoc(r);if(!d.exists())throw new Error('その部屋は見つかりません');const x=d.data();
       if(x.h==me){watchRoom(code,'h');return}if(x.g&&x.g!=me)throw new Error('その部屋はもう対戦中です');
@@ -674,29 +747,62 @@ if($('#v-battle')){
   $('#bcancel').onclick=()=>{leaveRoom();bview('lobby')};
   $('#bshare').onclick=async()=>{const url=location.origin+'/?room='+$('#broom').textContent,t='キャストガチャで対戦しよう!部屋番号 '+$('#broom').textContent;
     try{if(navigator.share){await navigator.share({text:t,url});return}}catch(e){return}try{await navigator.clipboard.writeText(t+'\n'+url);$('#bshare').textContent='コピーしました'}catch(e){}};
+  $('#bacts').onclick=e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)bchoose(b.dataset.a)};
   const qr=new URLSearchParams(location.search).get('room');if(qr&&/^\d{4}$/.test(qr)){$('#bcode').value=qr;setTimeout(()=>{show('battle');bmsg('「部屋に入る」を押すと対戦が始まります')},300)}
 }
-function bview(v){$('#blobby').hidden=v!='lobby';$('#bwait').hidden=v!='wait';$('#bplay').hidden=v!='play';if(v=='lobby')renderLobby()}
-function leaveRoom(){if(broomUnsub){broomUnsub();broomUnsub=null}}
+
+/* ----- オンライン: 選んだ行動は暗号化(ハッシュ)して先に送り、両者そろってから公開する ----- */
+const sha=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const VER={};
+function roomMoves(x,side){const o=side=='h'?'g':'h',m=x.m||{},mv=[];
+  for(let t=0;t<MAXT;t++){const a=m[side+t+'r'],b=m[o+t+'r'];if(!a||!b)break;const key=x._code+':'+t;
+    if(!(key in VER)){VER[key]=null;Promise.all([sha(a),sha(b)]).then(([ha,hb])=>{VER[key]=ha==m[side+t+'c']&&hb==m[o+t+'c'];if(BG)drawMatch()})}
+    if(VER[key]==null)break;const pa=a.split(':')[0],pb=b.split(':')[0];
+    mv.push([AORD.includes(pa)?pa:'rest',VER[key]&&AORD.includes(pb)?pb:'rest'])}return mv}
 function watchRoom(code,side){leaveRoom();$('#broom').textContent=code;$('#bshare').textContent='招待リンクを送る';bview('wait');const {fs,F}=FB,o=side=='h'?'g':'h';
-  broomUnsub=F.onSnapshot(F.doc(fs,'rooms',code),d=>{const x=d.data();if(!x)return;
-    if(!x[o]){bview('wait');return}
-    const st={mode:'online',code,side,my:x[side+'d'],op:x[o+'d'],mp:x[side+'p']||[],opp:x[o+'p']||[],opn:'相手'};
-    if(!BG||BG.code!=code)startMatch(st);else{BG.opp=st.opp;BG.mp=st.mp;drawMatch()}},e=>{console.error(e);bmsg('接続が切れました: '+(e.code||''))})}
-function startMatch(st){BG={...st,shown:0};bview('play');$('#v-battle').scrollIntoView({block:'start'});$('#bopn').textContent=st.opn;drawMatch()}
-function bscore(){let m=0,o=0;const n=Math.min(BG.mp.length,BG.opp.length);for(let r=0;r<n;r++){const a=BG.my[BG.mp[r]],b=BG.op[BG.opp[r]],pa=bpower(a,b),pb=bpower(b,a);if(pa>pb)m++;else if(pb>pa)o++}return{m,o,n}}
-function drawMatch(){const {m,o,n}=bscore();
-  if(n>BG.shown){BG.shown=n;const r=n-1,a=BG.my[BG.mp[r]],b=BG.op[BG.opp[r]],pa=bpower(a,b),pb=bpower(b,a),res=pa>pb?'win':pb>pa?'lose':'draw';
-    $('#bfield').innerHTML=`<div class="bvs ${res}"><div class="bside me">${bcard(a)}<b class="bp">${Math.round(pa)}</b>${adv(a,b)?'<em>相性◎</em>':''}</div><div class="bres">${res=='win'?'勝ち!':res=='lose'?'負け…':'引き分け'}</div><div class="bside op">${bcard(b)}<b class="bp">${Math.round(pb)}</b>${adv(b,a)?'<em>相性◎</em>':''}</div></div>`;
-    if(res=='win'){fanfare(3)}else tone(220,0,.4,.1)}
-  else if(!n)$('#bfield').innerHTML='<div class="bvs idle"><div class="bside me"><div class="bback"></div></div><div class="bres">VS</div><div class="bside op"><div class="bback"></div></div></div>';
-  $('#bms').textContent=m;$('#bos').textContent=o;$('#bround').textContent=Math.min(n+1,5)+' / 5';
-  const used=new Set(BG.mp);const myTurn=BG.mp.length<=BG.opp.length||BG.mode=='cpu';const done=n>=5;
-  $('#bhand').innerHTML=BG.my.map((id,i)=>used.has(i)?'':`<button type="button" class="bpick" data-i="${i}" ${(!myTurn||BG.mp.length>BG.opp.length)?'disabled':''}>${bcard(id)}</button>`).join('');
-  $('#bturn').textContent=done?'':BG.mp.length>BG.opp.length?'相手が選んでいます…':(BG.opp.length>BG.mp.length?'相手は出しました!あなたの番':'出すカードを選んでください');
-  const e=$('#bend');e.hidden=!done;if(done){$('#bhand').innerHTML='';e.innerHTML=`<div class="bfin ${m>o?'win':m<o?'lose':'draw'}">${m>o?'あなたの勝ち!':m<o?'あなたの負け…':'引き分け'}</div><p class="note">${m} 対 ${o}</p><button type="button" class="bbig on" id="bagain">デッキに戻る</button>`;
-    if(m>o){fanfare(6);burst(120,['#ffe9a8','#ff7ab6','#fff'])}$('#bagain').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}}
-if($('#bhand'))$('#bhand').onclick=async e=>{const b=e.target.closest('.bpick');if(!b||b.disabled||!BG)return;const i=+b.dataset.i;if(BG.mp.includes(i))return;
-  if(BG.mode=='cpu'){BG.mp.push(i);const left=BG.op.map((_,k)=>k).filter(k=>!BG.opp.includes(k));BG.opp.push(left[Math.floor(Math.random()*left.length)]);drawMatch();return}
-  b.disabled=true;const {fs,F}=FB;try{await F.updateDoc(F.doc(fs,'rooms',BG.code),{[BG.side+'p']:F.arrayUnion(i)})}catch(err){console.error(err);b.disabled=false;$('#bturn').textContent='送信できませんでした: '+(err.code||'')}};
+  broomUnsub=F.onSnapshot(F.doc(fs,'rooms',code),d=>{const x=d.data();if(!x)return;x._code=code;
+    if(!x[o]||!(x[o+'d']||[]).length){bview('wait');return}
+    if(!BG||BG.code!=code)startMatch({mode:'online',code,side,my:x[side+'d'],op:x[o+'d'],moves:[],opn:'相手',room:x});
+    BG.room=x;BG.moves=roomMoves(x,side);onlineStep()},e=>{console.error(e);$('#bnote').textContent='接続が切れました: '+(e.code||'')})}
+async function onlineStep(){if(!BG||BG.mode!='online')return;const x=BG.room,m=x.m||{},t=BG.moves.length,s=BG.side,o=s=='h'?'g':'h';
+  const k='cb-'+BG.code+'-'+t;let mine=null;try{mine=JSON.parse(sessionStorage.getItem(k))}catch(e){}
+  if(m[s+t+'c']&&m[o+t+'c']&&!m[s+t+'r']&&mine){const {fs,F}=FB;try{await F.updateDoc(F.doc(fs,'rooms',BG.code),{['m.'+s+t+'r']:mine.a+':'+mine.salt})}catch(e){console.error(e)}}
+  BG.waiting=!!m[s+t+'c'];BG.oppReady=!!m[o+t+'c'];drawMatch()}
+
+/* ----- 試合 ----- */
+function startMatch(st){BG={...st,shown:0,turnAt:Date.now(),tturn:-1};bview('play');$('#bopn').textContent=st.opn;$('#v-battle').scrollIntoView({block:'start'});
+  clearInterval(btimer);btimer=setInterval(btick,250);drawMatch()}
+function bstate(){const nm=['あなた',BG.opn];return breplay([BG.my,BG.op],BG.moves,nm)}
+async function bchoose(a){if(!BG||BG.waiting)return;const R=bstate();if(R.over||!bcan(R.P[0],a))return;
+  if(BG.mode=='cpu'){const ca=cpuPick(R.P[1],R.P[0],BG.op);BG.moves.push([a,ca]);drawMatch();return}
+  BG.waiting=true;drawMatch();const t=BG.moves.length,salt=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  try{sessionStorage.setItem('cb-'+BG.code+'-'+t,JSON.stringify({a,salt}))}catch(e){}
+  const {fs,F}=FB;try{await F.updateDoc(F.doc(fs,'rooms',BG.code),{['m.'+BG.side+t+'c']:await sha(a+':'+salt)})}catch(e){console.error(e);BG.waiting=false;$('#bnote').textContent='送信できませんでした: '+(e.code||'');drawMatch()}}
+function btick(){if(!BG)return;const R=bstate();if(R.over){$('#btime i').style.width='0';return}
+  if(BG.tturn!=BG.moves.length){BG.tturn=BG.moves.length;BG.turnAt=Date.now()}
+  const left=Math.max(0,TSEC-(Date.now()-BG.turnAt)/1000);$('#btime i').style.width=(left/TSEC*100)+'%';$('#btime b').textContent=Math.ceil(left);
+  if(left<=0&&!BG.waiting)bchoose('rest');
+  if(BG.mode=='online'&&BG.waiting&&!BG.oppReady&&left<=0&&(Date.now()-BG.turnAt)/1000>TSEC+25)$('#bnote').innerHTML='相手の応答がありません。<button type="button" class="mini" id="bquit">対戦をやめる</button>',$('#bquit').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}
+function bpanel(P,D,me,used){const hp=Math.max(0,P.hp);
+  const st=[P.atkUp?`<span class="bbf up">攻撃+${P.atkUp}</span>`:'',P.pierce?'<span class="bbf up">貫通</span>':'',P.cd?'<span class="bbf up">EP-2</span>':'',P.cu?'<span class="bbf dn">EP+2</span>':''].join('');
+  const hc=i=>{const usedNow=P.hu[i],rev=me||used[i];return `<div class="bhc ${usedNow?'used':''}">${rev?mini(D[i+1]):'<div class="bmini unk">?</div>'}<small>${rev?BHELPS[bhelp(D[i+1])][0]:'ヘルプ'+(i?'②':'①')}</small></div>`};
+  return `<div class="bph"><b>${me?'あなた':esc(BG.opn)}</b><span class="hpbar ${hp<=30?'low':''}"><i style="width:${hp}%"></i></span><b class="hpn">${hp}</b></div>
+  <div class="bep"><span>EP</span>${Array.from({length:10},(_,i)=>`<i class="${i<P.ep?'on':''}"></i>`).join('')}<b>${P.ep}</b>${st}</div>
+  <div class="bcs"><div class="bhc main ${P.sp?'used':''}">${mini(D[0])}<small>${BTYPES[btype(D[0])][2]}</small></div>${hc(0)}${hc(1)}</div>`}
+function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length;
+  const oused=[0,1].map(i=>R.turns.some(t=>t.a[1]=='h'+i));
+  $('#bopp').innerHTML=bpanel(op,BG.op,false,oused);$('#bme').innerHTML=bpanel(me,BG.my,true,[1,1]);
+  $('#bturnn').textContent=`ターン ${Math.min(n+1,MAXT)} / ${MAXT}`;
+  if(n>BG.shown){BG.shown=n;const t=R.turns[n-1];
+    $('#breveal').innerHTML=`<div class="brv"><span class="bchip me">${esc(actName(BG.my,t.a[0]))}</span><b>VS</b><span class="bchip op">${esc(actName(BG.op,t.a[1]))}</span></div><ul class="blog">${t.log.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>お互いに様子見</li>'}</ul>`;
+    const hit=t.log.some(l=>l.includes('あなたに'));if(hit)tone(180,0,.25,.12,'square');else tone(660,0,.2,.08)}
+  else if(!n)$('#breveal').innerHTML='<p class="note" style="text-align:center">行動を1つ選んでください。相手の行動は同時に公開されます。</p>';
+  const P=me;$('#bacts').innerHTML=R.over?'':AORD.map(a=>{const c=bcost(P,a),ok=bcan(P,a)&&!BG.waiting;const nmx=actName(BG.my,a);
+    const desc=a=='sp'?BTYPES[btype(BG.my[0])][3]:a=='h0'?BHELPS[bhelp(BG.my[1])][1]:a=='h1'?BHELPS[bhelp(BG.my[2])][1]:BACTS[a][2];
+    const usedL=(a=='sp'&&P.sp)||(a=='h0'&&P.hu[0])||(a=='h1'&&P.hu[1]);
+    return `<button type="button" data-a="${a}" class="bact a-${a}" ${ok?'':'disabled'}><b>${esc(nmx)}</b><span class="bcost">${usedL?'使用済み':'EP '+c}</span><small>${esc(desc)}</small></button>`}).join('');
+  $('#bnote').textContent=R.over?'':BG.waiting?(BG.oppReady?'公開中…':'相手が選んでいます…'):(BG.mode=='online'&&BG.oppReady?'相手は選び終わりました':'');
+  const e=$('#bend');e.hidden=!R.over;$('#btime').hidden=R.over;
+  if(R.over&&!BG.ended){BG.ended=true;clearInterval(btimer);const w=R.res;e.innerHTML=`<div class="bfin ${w}">${w=='win'?'あなたの勝ち!':w=='lose'?'あなたの負け…':'引き分け'}</div><p class="note">残りHP ${me.hp} 対 ${op.hp}(${n}ターン)</p><button type="button" class="bbig on" id="bagain">デッキに戻る</button>`;
+    if(w=='win'){fanfare(6);burst(120,['#ffe9a8','#ff7ab6','#fff'])}$('#bagain').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}}
 }
