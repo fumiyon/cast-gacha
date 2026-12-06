@@ -415,3 +415,40 @@ button.danger{border-color:#ff5f7a88;color:#ff9aaa}
 @keyframes holoedge{from{background-position:0 0,0% 50%}to{background-position:0 0,100% 50%}}
 .f-HOLO .art::after{mix-blend-mode:normal;opacity:1;background:linear-gradient(115deg,transparent 22%,#9fd8ff33 36%,#c9b8ff40 46%,#ffffff40 50%,#9fd8ff33 58%,transparent 72%);background-size:260% 260%}
 .card.tilt.f-HOLO .art::after{opacity:1}
+
+/* =========================================================
+   レア度順に豪華になるように整理(最終版)
+   N < シルバー < ゴールド < キラ < ホロ < プリズム < シークレット
+   ・キラ以上のラメと光は、顔まわり(写真の中央上)にかけない
+   ========================================================= */
+.card .art img{image-rendering:auto}
+/* 共通: ラメ・反射は顔まわりを避ける */
+.f-KIRA::before,.f-HOLO::before,.f-PRISM::before,.f-SECRET .art::after,.f-HOLO .art::after,.f-PRISM .art::after{-webkit-mask-image:radial-gradient(ellipse 58% 44% at 50% 36%,transparent 58%,#000 100%);mask-image:radial-gradient(ellipse 58% 44% at 50% 36%,transparent 58%,#000 100%)}
+.f-KIRA .art::before,.f-HOLO .art::before{content:none}
+/* 光の帯: ゴールド以上。上のレアほど明るく・速く */
+.f-GOLD::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#fff1c233 50%,transparent 58%);background-size:250% 100%;animation:shine 8s ease-in-out infinite}
+.f-KIRA::after{background:linear-gradient(115deg,transparent 42%,#ffffff30 50%,transparent 58%)!important;background-size:250% 100%!important;animation-duration:7s!important}
+.f-HOLO::after{background:linear-gradient(115deg,transparent 40%,#e8f8ff44 50%,transparent 60%)!important;background-size:250% 100%!important;animation-duration:6s!important}
+.f-PRISM::after{background:linear-gradient(115deg,transparent 38%,#ffffff55 46%,#ffd36b44 50%,#7bf0d944 54%,transparent 62%)!important;background-size:250% 100%!important;animation-duration:5s!important}
+.f-SECRET::after{background:linear-gradient(115deg,transparent 38%,#fff4c866 48%,#ffe9a855 52%,transparent 62%)!important;background-size:250% 100%!important;animation-duration:4.5s!important}
+/* N */
+.card.f-N{border:3px solid #6e6874;box-shadow:0 6px 16px #0008}
+/* シルバー */
+.card.f-SILVER{border-width:4px;box-shadow:0 0 0 1px #ffffff40 inset,0 0 8px #d4dbe633,0 8px 18px #0008}
+/* ゴールド */
+.card.f-GOLD{border-width:5px;box-shadow:0 0 0 1px #fff4 inset,0 0 16px #d9ae4f66,0 8px 22px #0008}
+/* キラ: パール枠が流れる＋ラメ */
+.card.f-KIRA{border-width:5px;background:linear-gradient(#000,#000) padding-box,linear-gradient(120deg,#ff9ac8,#fff,#ffb3d6,#fff,#ff9ac8,#fff) border-box;background-size:100% 100%,300% 300%;animation:holoedge 5s ease-in-out infinite alternate;box-shadow:0 0 18px #ff9ac866,0 8px 22px #0008}
+/* ホロ: 6pxの箔枠＋冷たい色のラメ＋縁の反射＋水色の光 */
+.card.f-HOLO{border-width:6px;box-shadow:0 0 22px #9fd8ff88,0 0 4px #c9b8ff,0 8px 22px #0008}
+.f-HOLO::before{display:block;background-image:radial-gradient(circle at 10% 14%,#e8f8ff 0 1.3px,transparent 2.3px),radial-gradient(circle at 86% 10%,#c9b8ff 0 1.5px,transparent 2.5px),radial-gradient(circle at 92% 46%,#9fd8ff 0 1.2px,transparent 2.2px),radial-gradient(circle at 6% 52%,#fff 0 1.4px,transparent 2.4px),radial-gradient(circle at 18% 84%,#c9b8ff 0 1.3px,transparent 2.3px),radial-gradient(circle at 80% 78%,#e8f8ff 0 1.5px,transparent 2.5px),radial-gradient(circle at 50% 92%,#fff 0 1.2px,transparent 2.2px),radial-gradient(circle at 64% 6%,#fff 0 1px,transparent 2px);animation:glit 1.8s ease-in-out infinite}
+/* プリズム: 6pxの虹枠が回る＋四隅の虹の光＋虹ラメ＋外側の虹の光が脈打つ */
+.card.f-PRISM{border-width:6px;animation:spin 4s linear infinite,prismglow 3s ease-in-out infinite}
+@keyframes prismglow{0%,100%{box-shadow:0 0 0 1px #fff6 inset,-6px -6px 22px #ff5fa266,6px 6px 22px #8fa8ff66,0 0 34px #ffd36b44}50%{box-shadow:0 0 0 1px #fff8 inset,-8px -8px 30px #ff5fa299,8px 8px 30px #8fa8ff99,0 0 48px #ffd36b66}}
+.f-PRISM::before{animation:glit 1.5s ease-in-out infinite}
+/* シークレット: 7pxの黒金枠が回る＋二重の金線＋金粉＋金の光が脈打つ */
+.card.f-SECRET{border-width:7px;animation:spin 3s linear infinite,secretglow 2.6s ease-in-out infinite}
+@keyframes secretglow{0%,100%{box-shadow:0 0 0 1px #ffe9a855 inset,0 0 24px #ffe9a866,0 10px 26px #000c}50%{box-shadow:0 0 0 1px #ffe9a8aa inset,0 0 44px #ffe9a8aa,0 0 80px #b88a2a55,0 10px 26px #000c}}
+.f-SECRET::before{inset:7px;border-color:#ffe9a899;box-shadow:inset 0 0 0 3px #00000080,inset 0 0 0 4px #ffe9a855,0 0 10px #ffe9a833}
+.f-SECRET .art::after{opacity:.9;background-image:radial-gradient(circle,#ffe9a8 0 1.2px,transparent 1.8px),radial-gradient(circle,#fff4c8 0 .9px,transparent 1.5px),radial-gradient(circle,#ffffff 0 .7px,transparent 1.2px);background-size:34px 48px,21px 29px,15px 19px;animation:dust 8s linear infinite}
+@keyframes dust{from{background-position:0 0,0 0,0 0}to{background-position:0 -480px,0 -290px,0 -190px}}

@@ -39,7 +39,7 @@ if(!S||!S.own)S={own:{},pulls:0,adult:false};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let region='all',dregion='all';
 
-const okPhoto=p=>typeof p=='string'&&(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p)&&p.length<300000||/^https:\/\/firebasestorage\.googleapis\.com\/[^\s"'<>]+$/.test(p));
+const okPhoto=p=>typeof p=='string'&&(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p)&&p.length<1600000||/^https:\/\/firebasestorage\.googleapis\.com\/[^\s"'<>]+$/.test(p));
 const okEmail=v=>typeof v=='string'&&v.length<=100&&/^[^@\s<>"']+@[^@\s<>"']+\.[^@\s<>"']+$/.test(v);
 const okHandle=h=>typeof h=='string'&&/^[A-Za-z0-9._]{1,30}$/.test(h);
 function hashI(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)%997}
@@ -325,7 +325,7 @@ async function shareImage(c,f){
   const ix=cx+12,iy=cy+12,iw=cw-24,ih=ch-24;
   x.save();rr(x,ix,iy,iw,ih,28);x.clip();x.fillStyle='#140a14';x.fillRect(ix,iy,iw,ih);
   let img=null;try{img=await loadImg(photoSrc(c))}catch(e){try{img=await loadImg(svgSrc(c))}catch(e2){}}
-  if(img){const s=Math.max(iw/img.naturalWidth,ih/img.naturalHeight),dw=img.naturalWidth*s,dh=img.naturalHeight*s;x.drawImage(img,ix+(iw-dw)/2,iy+(ih-dh)/2,dw,dh)}
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';if(img){const s=Math.max(iw/img.naturalWidth,ih/img.naturalHeight),dw=img.naturalWidth*s,dh=img.naturalHeight*s;x.drawImage(img,ix+(iw-dw)/2,iy+(ih-dh)/2,dw,dh)}
   const bg=x.createLinearGradient(0,iy+ih-330,0,iy+ih);bg.addColorStop(0,'rgba(0,0,0,0)');bg.addColorStop(.45,'rgba(0,0,0,.85)');bg.addColorStop(1,'rgba(0,0,0,.95)');x.fillStyle=bg;x.fillRect(ix,iy+ih-330,iw,330);
   x.fillStyle=col;x.fillRect(ix,iy+ih-190,iw,5);
   x.textAlign='left';x.fillStyle='#fff';x.font=`800 64px ${M}`;x.fillText(c.name,ix+34,iy+ih-100,iw-68);
@@ -391,7 +391,7 @@ let pvTier='p1';
 function renderPrev(){const d=formData();$('#apv').innerHTML=card({id:'pv',i:7,name:d.name||'源氏名',store:d.store||'店名',pref:d.pref||'都道府県',area:d.area||'エリア',photo:aphotos[pvTier]||aphotos.p1||aphotos.p2||''},'N');
   $('#ptiers').innerHTML=SLOTS.map(([t,l,h])=>`<div class="pt${t==pvTier?' sel':''}" data-t="${t}" style="--vc:var(--gold2)"><div class="pth">${aphotos[t]?`<img alt="" src="${aphotos[t]}">`:'<span>＋</span>'}</div><b>${l}<i>必須</i></b><small>${h}</small>${aphotos[t]?`<button type="button" class="ptx" data-x="${t}" aria-label="${l}を外す">×</button>`:''}<input type="file" accept="image/*" data-f="${t}" aria-label="${l}"></div>`).join('')}
 $('#af').oninput=e=>{if(e.target.type!='file')renderPrev()};
-$('#ptiers').addEventListener('change',e=>{const t=e.target.dataset.f,f=e.target.files&&e.target.files[0];if(!t||!f)return;const img=new Image();img.onload=()=>{const W=360,H=504,cv=document.createElement('canvas');cv.width=W;cv.height=H;const s=Math.max(W/img.width,H/img.height);cv.getContext('2d').drawImage(img,(W-img.width*s)/2,(H-img.height*s)/2,img.width*s,img.height*s);aphotos[t]=cv.toDataURL('image/jpeg',.8);URL.revokeObjectURL(img.src);pvTier=t;renderPrev()};img.src=URL.createObjectURL(f)});
+$('#ptiers').addEventListener('change',e=>{const t=e.target.dataset.f,f=e.target.files&&e.target.files[0];if(!t||!f)return;const img=new Image();img.onload=()=>{const W=720,H=1008,cv=document.createElement('canvas');cv.width=W;cv.height=H;const s=Math.max(W/img.width,H/img.height);{const cx=cv.getContext('2d');cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(img,(W-img.width*s)/2,(H-img.height*s)/2,img.width*s,img.height*s)}aphotos[t]=cv.toDataURL('image/jpeg',.88);URL.revokeObjectURL(img.src);pvTier=t;renderPrev()};img.src=URL.createObjectURL(f)});
 $('#ptiers').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){e.preventDefault();delete aphotos[x.dataset.x];renderPrev();return}const p=e.target.closest('.pt');if(p&&!e.target.matches('input')){pvTier=p.dataset.t;renderPrev()}});
 function amsg(t,bad){$('#amsg').textContent=t;$('#amsg').style.color=bad?'var(--pink)':'var(--gold2)'}
 $('#af').onsubmit=async e=>{
@@ -516,7 +516,7 @@ if(IS_ADMIN_PAGE){
   /* ---------- 掲載中キャストの編集 ---------- */
   let ED=null;
   const curPhotos=c=>{const m={...(c.photos||{})};if(!Object.keys(m).length&&okPhoto(c.photo))m[FORD.includes(c.rar)?c.rar:'N']=c.photo;return m};
-  const shrink=f=>new Promise((ok,ng)=>{const img=new Image();img.onload=()=>{const W=360,H=504,cv=document.createElement('canvas');cv.width=W;cv.height=H;const sc=Math.max(W/img.width,H/img.height);cv.getContext('2d').drawImage(img,(W-img.width*sc)/2,(H-img.height*sc)/2,img.width*sc,img.height*sc);URL.revokeObjectURL(img.src);ok(cv.toDataURL('image/jpeg',.8))};img.onerror=ng;img.src=URL.createObjectURL(f)});
+  const shrink=f=>new Promise((ok,ng)=>{const img=new Image();img.onload=()=>{const W=720,H=1008,cv=document.createElement('canvas');cv.width=W;cv.height=H;const sc=Math.max(W/img.width,H/img.height);{const cx=cv.getContext('2d');cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(img,(W-img.width*sc)/2,(H-img.height*sc)/2,img.width*sc,img.height*sc)}URL.revokeObjectURL(img.src);ok(cv.toDataURL('image/jpeg',.88))};img.onerror=ng;img.src=URL.createObjectURL(f)});
   function edSlot(key,label,url,extra){return `<div class="eslot"><div class="eph">${okPhoto(url)?`<img alt="" src="${esc(url)}">`:'<span>写真なし</span>'}<input type="file" accept="image/*" data-ef="${key}" aria-label="${label}の写真を変更"></div><b>${label}</b>${extra||''}<small>タップで写真を変更</small></div>`}
   function drawEdit(){
     const c=ED.c,m=ED.photos,second=ED.second;
