@@ -247,6 +247,12 @@ function chunked(el,list,fn,step=36){if(el._io)el._io.disconnect();el.innerHTML=
   const more=()=>{const end=Math.min(list.length,i+step);sent.remove();el.insertAdjacentHTML('beforeend',list.slice(i,end).map(fn).join(''));i=end;if(i<list.length)el.appendChild(sent)};
   const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))more()},{rootMargin:'800px'});io.observe(sent);el._io=io;more()}
 const debounce=(f,ms=180)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
+/* 図鑑: 名前の横にSNSへのリンク */
+const IC_IG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/></svg>';
+const IC_TT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.2a3.3 3.3 0 1 1-3.3-3.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+function snsIcons(c){const a=[];if(okHandle(c.ig))a.push(`<a class="sn ig" href="https://www.instagram.com/${encodeURIComponent(c.ig)}/" target="_blank" rel="noopener" aria-label="${esc(c.name)}のInstagram">${IC_IG}</a>`);
+  if(okHandle(c.tt))a.push(`<a class="sn tt" href="https://www.tiktok.com/@${encodeURIComponent(c.tt)}" target="_blank" rel="noopener" aria-label="${esc(c.name)}のTikTok">${IC_TT}</a>`);
+  return a.length?`<div class="dsns">${a.join('')}</div>`:''}
 function renderDex(){
   const q=$('#q').value.trim();
   const own=CAST.filter(c=>S.own[c.id]).length,pct=CAST.length?Math.floor(own/CAST.length*100):0;
@@ -268,7 +274,7 @@ function renderDex(){
   if(!list.length){$('#dex').innerHTML=`<div class="empty">${q?'集めたカードの中に見つかりません':downed=='have'?'まだカードがありません':'条件に合うカードはありません'}</div>`;return}
   chunked($('#dex'),list,c=>{const o=S.own[c.id];
     if(!o)return `<div class="dcell"><div class="card back unk" style="--uc:${tcol(c.rar)}"><span class="ul">${fname(c.rar)}</span>?<span class="ua">${esc(c.pref)}</span></div></div>`;
-    return `<div class="dcell">${card(c,c.rar,{btn:1})}${o.n>1?`<span class="dn">×${o.n}</span>`:''}${o.seen?'':'<span class="dnew">NEW</span>'}</div>`});
+    const sn=snsIcons(c);return `<div class="dcell ${sn?'has-sns':''}">${card(c,c.rar,{btn:1})}${sn}${o.n>1?`<span class="dn">×${o.n}</span>`:''}${o.seen?'':'<span class="dnew">NEW</span>'}</div>`});
 }
 $('#q').oninput=debounce(renderDex);
 $('#dsort').onchange=e=>{dsort=e.target.value;saveDex();renderDex()};
