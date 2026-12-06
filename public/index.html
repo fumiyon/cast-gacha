@@ -27,6 +27,7 @@
 <nav role="tablist">
   <button role="tab" data-v="gacha" aria-selected="true">ガチャ</button>
   <button role="tab" data-v="dex">図鑑</button>
+  <button role="tab" data-v="battle">対戦<sup class="beta">試作</sup></button>
 </nav>
 
 
@@ -71,6 +72,38 @@
 <details class="rd" style="margin:4px 0 12px"><summary>エリア別の収集率</summary><div class="prog" id="prog" style="margin-top:8px"></div></details>
 <div class="grid" id="dex"></div>
 <p class="note" style="margin-top:18px">※掲載キャストが登録されるまでは架空のサンプルを表示しています。</p>
+</section>
+
+<section id="v-battle" hidden>
+<div id="blobby">
+  <h2 style="margin:0;font-size:28px">対戦 <small class="beta">試作版</small></h2>
+  <p class="note" style="margin:4px 0 10px">5枚のデッキで5回勝負。1枚ずつ同時に出して、強い方が1ポイント。</p>
+  <details class="rd brule"><summary>ルール</summary><p class="note">・カードの強さはレア度で決まります(＋少しの個性)。<br>・タイプの相性: <b class="ty ty0">華</b> は <b class="ty ty1">艶</b> に強い / <b class="ty ty1">艶</b> は <b class="ty ty2">知</b> に強い / <b class="ty ty2">知</b> は <b class="ty ty0">華</b> に強い。有利だと強さ1.5倍。<br>・手持ちが5枚に足りないときはノーマルのレンタルカードで補います。</p></details>
+  <div class="bdeckh"><b>デッキ <span id="bcnt">0</span>/5</b><button type="button" id="bauto" class="mini">おまかせ</button></div>
+  <div class="bdeck" id="bdeck"></div>
+  <p class="note" style="margin:8px 0 4px">手持ちのカードをタップして入れ替え</p>
+  <div class="bpool" id="bpool"></div>
+  <div class="bmodes">
+    <button type="button" id="bcpu" class="bbig">CPUと対戦</button>
+    <button type="button" id="bmake" class="bbig on">オンライン対戦の部屋を作る</button>
+    <div class="bjoin"><input id="bcode" inputmode="numeric" maxlength="4" placeholder="部屋番号4桁" aria-label="部屋番号"><button type="button" id="bjoin">部屋に入る</button></div>
+    <p id="bmsg" class="note" role="status"></p>
+  </div>
+</div>
+<div id="bwait" hidden>
+  <h2 style="margin:0 0 6px">相手を待っています…</h2>
+  <p class="note">相手にこの部屋番号を伝えてください</p>
+  <div class="broom" id="broom">----</div>
+  <button type="button" id="bshare" class="bbig on">招待リンクを送る</button>
+  <button type="button" id="bcancel" class="mini" style="margin-top:12px">やめる</button>
+</div>
+<div id="bplay" hidden>
+  <div class="bscore"><div><span id="bmyn">あなた</span><b id="bms">0</b></div><div class="bround" id="bround">1 / 5</div><div><b id="bos">0</b><span id="bopn">相手</span></div></div>
+  <div class="bfield" id="bfield"></div>
+  <p class="bturn" id="bturn">出すカードを選んでください</p>
+  <div class="bhand" id="bhand"></div>
+  <div class="bend" id="bend" hidden></div>
+</div>
 </section>
 
 <section id="v-apply" hidden>

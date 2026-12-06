@@ -64,8 +64,8 @@ function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const
 /* tabs */
 function show(v){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==v));
-  ['gacha','dex','apply','appeal','admin'].forEach(x=>{const e=$('#v-'+x);if(e)e.hidden=x!=v});const ft=$('#foot');if(ft)ft.hidden=v=='apply'||v=='appeal'||v=='admin';
-  if(v=='dex')renderDex();if(v=='apply')renderPrev();if(v=='admin')renderAdmin();
+  ['gacha','dex','battle','apply','appeal','admin'].forEach(x=>{const e=$('#v-'+x);if(e)e.hidden=x!=v});const ft=$('#foot');if(ft)ft.hidden=v=='apply'||v=='appeal'||v=='admin';
+  if(v=='dex')renderDex();if(v=='battle'&&typeof renderLobby=='function')renderLobby();if(v=='apply')renderPrev();if(v=='admin')renderAdmin();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
@@ -638,4 +638,65 @@ else{
   $('#g-no').onclick=()=>{$('#g-msg').textContent='申し訳ありません。18歳未満の方はご利用いただけません。'};
 }
 rebuild();drawChips();
+/* ---------- 対戦(試作) ---------- */
+const BASE={N:10,SILVER:15,GOLD:22,KIRA:30,HOLO:38,PRISM:48,SECRET:60},TYN=['華','艶','知'];
+const bstat=id=>{const c=byId[id];if(!c)return{pow:10,ty:0};return{pow:BASE[c.rar]+hashI(c.castId+'p')%9,ty:hashI(c.castId+'t')%3}};
+const bpower=(a,b)=>{const A=bstat(a),B=bstat(b);return A.pow*((A.ty+1)%3==B.ty?1.5:1)};
+const adv=(a,b)=>{const A=bstat(a),B=bstat(b);return (A.ty+1)%3==B.ty};
+function bcard(id,o={}){const c=byId[id];if(!c)return '';const st=bstat(id);return `<div class="bc ${o.cls||''}" ${o.idx!=null?`data-i="${o.idx}"`:''} data-id="${esc(id)}">${card(c,c.rar)}<span class="bst"><b class="ty ty${st.ty}">${TYN[st.ty]}</b><i>${st.pow}</i></span>${o.rent?'<span class="brent">レンタル</span>':''}</div>`}
+let BDECK=[],BG=null,broomUnsub=null;
+const owned=()=>CAST.filter(c=>S.own[c.id]).map(c=>c.id);
+function autoDeck(){const o=owned().sort((a,b)=>bstat(b).pow-bstat(a).pow);const d=o.slice(0,5);const rent=CAST.filter(c=>c.rar=='N'&&!d.includes(c.id));while(d.length<5&&rent.length)d.push(rent.splice(Math.floor(Math.random()*rent.length),1)[0].id);return d}
+function loadDeck(){const o=new Set(owned());let d=((S.battle&&S.battle.deck)||[]).filter(id=>byId[id]&&(o.has(id)||byId[id].rar=='N'));d=[...new Set(d)].slice(0,5);if(d.length<5){const a=autoDeck();for(const x of a)if(d.length<5&&!d.includes(x))d.push(x)}return d}
+const saveDeck=()=>{S.battle={...(S.battle||{}),deck:BDECK};save()};
+function renderLobby(){if(!$('#v-battle'))return;if(!BDECK.length||BDECK.some(id=>!byId[id]))BDECK=loadDeck();const o=new Set(owned());
+  $('#bdeck').innerHTML=BDECK.map((id,i)=>bcard(id,{idx:i,rent:!o.has(id)})).join('');$('#bcnt').textContent=BDECK.length;
+  const pool=owned().filter(id=>!BDECK.includes(id)).sort((a,b)=>bstat(b).pow-bstat(a).pow);
+  $('#bpool').innerHTML=pool.length?pool.map(id=>bcard(id)).join(''):'<p class="note">ガチャでカードを集めると、ここから選べます</p>'}
+let bsel=null;
+if($('#v-battle')){
+  $('#bdeck').onclick=e=>{const b=e.target.closest('.bc');if(!b)return;bsel=+b.dataset.i;document.querySelectorAll('#bdeck .bc').forEach(x=>x.classList.toggle('sel',+x.dataset.i==bsel))};
+  $('#bpool').onclick=e=>{const b=e.target.closest('.bc');if(!b)return;const i=bsel!=null?bsel:BDECK.reduce((m,id,k)=>bstat(id).pow<bstat(BDECK[m]).pow?k:m,0);BDECK[i]=b.dataset.id;bsel=null;saveDeck();renderLobby()};
+  $('#bauto').onclick=()=>{BDECK=autoDeck();saveDeck();renderLobby()};
+  $('#bcpu').onclick=()=>{const pool=CAST.slice();const myAvg=BDECK.reduce((a,id)=>a+FORD.indexOf(byId[id].rar),0)/5;const op=[];
+    for(let k=0;k<5;k++){const t=Math.max(0,Math.min(6,Math.round(myAvg+(Math.random()*2-1))));let c=pool.filter(x=>x.rar==FORD[t]&&!op.includes(x.id));if(!c.length)c=pool.filter(x=>!op.includes(x.id));op.push(c[Math.floor(Math.random()*c.length)].id)}
+    startMatch({mode:'cpu',my:BDECK.slice(),op,mp:[],opp:[],opn:'CPU'})};
+  const ensureFB=async()=>{if(!FB)throw new Error('オンラインに接続できません。再読み込みしてください。');const {auth,F}=FB;if(!auth.currentUser)await F.signInAnonymously(auth);return auth.currentUser.uid};
+  const bmsg=t=>$('#bmsg').textContent=t;
+  $('#bmake').onclick=async()=>{bmsg('部屋を作っています…');try{const me=await ensureFB();const {fs,F}=FB;let code='';
+    for(let k=0;k<6;k++){const c=String(1000+Math.floor(Math.random()*9000));const r=F.doc(fs,'rooms',c);const ex=await F.getDoc(r);if(!ex.exists()||Date.now()-(ex.data().at||0)>3600e3&&ex.data().h==me){code=c;break}}
+    if(!code)throw new Error('部屋が混んでいます。もう一度お試しください');
+    await F.setDoc(F.doc(fs,'rooms',code),{h:me,g:'',hd:BDECK,gd:[],hp:[],gp:[],at:Date.now()});bmsg('');watchRoom(code,'h')}catch(e){console.error(e);bmsg('作れませんでした: '+(e.code||e.message))}};
+  $('#bjoin').onclick=async()=>{const code=$('#bcode').value.trim();if(!/^\d{4}$/.test(code)){bmsg('部屋番号は4桁の数字です');return}bmsg('入室しています…');
+    try{const me=await ensureFB();const {fs,F}=FB;const r=F.doc(fs,'rooms',code);const d=await F.getDoc(r);if(!d.exists())throw new Error('その部屋は見つかりません');const x=d.data();
+      if(x.h==me){watchRoom(code,'h');return}if(x.g&&x.g!=me)throw new Error('その部屋はもう対戦中です');
+      if(!x.g)await F.updateDoc(r,{g:me,gd:BDECK});bmsg('');watchRoom(code,'g')}catch(e){console.error(e);bmsg('入れませんでした: '+(e.code||e.message))}};
+  $('#bcancel').onclick=()=>{leaveRoom();bview('lobby')};
+  $('#bshare').onclick=async()=>{const url=location.origin+'/?room='+$('#broom').textContent,t='キャストガチャで対戦しよう!部屋番号 '+$('#broom').textContent;
+    try{if(navigator.share){await navigator.share({text:t,url});return}}catch(e){return}try{await navigator.clipboard.writeText(t+'\n'+url);$('#bshare').textContent='コピーしました'}catch(e){}};
+  const qr=new URLSearchParams(location.search).get('room');if(qr&&/^\d{4}$/.test(qr)){$('#bcode').value=qr;setTimeout(()=>{show('battle');bmsg('「部屋に入る」を押すと対戦が始まります')},300)}
+}
+function bview(v){$('#blobby').hidden=v!='lobby';$('#bwait').hidden=v!='wait';$('#bplay').hidden=v!='play';if(v=='lobby')renderLobby()}
+function leaveRoom(){if(broomUnsub){broomUnsub();broomUnsub=null}}
+function watchRoom(code,side){leaveRoom();$('#broom').textContent=code;$('#bshare').textContent='招待リンクを送る';bview('wait');const {fs,F}=FB,o=side=='h'?'g':'h';
+  broomUnsub=F.onSnapshot(F.doc(fs,'rooms',code),d=>{const x=d.data();if(!x)return;
+    if(!x[o]){bview('wait');return}
+    const st={mode:'online',code,side,my:x[side+'d'],op:x[o+'d'],mp:x[side+'p']||[],opp:x[o+'p']||[],opn:'相手'};
+    if(!BG||BG.code!=code)startMatch(st);else{BG.opp=st.opp;BG.mp=st.mp;drawMatch()}},e=>{console.error(e);bmsg('接続が切れました: '+(e.code||''))})}
+function startMatch(st){BG={...st,shown:0};bview('play');$('#v-battle').scrollIntoView({block:'start'});$('#bopn').textContent=st.opn;drawMatch()}
+function bscore(){let m=0,o=0;const n=Math.min(BG.mp.length,BG.opp.length);for(let r=0;r<n;r++){const a=BG.my[BG.mp[r]],b=BG.op[BG.opp[r]],pa=bpower(a,b),pb=bpower(b,a);if(pa>pb)m++;else if(pb>pa)o++}return{m,o,n}}
+function drawMatch(){const {m,o,n}=bscore();
+  if(n>BG.shown){BG.shown=n;const r=n-1,a=BG.my[BG.mp[r]],b=BG.op[BG.opp[r]],pa=bpower(a,b),pb=bpower(b,a),res=pa>pb?'win':pb>pa?'lose':'draw';
+    $('#bfield').innerHTML=`<div class="bvs ${res}"><div class="bside me">${bcard(a)}<b class="bp">${Math.round(pa)}</b>${adv(a,b)?'<em>相性◎</em>':''}</div><div class="bres">${res=='win'?'勝ち!':res=='lose'?'負け…':'引き分け'}</div><div class="bside op">${bcard(b)}<b class="bp">${Math.round(pb)}</b>${adv(b,a)?'<em>相性◎</em>':''}</div></div>`;
+    if(res=='win'){fanfare(3)}else tone(220,0,.4,.1)}
+  else if(!n)$('#bfield').innerHTML='<div class="bvs idle"><div class="bside me"><div class="bback"></div></div><div class="bres">VS</div><div class="bside op"><div class="bback"></div></div></div>';
+  $('#bms').textContent=m;$('#bos').textContent=o;$('#bround').textContent=Math.min(n+1,5)+' / 5';
+  const used=new Set(BG.mp);const myTurn=BG.mp.length<=BG.opp.length||BG.mode=='cpu';const done=n>=5;
+  $('#bhand').innerHTML=BG.my.map((id,i)=>used.has(i)?'':`<button type="button" class="bpick" data-i="${i}" ${(!myTurn||BG.mp.length>BG.opp.length)?'disabled':''}>${bcard(id)}</button>`).join('');
+  $('#bturn').textContent=done?'':BG.mp.length>BG.opp.length?'相手が選んでいます…':(BG.opp.length>BG.mp.length?'相手は出しました!あなたの番':'出すカードを選んでください');
+  const e=$('#bend');e.hidden=!done;if(done){$('#bhand').innerHTML='';e.innerHTML=`<div class="bfin ${m>o?'win':m<o?'lose':'draw'}">${m>o?'あなたの勝ち!':m<o?'あなたの負け…':'引き分け'}</div><p class="note">${m} 対 ${o}</p><button type="button" class="bbig on" id="bagain">デッキに戻る</button>`;
+    if(m>o){fanfare(6);burst(120,['#ffe9a8','#ff7ab6','#fff'])}$('#bagain').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}}
+if($('#bhand'))$('#bhand').onclick=async e=>{const b=e.target.closest('.bpick');if(!b||b.disabled||!BG)return;const i=+b.dataset.i;if(BG.mp.includes(i))return;
+  if(BG.mode=='cpu'){BG.mp.push(i);const left=BG.op.map((_,k)=>k).filter(k=>!BG.opp.includes(k));BG.opp.push(left[Math.floor(Math.random()*left.length)]);drawMatch();return}
+  b.disabled=true;const {fs,F}=FB;try{await F.updateDoc(F.doc(fs,'rooms',BG.code),{[BG.side+'p']:F.arrayUnion(i)})}catch(err){console.error(err);b.disabled=false;$('#bturn').textContent='送信できませんでした: '+(err.code||'')}};
 }

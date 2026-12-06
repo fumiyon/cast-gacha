@@ -53,5 +53,16 @@ service cloud.firestore {
         && request.resource.data.at is number;
       allow read, update, delete: if isAdmin();
     }
+
+    // 対戦の部屋(試作): 部屋番号=ドキュメントID。作った人(h)と入った人(g)だけが更新できる
+    match /rooms/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && code.matches('^[0-9]{4}$')
+        && request.resource.data.h == request.auth.uid && request.resource.data.g == '';
+      allow update: if signedIn() && (
+        (resource.data.h == request.auth.uid && request.resource.data.h == request.auth.uid)
+        || resource.data.g == request.auth.uid
+        || (resource.data.g == '' && request.resource.data.g == request.auth.uid));
+    }
   }
 }
