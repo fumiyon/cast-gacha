@@ -22,7 +22,7 @@ const STORE='Club Lumière,Lounge Étoile,Club Velvet,Club Aurora,Lounge Muse,Cl
 const MSG='今夜もかんぱいしよ!,お酒よりおしゃべりが好き,この街の夜景が自慢です,ダーツなら負けません,カラオケのデュエット募集中,地元のおいしいお店知ってます,ゆっくり飲むのが好き,笑顔で待ってます,ネイルは毎週チェンジ派,出張で来たらぜひ寄ってね'.split(',');
 const STIER=['SECRET','PRISM','PRISM','HOLO','HOLO','HOLO','KIRA','KIRA','KIRA','KIRA','GOLD','GOLD','GOLD','GOLD','GOLD','GOLD','SILVER','SILVER','SILVER','SILVER','SILVER','SILVER','SILVER','SILVER'];
 const SAMPLE=NAMES.map((nm,n)=>{const [pref,area]=SAREA[n%SAREA.length];const r=regionOf(pref);const r0=STIER[(n*7)%NAMES.length]||'N';return{rar:r0,tiers:r0=='N'?['N','SILVER']:['N',r0],id:'s'+n,name:SUR[(n*7)%SUR.length]+' '+nm,pref,area,store:STORE[(n*3)%STORE.length],msg:MSG[(n*5)%MSG.length],r:r.id,i:n,ig:'',tt:'',photo:''}});
-let REAL=[],CASTS=[],CAST=[],byId={};
+let REAL=[],ALL=[],CASTS=[],CAST=[],byId={};
 /* 1人のキャストにレア度ごとのカードがある。写真がないレア度は、ひとつ下のレア度の写真を使う */
 const tierPhoto=(c,t)=>{if(c.photos&&okPhoto(c.photos[t]))return c.photos[t];return okPhoto(c.photo)?c.photo:''};
 const tiersOf=c=>{if(Array.isArray(c.tiers)&&c.tiers.length)return c.tiers;const k=FORD.filter(t=>c.photos&&okPhoto(c.photos[t]));return k.length?k:[FORD.includes(c.rar)?c.rar:'N']};
@@ -417,7 +417,7 @@ const okP=v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v);
 function parseCast(d){
   const x=d.data();if(!x)return null;
   const pref=str(x.pref,5),r=regionOf(pref);if(!r||!str(x.name,16))return null;
-  return{id:'g_'+d.id,_id:d.id,name:str(x.name,16),store:str(x.store,30),pref,area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photo:okPhoto(x.photo)?x.photo:'',photos:pmap(x.photos,okPhoto),photoPaths:pmap(x.photoPaths,v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v)),photoPath:str(x.photoPath,100),appId:str(x.appId,64),rar:FORD.includes(x.rar)?x.rar:'N',r:r.id,i:hashI(d.id),at:Number(x.at)||0};
+  return{id:'g_'+d.id,_id:d.id,name:str(x.name,16),store:str(x.store,30),pref,area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photo:okPhoto(x.photo)?x.photo:'',photos:pmap(x.photos,okPhoto),photoPaths:pmap(x.photoPaths,v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v)),photoPath:str(x.photoPath,100),appId:str(x.appId,64),rar:FORD.includes(x.rar)?x.rar:'N',r:r.id,i:hashI(d.id),at:Number(x.at)||0,hidden:x.hidden===true};
 }
 function parseApp(d){const x=d.data()||{};return{_id:d.id,name:str(x.name,16),store:str(x.store,30),pref:str(x.pref,5),area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photoPaths:pmap(x.photoPaths,okP,['p1','p2',...FORD]),photoPath:str(x.photoPath,100),photo:'',status:str(x.status,12),at:Number(x.at)||0}}
 
@@ -434,7 +434,7 @@ if(IS_ADMIN_PAGE){
   renderAdmin=()=>{
     if($('#acontent').hidden)return;
     const op=APPEALS.filter(a=>a.status=='open');$('#apn').textContent=`${op.length}件`;
-    $('#appeals').innerHTML=op.length?op.map(a=>{const c=REAL.find(x=>x._id==a.castId);const ts=c?tiersOf(c).filter(t=>t!='N').map(fname).join('・'):'(掲載終了)';return `<div class="aprow"><div><b>${esc(a.castName||'不明')}</b> <span class="note">いまのレア: ${esc(ts)}${a.want?` → 希望: ${esc(fname(a.want))}`:''}</span></div><p>${esc(a.reason)}</p>${a.contact?`<div class="note">連絡先: ${esc(a.contact)}</div>`:''}<div class="btns"><button data-done="${esc(a._id)}">対応済みにする</button></div></div>`}).join(''):'<p class="note">異議申し立てはありません</p>';
+    $('#appeals').innerHTML=op.length?op.map(a=>{const c=ALL.find(x=>x._id==a.castId);const ts=c?tiersOf(c).filter(t=>t!='N').map(fname).join('・'):'(掲載終了)';return `<div class="aprow"><div><b>${esc(a.castName||'不明')}</b> <span class="note">いまのレア: ${esc(ts)}${a.want?` → 希望: ${esc(fname(a.want))}`:''}</span></div><p>${esc(a.reason)}</p>${a.contact?`<div class="note">連絡先: ${esc(a.contact)}</div>`:''}<div class="btns"><button data-done="${esc(a._id)}">対応済みにする</button></div></div>`}).join(''):'<p class="note">異議申し立てはありません</p>';
     $('#pn').textContent=`${PEND.length}件`;
     $('#pend').innerHTML=PEND.length?PEND.map(a=>{needPhotos(a);const ph=PH[a._id]||{},k=esc(a._id),ps=Object.keys(appPaths(a));
       return `<div class="arow">${appRow({...a,photo:ph.p1||''},`<button class="main" data-ok="${k}">承認</button><button data-ng="${k}">見送り</button>`)}
@@ -442,15 +442,19 @@ if(IS_ADMIN_PAGE){
     const all=REAL.flatMap(c=>tiersOf(c));
     const cnt=FORD.slice().reverse().map(k=>[k,all.filter(t=>t==k).length]).filter(x=>x[1]).map(([k,n])=>`${fname(k)} ${n}`).join(' / ');
     $('#ln').textContent=`${REAL.length}人・カード${all.length}枚${cnt?'('+cnt+')':''}`;
-    $('#live').innerHTML=REAL.length?REAL.map(c=>{const ts=tiersOf(c),k=esc(c._id);
-      return `<div class="arow">${appRow({...c,photo:tierPhoto(c,ts[0]),status:'approved'},`<button class="main" data-edit="${k}">編集</button><button data-stop="${k}">掲載停止</button>`)}
-      <div class="prow">${ts.map(t=>pcell(tierPhoto(c,t),c.photos&&c.photos[t]&&t!='N'?sel(t,`data-lsel="${k}" data-tier="${t}"`):`<span class="note">${fname(t)}</span>`)).join('')}</div></div>`}).join(''):'<p class="note">まだ掲載中のキャストはいません</p>';
+    const liveRow=c=>{const ts=tiersOf(c),k=esc(c._id);
+      const btns=c.hidden?`<button class="main" data-resume="${k}">掲載再開</button><button data-edit="${k}">編集</button><button class="danger" data-del="${k}">削除</button>`:`<button class="main" data-edit="${k}">編集</button><button data-stop="${k}">掲載停止</button>`;
+      return `<div class="arow${c.hidden?' paused':''}">${appRow({...c,photo:tierPhoto(c,ts[0]),status:c.hidden?'stopped':'approved'},btns)}
+      <div class="prow">${ts.map(t=>pcell(tierPhoto(c,t),c.photos&&c.photos[t]&&t!='N'?sel(t,`data-lsel="${k}" data-tier="${t}"`):`<span class="note">${fname(t)}</span>`)).join('')}</div></div>`};
+    const hid=ALL.filter(c=>c.hidden);
+    $('#live').innerHTML=(REAL.length?REAL.map(liveRow).join(''):'<p class="note">まだ掲載中のキャストはいません</p>')+(hid.length?`<h3 style="margin:18px 0 0;font-size:18px">掲載停止中 <span class="note">${hid.length}人</span></h3>`+hid.map(liveRow).join(''):'');
   };
   $('#v-admin').onclick=async e=>{
-    const t=e.target,ok=t.dataset.ok,ng=t.dataset.ng,stop=t.dataset.stop,done=t.dataset.done;
+    const t=e.target,ok=t.dataset.ok,ng=t.dataset.ng,stop=t.dataset.stop,done=t.dataset.done,resume=t.dataset.resume,del=t.dataset.del;
+    if(del&&t.dataset.sure!='1'){t.dataset.sure='1';t.textContent='本当に削除?(写真も消えます)';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='削除'}},4000);return}
     if(t.dataset.edit){openEdit(t.dataset.edit);return}
     if(done&&FB){t.disabled=true;FB.F.updateDoc(FB.F.doc(FB.fs,'appeals',done),{status:'done'}).catch(err=>{console.error(err);t.disabled=false});return}
-    if(!(ok||ng||stop)||!FB)return;
+    if(!(ok||ng||stop||resume||del)||!FB)return;
     const {fs,st,F}=FB;
     if(ok){const a=PEND.find(x=>x._id==ok);if(!a)return;
       const paths=appPaths(a),pick={};
@@ -467,7 +471,11 @@ if(IS_ADMIN_PAGE){
     t.disabled=true;
     try{
       if(ng){await F.updateDoc(F.doc(fs,'applications',ng),{status:'rejected'})}
-      else if(stop){const c=REAL.find(x=>x._id==stop);await F.deleteDoc(F.doc(fs,'casts',stop));
+      else if(stop){const c=ALL.find(x=>x._id==stop);await F.updateDoc(F.doc(fs,'casts',stop),{hidden:true});
+        if(c&&c.appId)F.updateDoc(F.doc(fs,'applications',c.appId),{status:'stopped'}).catch(()=>{})}
+      else if(resume){const c=ALL.find(x=>x._id==resume);await F.updateDoc(F.doc(fs,'casts',resume),{hidden:false});
+        if(c&&c.appId)F.updateDoc(F.doc(fs,'applications',c.appId),{status:'approved'}).catch(()=>{})}
+      else if(del){const c=ALL.find(x=>x._id==del);await F.deleteDoc(F.doc(fs,'casts',del));
         const ps=[...Object.values((c&&c.photoPaths)||{}),c&&c.photoPath].filter(Boolean);
         for(const p of new Set(ps))F.deleteObject(F.sref(st,p)).catch(()=>{});
         if(c&&c.appId)F.updateDoc(F.doc(fs,'applications',c.appId),{status:'stopped'}).catch(()=>{})}
@@ -483,7 +491,7 @@ if(IS_ADMIN_PAGE){
     $('#eslots').innerHTML=edSlot('N','ノーマル',ED.newN||m.N||'')+edSlot('S','2枚目',ED.newS||(second?m[second]:'')||'',`<select id="esec" aria-label="2枚目のレア度">${FORD.slice(1).reverse().map(k=>`<option value="${k}" ${k==ED.secTier?'selected':''}>${fname(k)}</option>`).join('')}</select>`);
   }
   function openEdit(id){
-    const c=REAL.find(x=>x._id==id);if(!c)return;
+    const c=ALL.find(x=>x._id==id);if(!c)return;
     const photos=curPhotos(c),second=FORD.slice(1).find(t=>photos[t])||'';
     ED={c,photos,second,secTier:second||'GOLD',newN:'',newS:''};
     $('#mbox').innerHTML=`<form id="edform" class="edform" novalidate style="grid-column:1/-1">
@@ -528,7 +536,7 @@ if(IS_ADMIN_PAGE){
   }
   /* 掲載中キャストの写真のレア度を変える */
   $('#live').onchange=async e=>{const id=e.target.dataset.lsel,from=e.target.dataset.tier,to=e.target.value;if(!id||!FB||!FORD.includes(to)||from==to)return;
-    const c=REAL.find(x=>x._id==id);if(!c||!c.photos)return;
+    const c=ALL.find(x=>x._id==id);if(!c||!c.photos)return;
     if(c.photos[to]){alertBox(`このキャストにはもう${fname(to)}の写真があります。違うレア度を選んでください。`);e.target.value=from;return}
     const photos={...c.photos},photoPaths={...(c.photoPaths||{})};photos[to]=photos[from];delete photos[from];if(photoPaths[from]){photoPaths[to]=photoPaths[from];delete photoPaths[from]}
     e.target.disabled=true;try{await FB.F.updateDoc(FB.F.doc(FB.fs,'casts',id),{photos,photoPaths})}catch(err){console.error(err);alertBox('変更できませんでした');e.target.value=from}e.target.disabled=false};
@@ -562,12 +570,12 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
   const showErr=m=>{const t=$('#tot');if(t&&!REAL.length){t.classList.add('err');t.textContent='キャストを読み込めませんでした('+m+')。再読み込みしてください'}};
   /* SDKを待たずに、公開データをREST APIで先に読み込む(SDKが動かない環境でも表示できるように) */
   (async()=>{try{
-    const val=v=>{if(v==null)return '';if('stringValue' in v)return v.stringValue;if('integerValue' in v)return Number(v.integerValue);if('doubleValue' in v)return v.doubleValue;if('mapValue' in v){const o={};for(const [k,x] of Object.entries(v.mapValue.fields||{}))o[k]=val(x);return o}return ''};
+    const val=v=>{if(v==null)return '';if('booleanValue' in v)return v.booleanValue;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return Number(v.integerValue);if('doubleValue' in v)return v.doubleValue;if('mapValue' in v){const o={};for(const [k,x] of Object.entries(v.mapValue.fields||{}))o[k]=val(x);return o}return ''};
     const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/casts?pageSize=300&key=${encodeURIComponent(cfg.apiKey)}`);
     if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();if(live)return;
     const docs=(j.documents||[]).map(d=>{const o={};for(const [k,v] of Object.entries(d.fields||{}))o[k]=val(v);return{id:d.name.split('/').pop(),data:()=>o}});
-    REAL=docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);rebuild();renderAdmin();
+    ALL=docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden);rebuild();renderAdmin();
   }catch(e){console.error('REST読み込み失敗',e);setTimeout(()=>{if(!live)showErr(String(e.message||e).slice(0,40))},8000)}})();
   try{
     const B='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -576,7 +584,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
     const fs=FSm.getFirestore(app),st=STm.getStorage(app),auth=AU.getAuth(app);
     const F={...FSm,...AU,sref:STm.ref,uploadBytes:STm.uploadBytes,getDownloadURL:STm.getDownloadURL,deleteObject:STm.deleteObject};
     FB={fs,st,auth,F};
-    F.onSnapshot(F.collection(fs,'casts'),s=>{live=true;REAL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);rebuild();renderAdmin()},e=>{console.error(e);showErr(e.code||'エラー')});
+    F.onSnapshot(F.collection(fs,'casts'),s=>{live=true;ALL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden);rebuild();renderAdmin()},e=>{console.error(e);showErr(e.code||'エラー')});
     if(IS_ADMIN_PAGE)F.getRedirectResult(auth).catch(e=>{const m=$('#lgmsg');if(m)m.textContent='ログインできませんでした(エラー: '+((e&&e.code)||'unknown')+')'});
     F.onAuthStateChanged(auth,u=>{if(IS_ADMIN_PAGE)adminAuth(u);else if(u)watchMine()});
   }catch(e){console.error('Firebaseの初期化に失敗',e);setTimeout(()=>showErr('初期化失敗'),3000)}

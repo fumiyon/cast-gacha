@@ -327,3 +327,6 @@ header.hero{display:block;padding:26px 0 14px;text-align:center}
 .eph input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;height:100%}
 .eslot b{font-size:13px}.eslot small{font-size:11px;color:var(--mute)}
 .eslot select{min-height:38px;font-size:14px;padding:4px 8px}
+
+.arow.paused{opacity:.7;border:1px dashed #ffffff30}
+button.danger{border-color:#ff5f7a88;color:#ff9aaa}

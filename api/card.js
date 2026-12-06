@@ -2,7 +2,7 @@
 const PROJECT = 'cast-gacha';
 const RAR = { N: ['ノーマル', '#c9c4cf'], SILVER: ['シルバー', '#dfe5ee'], GOLD: ['ゴールド', '#e8c46a'], KIRA: ['キラ', '#ff9ac8'], HOLO: ['ホロ', '#7bf0d9'], PRISM: ['プリズム', '#ff7ab6'], SECRET: ['シークレット', '#ffe9a8'] };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-const val = v => { if (v == null) return ''; if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return Number(v.integerValue); if ('mapValue' in v) { const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = val(x); return o; } return ''; };
+const val = v => { if (v == null) return ''; if ('booleanValue' in v) return v.booleanValue; if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return Number(v.integerValue); if ('mapValue' in v) { const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = val(x); return o; } return ''; };
 const ORD = ['N', 'SILVER', 'GOLD', 'KIRA', 'HOLO', 'PRISM', 'SECRET'];
 const okPhoto = p => typeof p === 'string' && /^https:\/\/firebasestorage\.googleapis\.com\/[^\s"'<>]+$/.test(p);
 const okHandle = h => typeof h === 'string' && /^[A-Za-z0-9._]{1,30}$/.test(h);
@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/casts/${id}`);
     if (r.ok) { const j = await r.json(); c = {}; for (const [k, v] of Object.entries(j.fields || {})) c[k] = val(v); }
   } catch (e) {}
-  if (!c || !c.name) { res.statusCode = 302; res.setHeader('Location', '/'); res.end(); return; }
+  if (!c || !c.name || c.hidden === true) { res.statusCode = 302; res.setHeader('Location', '/'); res.end(); return; }
   const q = String((req.query && req.query.r) || '');
   const own = c.photos && typeof c.photos === 'object' ? ORD.filter(k => okPhoto(c.photos[k])) : [];
   const tier = own.length ? (own.includes(q) ? q : own[0]) : (RAR[q] ? q : (RAR[c.rar] ? c.rar : 'N'));
