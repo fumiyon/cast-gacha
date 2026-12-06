@@ -796,6 +796,8 @@ if($('#v-battle')){
   $('#bshare').onclick=async()=>{const url=location.origin+'/?room='+$('#broom').textContent,t='キャストガチャで対戦しよう!部屋番号 '+$('#broom').textContent;
     try{if(navigator.share){await navigator.share({text:t,url});return}}catch(e){return}try{await navigator.clipboard.writeText(t+'\n'+url);$('#bshare').textContent='コピーしました'}catch(e){}};
   $('#bff').onclick=surrender;
+  $('#binfoB').onclick=()=>openInfo();$('#binfo').onclick=e=>{if(e.target.id=='binfo'||e.target.closest('.bin-x'))$('#binfo').hidden=true};
+  $('#bplay').addEventListener('click',e=>{const c=e.target.closest('[data-info]');if(c)openInfo(c.dataset.info)});
   $('#bacts').onclick=e=>{const hb=e.target.closest('button[data-h]');if(hb&&!hb.disabled&&BG){BG.selHelp=BG.selHelp==hb.dataset.h?'':hb.dataset.h;drawMatch();return}const b=e.target.closest('button[data-a]');if(b&&!b.disabled)bchoose(b.dataset.a)};
   const qr=new URLSearchParams(location.search).get('room');if(qr&&/^\d{4}$/.test(qr)){$('#bcode').value=qr;setTimeout(()=>{show('battle');bmsg('「部屋に入る」を押すと対戦が始まります')},300)}
 }
@@ -830,6 +832,13 @@ function startMatch(st){BG={...st,shown:0,turnAt:Date.now(),tturn:-1};ffArm=0;$(
 function bstate(){const nm=['あなた',BG.opn];const R=breplay([BG.my,BG.op],BG.moves,nm);
   const m=(BG.room&&BG.room.m)||{},o=BG.side=='h'?'g':'h';const meF=BG.ff||(BG.mode=='online'&&m[BG.side+'ff']),opF=BG.mode=='online'&&m[o+'ff'];
   if(!R.over&&(meF||opF)){R.over=true;R.res=meF?'lose':'win';R.ff=meF?'me':'op'}return R}
+/* 技の説明(対戦中にいつでも見られる) */
+function openInfo(focus){if(!BG)return;const R=bstate();const oused=[0,1].map(i=>R.turns.some(t=>t.hs[1]=='h'+i));
+  const row=(lab,n,d,cls='')=>`<div class="bin-r ${cls}"><i>${lab}</i><div><b>${esc(n)}</b><small>${esc(d)}</small></div></div>`;
+  const team=(D,me)=>row('必',BTYPES[btype(D[0])][2],BTYPES[btype(D[0])][3]+'(1試合1回・EP4)','sp')+[0,1].map(i=>me||oused[i]?row(i?'②':'①',BHELPS[bhelp(D[i+1])][0],BHELPS[bhelp(D[i+1])][1]+'(1試合1回・EP1)'):row(i?'②':'①','？？？','まだ使われていません')).join('');
+  const basic=['atk','rush','vip','kake','heal','rest'].map(a=>row(BACTS[a][1],BACTS[a][0],a=='vip'?'被ダメージ75%軽減。連続で使うと50%→25%に下がる':a=='kake'?'相手のラッシュ・必殺技を無効化し、VIP接客は見破って貫通。読み勝つと15ダメージ':BACTS[a][2],'b')).join('');
+  $('#binfo .bin-b').innerHTML=`<h4 class="${focus=='me'?'hl':''}">あなたのチーム</h4>${team(BG.my,true)}<h4 class="${focus=='op'?'hl':''}">${esc(BG.opn)}のチーム</h4>${team(BG.op,false)}<h4>基本の行動(数字は消費EP)</h4>${basic}<p class="note">ヘルプは「＋」で選んでからメイン行動を選ぶと、同じターンに一緒に使えます。</p>`;
+  $('#binfo').hidden=false;const h=$('#binfo .hl');if(h)h.scrollIntoView({block:'start'})}
 let ffArm=0;
 async function surrender(){if(!BG)return;const R=bstate();if(R.over)return;const b=$('#bff');
   if(Date.now()-ffArm>3000){ffArm=Date.now();b.textContent='もう一度押すと降参';b.classList.add('arm');setTimeout(()=>{if(b){b.textContent='降参する';b.classList.remove('arm')}},3000);return}
@@ -893,7 +902,7 @@ function btick(){if(!BG)return;const R=bstate();if(R.over)return;
 /* HP・EP・技の使用状況(上下のバー) */
 function bhud(P,D,me,used){const hp=Math.max(0,P.hp);
   const buf=[P.atkUp?`<span class="bbf up">攻撃+${P.atkUp}</span>`:'',P.pierce?'<span class="bbf up">貫通</span>':'',P.cd?'<span class="bbf up">EP-2</span>':'',P.cu?'<span class="bbf dn">EP+2</span>':'',P.ban?`<span class="bbf dn">封:${esc(actName(D,P.ban))}</span>`:''].join('');
-  const chip=(lab,name,u,hid)=>`<span class="bsc ${u?'used':''} ${hid?'hid':''}"><i>${lab}</i><span>${hid?'？？？':esc(name)}</span></span>`;
+  const chip=(lab,name,u,hid)=>`<button type="button" class="bsc ${u?'used':''} ${hid?'hid':''}" data-info="${me?'me':'op'}"><i>${lab}</i><span>${hid?'？？？':esc(name)}</span></button>`;
   return `<div class="hrow"><b class="hname">${me?'あなた':esc(BG.opn)}</b><span class="hpbar ${hp<=30?'low':''}"><i style="width:${hp}%"></i></span><b class="hpn">${hp}</b></div>
   <div class="hrow2"><div class="bep">${Array.from({length:10},(_,i)=>`<i class="${i<P.ep?'on':''}"></i>`).join('')}<b>EP ${P.ep}</b></div>${buf}</div>
   <div class="hrow3">${chip('必',BTYPES[btype(D[0])][2],P.sp)}${chip('①',BHELPS[bhelp(D[1])][0],P.hu[0],!me&&!used[0])}${chip('②',BHELPS[bhelp(D[2])][0],P.hu[1],!me&&!used[1])}</div>`}

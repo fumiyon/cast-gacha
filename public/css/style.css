@@ -820,3 +820,21 @@ button.danger{border-color:#ff5f7a88;color:#ff9aaa}
 .bact.bhelp.on{border-style:solid;background:linear-gradient(180deg,#a05cff66,#a05cff22);box-shadow:0 0 0 2px #c9a0ff,0 0 16px #a05cff88}
 .bact.bhelp.on .bic{background:#c9a0ff;color:#1a0a14}
 .fx-aura.clock{width:26%}.fx-aura.spiral{width:34%}
+/* 技の説明 */
+.bsc{cursor:pointer;color:inherit;font:inherit;font-size:10.5px;text-align:left}
+.binfoB{justify-self:end;background:#ffffff10;border:1px solid #ffffff30;color:#ffe9a8;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:700}
+.binfo{position:fixed;inset:0;z-index:70;background:#000a;backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center}
+.binfo[hidden]{display:none}
+.bin-in{width:min(560px,100%);max-height:80vh;max-height:80dvh;background:#1a0f1a;border:1px solid #ffffff22;border-radius:18px 18px 0 0;display:flex;flex-direction:column;animation:shup .22s ease-out}
+.bin-h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 6px}.bin-h b{font-size:16px}
+.bin-b{overflow-y:auto;padding:0 14px calc(env(safe-area-inset-bottom) + 16px)}
+.bin-b h4{margin:12px 0 6px;font-size:12px;color:#bbb;letter-spacing:.05em}.bin-b h4.hl{color:#ffe9a8}
+.bin-r{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #ffffff10}
+.bin-r>i{flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;background:#a05cff;color:#fff}
+.bin-r.sp>i{background:#ff5fa2}.bin-r.b>i{background:#000a;color:#ffd36b;border:1px solid #ffd36b88;border-radius:99px}
+.bin-r b{display:block;font-size:14px}.bin-r small{display:block;font-size:12px;color:#ccc;line-height:1.5}
+@media(max-width:899px){body.inbattle .binfoB{position:absolute;top:calc(env(safe-area-inset-top) + 7px);right:84px;padding:5px 10px;font-size:11px}
+  body.inbattle .btop-t{margin-right:166px}}
+@media(min-width:900px){.binfoB{grid-area:ff;justify-self:start}.binfo{align-items:center}.bin-in{border-radius:18px;border-bottom:1px solid #ffffff22}}
+button.bsc{appearance:none;-webkit-appearance:none;margin:0;min-height:0;height:auto;line-height:1.3;padding:3px 6px 3px 3px;border-radius:99px;background:#ffffff12;border:1px solid #ffffff20;box-shadow:none;font-weight:400;width:auto}
+body.inbattle button.bsc{padding:2px 6px 2px 2px}
