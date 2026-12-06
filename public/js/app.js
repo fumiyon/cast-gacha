@@ -202,7 +202,7 @@ async function pull(cnt){
   $('#gres').innerHTML=got.map(({c,f},i)=>card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.08}s`})).join('');
   const top=got.slice().sort((a,b)=>FORD.indexOf(b.f)-FORD.indexOf(a.f))[0];
   const txt=`キャストガチャで${top.c.pref}・${top.c.area}の「${top.c.name}」(${top.c.store})を引いた!【${fname(top.f)}】\n#キャストガチャ`;
-  $('#share').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt);$('#share').hidden=false;
+  $('#share').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt+'\n'+location.origin+'/');$('#share').hidden=false;prepShare(top.c,top.f,txt);
   $('#res').hidden=false;
   $('#res').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});
 }
@@ -257,12 +257,68 @@ function openCard(id){
   const sns=(okHandle(c.ig)?`<a class="btn" href="https://www.instagram.com/${c.ig}/" target="_blank" rel="noopener">Instagram</a>`:'')+(okHandle(c.tt)?`<a class="btn" href="https://www.tiktok.com/@${c.tt}" target="_blank" rel="noopener">TikTok</a>`:'');
   $('#mbox').innerHTML=`${card(c,best(id))}<div><h3>${esc(c.name)}</h3><div class="cp">「${esc(c.msg||'よろしくお願いします')}」</div>
   <dl><dt>お店</dt><dd>${esc(c.store)}</dd><dt>エリア</dt><dd>${esc(c.pref)}・${esc(c.area)}</dd><dt>引いた回数</dt><dd>${o.n}回</dd><dt>レア度</dt><dd>${fname(best(id))}</dd></dl>
-  <div class="btns">${sns}<button id="mx">閉じる</button></div>
+  <div class="btns"><button class="main" data-share disabled>画像を作成中…</button>${sns}<button id="mx">閉じる</button></div>
   ${id.startsWith('s')?'<p class="note">架空のサンプルキャストです。</p>':''}</div>`;
   $('#modal').hidden=false;$('#mx').onclick=()=>$('#modal').hidden=true;
+  prepShare(c,best(id),`キャストガチャで${c.pref}・${c.area}の「${c.name}」(${c.store})をゲット!【${fname(best(id))}】\n#キャストガチャ`);
 }
 $('#modal').onclick=e=>{if(e.target.id=='modal')$('#modal').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#modal').hidden=true});
+
+/* ---------- シェア画像 ---------- */
+let SHARE=null;
+function loadImg(src){return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=src})}
+function svgSrc(c){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(portrait(c).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="500" height="700" '))}
+function photoSrc(c){if(okPhoto(c.photo))return c.photo.startsWith('data:')?c.photo:'/api/img?u='+encodeURIComponent(c.photo);return svgSrc(c)}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+async function shareImage(c,f){
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),col=tcol(f);
+  let g=x.createRadialGradient(W/2,H*.42,40,W/2,H*.45,H*.85);g.addColorStop(0,'#4a1a40');g.addColorStop(1,'#0b040b');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.save();x.translate(W/2,H*.46);x.globalAlpha=.16;x.fillStyle=col;for(let i=0;i<24;i++){x.rotate(Math.PI/12);x.beginPath();x.moveTo(0,0);x.lineTo(-45,-1300);x.lineTo(45,-1300);x.fill()}x.restore();
+  for(let i=0;i<80;i++){x.globalAlpha=Math.random()*.7+.2;x.fillStyle=i%3?'#fff':col;x.beginPath();x.arc(Math.random()*W,Math.random()*H,Math.random()*2.6+.8,0,7);x.fill()}x.globalAlpha=1;
+  try{await document.fonts.ready}catch(e){}
+  const M='"Shippori Mincho", serif',G='"Zen Kaku Gothic New", sans-serif';
+  x.textAlign='center';
+  const tg=x.createLinearGradient(0,60,0,130);tg.addColorStop(0,'#fff6d8');tg.addColorStop(1,'#c9973f');x.fillStyle=tg;x.font=`800 70px ${M}`;x.fillText('キャストガチャ',W/2,122);
+  x.fillStyle='#d9c9cc';x.font=`700 30px ${G}`;x.fillText(`${c.pref}・${c.area}で出会った`,W/2,176);
+  const cw=600,ch=840,cx=(W-cw)/2,cy=215;
+  x.save();x.shadowColor=col;x.shadowBlur=70;rr(x,cx,cy,cw,ch,38);x.fillStyle='#000';x.fill();x.restore();
+  const fg=x.createLinearGradient(cx,cy,cx+cw,cy+ch);
+  const fc={PRISM:['#ff7ab6','#ffd36b','#7bf0d9','#8fa8ff'],HOLO:['#7bf0d9','#8fa8ff','#ff9ac8','#ffd36b'],SECRET:['#b88a2a','#fff4c8','#b88a2a','#ffe9a8'],KIRA:['#ff9ac8','#fff','#ffb3d6','#ff9ac8']}[f]||[col,'#fff',col,col];
+  fc.forEach((k,i)=>fg.addColorStop(i/(fc.length-1),k));rr(x,cx,cy,cw,ch,38);x.fillStyle=fg;x.fill();
+  const ix=cx+12,iy=cy+12,iw=cw-24,ih=ch-24;
+  x.save();rr(x,ix,iy,iw,ih,28);x.clip();x.fillStyle='#140a14';x.fillRect(ix,iy,iw,ih);
+  let img=null;try{img=await loadImg(photoSrc(c))}catch(e){try{img=await loadImg(svgSrc(c))}catch(e2){}}
+  if(img){const s=Math.max(iw/img.naturalWidth,ih/img.naturalHeight),dw=img.naturalWidth*s,dh=img.naturalHeight*s;x.drawImage(img,ix+(iw-dw)/2,iy+(ih-dh)/2,dw,dh)}
+  const bg=x.createLinearGradient(0,iy+ih-330,0,iy+ih);bg.addColorStop(0,'rgba(0,0,0,0)');bg.addColorStop(.45,'rgba(0,0,0,.85)');bg.addColorStop(1,'rgba(0,0,0,.95)');x.fillStyle=bg;x.fillRect(ix,iy+ih-330,iw,330);
+  x.fillStyle=col;x.fillRect(ix,iy+ih-190,iw,5);
+  x.textAlign='left';x.fillStyle='#fff';x.font=`800 64px ${M}`;x.fillText(c.name,ix+34,iy+ih-100,iw-68);
+  x.fillStyle='#f6dc9c';x.font=`700 30px ${G}`;x.fillText(`${c.store} ・ ${c.area}`,ix+36,iy+ih-48,iw-72);
+  x.restore();
+  x.font=`800 34px ${G}`;const label=fname(f),bw=x.measureText(label).width+44;
+  rr(x,cx+34,cy+34,bw,58,14);x.fillStyle=f=='SECRET'?'#000':col;x.fill();if(f=='SECRET'){x.strokeStyle='#ffe9a8';x.lineWidth=3;x.stroke()}
+  x.fillStyle=f=='SECRET'?'#ffe9a8':'#1a0f18';x.textAlign='left';x.fillText(label,cx+56,cy+75);
+  x.textAlign='center';x.fillStyle='#fff';x.font=`800 46px ${G}`;x.fillText(`【${fname(f)}】を引いた!`,W/2,1145);
+  x.fillStyle='#bba9ab';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#キャストガチャ`,W/2,1290);
+  return await new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(new Error('blob')),'image/jpeg',.9));
+}
+async function prepShare(c,f,text){
+  if(SHARE&&SHARE.url)URL.revokeObjectURL(SHARE.url);SHARE={ready:false,text};
+  const me=SHARE;
+  try{const b=await shareImage(c,f);if(SHARE!==me)return;me.file=new File([b],'cast-gacha.jpg',{type:'image/jpeg'});me.url=URL.createObjectURL(b);me.ready=true}catch(e){console.error('シェア画像の作成に失敗',e)}
+  document.querySelectorAll('[data-share]').forEach(b=>{b.disabled=!me.ready;b.textContent=me.ready?'画像付きでシェア':'画像を作れませんでした'});
+}
+async function doShare(){
+  if(!SHARE||!SHARE.ready)return;
+  const text=SHARE.text+'\n'+location.origin+'/';
+  if(navigator.canShare&&navigator.canShare({files:[SHARE.file]})){
+    try{await navigator.share({files:[SHARE.file],text});return}catch(e){if(e&&e.name=='AbortError')return}
+  }
+  $('#mbox').innerHTML=`<div style="grid-column:1/-1;display:grid;gap:12px;justify-items:center;text-align:center"><img src="${SHARE.url}" alt="シェア用の画像" style="width:min(100%,360px);border-radius:12px"><p style="margin:0">画像を長押しして保存してから、Xの投稿に添付してください。</p><div class="btns" style="justify-content:center"><a class="btn" id="xopen" target="_blank" rel="noopener">Xを開く</a><button id="mx">閉じる</button></div></div>`;
+  $('#xopen').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(text);
+  $('#modal').hidden=false;$('#mx').onclick=()=>$('#modal').hidden=true;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(b){e.preventDefault();doShare()}});
 
 /* ---------- 申請(公開ページ) ---------- */
 const IS_ADMIN_PAGE=document.body.dataset.page==='admin';
