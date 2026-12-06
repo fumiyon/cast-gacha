@@ -917,7 +917,7 @@ function bhud(P,D,me,used){const hp=Math.max(0,P.hp);
   <div class="hrow2"><div class="bep">${Array.from({length:10},(_,i)=>`<i class="${i<P.ep?'on':''}"></i>`).join('')}<b>EP ${P.ep}</b></div>${buf}</div>
   <div class="hrow3">${chip('必',BTYPES[btype(D[0])][2],P.sp)}${chip('①',BHELPS[bhelp(D[1])][0],P.hu[0],!me&&!used[0])}${chip('②',BHELPS[bhelp(D[2])][0],P.hu[1],!me&&!used[1])}</div>`}
 function bfig(id,lab){const c=byId[id];return `${c?card(c,c.rar):''}<span class="bft">${lab}</span>`}
-const ACAT={atk:['攻','atk'],rush:['攻','atk'],sp:['必','sp'],vip:['守','def'],kake:['読','def'],heal:['癒','heal'],h0:['助','help'],h1:['助','help'],rest:['溜','rest']};
+const ACAT={atk:['攻','atk'],rush:['攻','atk'],sp:['必','sp'],vip:['守','def'],kake:['読','def'],heal:['癒','heal'],h0:['助','help'],h1:['助','help'],rest:['待','rest']};
 const AVIEW=['atk','rush','sp','vip','kake','heal','h0','h1','rest'];const fullMv=(t,i)=>t.a[i]+(t.hs[i]?'+'+t.hs[i]:'');
 function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length;
   const oused=[0,1].map(i=>R.turns.some(t=>t.hs[1]=='h'+i));
