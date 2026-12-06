@@ -775,6 +775,7 @@ if($('#v-battle')){
   $('#bcancel').onclick=()=>{leaveRoom();bview('lobby')};
   $('#bshare').onclick=async()=>{const url=location.origin+'/?room='+$('#broom').textContent,t='キャストガチャで対戦しよう!部屋番号 '+$('#broom').textContent;
     try{if(navigator.share){await navigator.share({text:t,url});return}}catch(e){return}try{await navigator.clipboard.writeText(t+'\n'+url);$('#bshare').textContent='コピーしました'}catch(e){}};
+  $('#bff').onclick=surrender;
   $('#bacts').onclick=e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)bchoose(b.dataset.a)};
   const qr=new URLSearchParams(location.search).get('room');if(qr&&/^\d{4}$/.test(qr)){$('#bcode').value=qr;setTimeout(()=>{show('battle');bmsg('「部屋に入る」を押すと対戦が始まります')},300)}
 }
@@ -788,19 +789,32 @@ function roomMoves(x,side){const o=side=='h'?'g':'h',m=x.m||{},mv=[];
     if(VER[key]==null)break;const pa=a.split(':')[0],pb=b.split(':')[0];
     mv.push([AORD.includes(pa)?pa:'rest',VER[key]&&AORD.includes(pb)?pb:'rest'])}return mv}
 function watchRoom(code,side){leaveRoom();$('#broom').textContent=code;$('#bshare').textContent='招待リンクを送る';bview('wait');const {fs,F}=FB,o=side=='h'?'g':'h';
-  broomUnsub=F.onSnapshot(F.doc(fs,'rooms',code),d=>{const x=d.data();if(!x)return;x._code=code;
-    if(!x[o]||!(x[o+'d']||[]).length){bview('wait');return}
+  const ref=F.doc(fs,'rooms',code);
+  const handle=x=>{if(!x)return;x._code=code;
+    if(!x[o]||!(x[o+'d']||[]).length){if(!BG||BG.code!=code)bview('wait');return}
     if(!BG||BG.code!=code)startMatch({mode:'online',code,side,my:x[side+'d'],op:x[o+'d'],moves:[],opn:'相手',room:x});
-    BG.room=x;BG.moves=roomMoves(x,side);onlineStep()},e=>{console.error(e);$('#bnote').textContent='接続が切れました: '+(e.code||'')})}
+    BG.room=x;BG.moves=roomMoves(x,side);onlineStep()};
+  const unsub=F.onSnapshot(ref,d=>handle(d.data()),e=>{console.error(e);$('#bnote').textContent='接続が切れました: '+(e.code||'')});
+  /* スマホで別アプリ(LINEなど)に切り替えると通知が止まることがあるので、3秒ごとと画面に戻った時に読み直す */
+  const poll=async()=>{if(document.hidden)return;try{const d=await (F.getDocFromServer||F.getDoc)(ref);handle(d.data())}catch(e){}};
+  const iv=setInterval(poll,3000),vis=()=>{if(!document.hidden)poll()};document.addEventListener('visibilitychange',vis);
+  broomUnsub=()=>{unsub();clearInterval(iv);document.removeEventListener('visibilitychange',vis)}}
 async function onlineStep(){if(!BG||BG.mode!='online')return;const x=BG.room,m=x.m||{},t=BG.moves.length,s=BG.side,o=s=='h'?'g':'h';
   const k='cb-'+BG.code+'-'+t;let mine=null;try{mine=JSON.parse(sessionStorage.getItem(k))}catch(e){}
   if(m[s+t+'c']&&m[o+t+'c']&&!m[s+t+'r']&&mine){const {fs,F}=FB;try{await F.updateDoc(F.doc(fs,'rooms',BG.code),{['m.'+s+t+'r']:mine.a+':'+mine.salt})}catch(e){console.error(e)}}
   BG.waiting=!!m[s+t+'c'];BG.oppReady=!!m[o+t+'c'];drawMatch()}
 
 /* ----- 試合 ----- */
-function startMatch(st){BG={...st,shown:0,turnAt:Date.now(),tturn:-1};bview('play');$('#bfme').dataset.id='';$('#bfme').className='bfig me';$('#bfop').className='bfig op';$('#bopn').textContent=st.opn;$('#bplay').scrollIntoView({block:'start'});
+function startMatch(st){BG={...st,shown:0,turnAt:Date.now(),tturn:-1};ffArm=0;$('#bff').textContent='降参する';$('#bff').classList.remove('arm');bview('play');$('#bfme').dataset.id='';$('#bfme').className='bfig me';$('#bfop').className='bfig op';$('#bopn').textContent=st.opn;$('#bplay').scrollIntoView({block:'start'});
   clearInterval(btimer);btimer=setInterval(btick,250);drawMatch()}
-function bstate(){const nm=['あなた',BG.opn];return breplay([BG.my,BG.op],BG.moves,nm)}
+function bstate(){const nm=['あなた',BG.opn];const R=breplay([BG.my,BG.op],BG.moves,nm);
+  const m=(BG.room&&BG.room.m)||{},o=BG.side=='h'?'g':'h';const meF=BG.ff||(BG.mode=='online'&&m[BG.side+'ff']),opF=BG.mode=='online'&&m[o+'ff'];
+  if(!R.over&&(meF||opF)){R.over=true;R.res=meF?'lose':'win';R.ff=meF?'me':'op'}return R}
+let ffArm=0;
+async function surrender(){if(!BG)return;const R=bstate();if(R.over)return;const b=$('#bff');
+  if(Date.now()-ffArm>3000){ffArm=Date.now();b.textContent='もう一度押すと降参';b.classList.add('arm');setTimeout(()=>{if(b){b.textContent='降参する';b.classList.remove('arm')}},3000);return}
+  ffArm=0;if(BG.mode=='cpu'){BG.ff=true;drawMatch();return}
+  BG.ff=true;drawMatch();const {fs,F}=FB;try{await F.updateDoc(F.doc(fs,'rooms',BG.code),{['m.'+BG.side+'ff']:true})}catch(e){console.error(e)}}
 async function bchoose(a){if(!BG||BG.waiting)return;const R=bstate();if(R.over||!bcan(R.P[0],a))return;
   if(BG.mode=='cpu'){const ca=cpuPick(R.P[1],R.P[0],BG.op);BG.moves.push([a,ca]);drawMatch();return}
   BG.waiting=true;drawMatch();const t=BG.moves.length,salt=Math.random().toString(36).slice(2)+Date.now().toString(36);
@@ -839,7 +853,7 @@ function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length
     const usedL=(a=='sp'&&P.sp)||(a=='h0'&&P.hu[0])||(a=='h1'&&P.hu[1]);
     return `<button type="button" data-a="${a}" class="bact c-${cat[1]}" ${ok?'':'disabled'}><span class="bic">${cat[0]}</span><span class="bcost">${usedL?'済':c}</span><b>${esc(nmx)}</b><small>${esc(desc)}</small></button>`}).join('');
   $('#bnote').textContent=R.over?'':BG.waiting?(BG.oppReady?'公開中…':'相手が選んでいます…'):(BG.mode=='online'&&BG.oppReady?'相手は選び終わりました。あなたの番です':'');
-  const e=$('#bend');e.hidden=!R.over;$('#bclock').classList.toggle('done',R.over);
-  if(R.over&&!BG.ended){BG.ended=true;clearInterval(btimer);const w=R.res;$('#bsec').textContent=w=='win'?'WIN':w=='lose'?'LOSE':'DRAW';e.innerHTML=`<div class="bfin ${w}">${w=='win'?'あなたの勝ち!':w=='lose'?'あなたの負け…':'引き分け'}</div><p class="note">残りHP ${me.hp} 対 ${op.hp}(${n}ターン)</p><button type="button" class="bbig on" id="bagain">デッキに戻る</button>`;
+  const e=$('#bend');e.hidden=!R.over;$('#bff').hidden=R.over;$('#bclock').classList.toggle('done',R.over);
+  if(R.over&&!BG.ended){BG.ended=true;clearInterval(btimer);const w=R.res;$('#bsec').textContent=w=='win'?'WIN':w=='lose'?'LOSE':'DRAW';e.innerHTML=`<div class="bfin ${w}">${w=='win'?'あなたの勝ち!':w=='lose'?'あなたの負け…':'引き分け'}</div><p class="note">${R.ff=='me'?'あなたが降参しました':R.ff=='op'?'相手が降参しました':`残りHP ${me.hp} 対 ${op.hp}(${n}ターン)`}</p><button type="button" class="bbig on" id="bagain">デッキに戻る</button>`;
     if(w=='win'){fanfare(6);burst(120,['#ffe9a8','#ff7ab6','#fff'])}$('#bagain').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}}
 }

@@ -637,3 +637,22 @@ button.danger{border-color:#ff5f7a88;color:#ff9aaa}
 .bsh-in .bpool{display:grid;grid-auto-rows:max-content;min-height:0}
 .bpc{align-self:start;height:auto}
 .card .foot{border-top:0}
+/* 降参 */
+.bff{justify-self:center;margin-top:6px;background:none;border:1px solid #ffffff30;color:#bbb;border-radius:99px;padding:7px 18px;font-size:12px}
+.bff.arm{border-color:#ff6b6b;color:#fff;background:#ff6b6b33;font-weight:800}
+/* パソコン: 左に盤面、右に行動ボタン */
+@media(min-width:900px){
+  #blobby{max-width:640px;margin:0 auto}
+  #bwait{max-width:520px;margin:0 auto}
+  #bplay{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;align-items:start;
+    grid-template-areas:"opp acts" "stage acts" "rev acts" "me acts" "note acts" "end end" "ff ff"}
+  #bopp{grid-area:opp}.bstage{grid-area:stage}#breveal{grid-area:rev}#bme{grid-area:me}#bnote{grid-area:note}#bend{grid-area:end}#bff{grid-area:ff}
+  #bacts{grid-area:acts;position:sticky;top:96px;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .bact{min-height:108px;padding:12px}.bact b{font-size:14px;letter-spacing:0}.bact small{font-size:11px}.bic{width:24px;height:24px;font-size:13px}.bact .bcost{width:26px;height:26px;font-size:13px;top:12px;right:12px}
+  .bstage{grid-template-columns:1fr 110px 1fr}.bfig .card{width:min(170px,100%)}.bclock{width:104px;height:104px}.bclock b{font-size:30px}
+  .bpop{font-size:44px}.breveal .blog{font-size:14px}.hrow .hpn{font-size:28px}.bsc{font-size:12px}
+  .bsh-in{height:80vh;border-radius:20px;border-bottom:1px solid #ffffff22;margin-bottom:6vh;width:min(860px,94vw)}
+  .bsheet{align-items:center}
+  .bsh-in .bpool{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(min-width:900px){.bact b{white-space:normal;overflow:visible}#bff{margin-top:0}}
