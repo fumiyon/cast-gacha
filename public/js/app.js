@@ -259,8 +259,7 @@ $('#af').onsubmit=async e=>{
     let photoPath='';
     if(aphoto){const blob=await (await fetch(aphoto)).blob();photoPath=`photos/${id}.jpg`;await F.uploadBytes(F.sref(st,photoPath),blob,{contentType:'image/jpeg'})}
     await F.setDoc(F.doc(fs,'applications',id),{...d,photoPath,uid,status:'pending',at:Date.now(),consent:true});
-    $('#af').reset();aphoto='';renderPrev();amsg('申請しました。運営が確認して承認するとガチャに登場します。');
-    watchMine();
+    $('#af').reset();aphoto='';renderPrev();amsg('申請を受け付けました。運営が確認して承認するとガチャに登場します。結果はお店を通してお知らせします。');
   }catch(err){console.error(err);amsg('申請できませんでした。時間をおいてもう一度お試しください。',1)}
   $('#asub').disabled=false;
 };
@@ -337,7 +336,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
     const F={...FSm,...AU,sref:STm.ref,uploadBytes:STm.uploadBytes,getDownloadURL:STm.getDownloadURL,deleteObject:STm.deleteObject};
     FB={fs,st,auth,F};
     F.onSnapshot(F.collection(fs,'casts'),s=>{REAL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);rebuild();renderAdmin()},e=>console.error(e));
-    F.onAuthStateChanged(auth,u=>{if(IS_ADMIN_PAGE)adminAuth(u);else if(u)watchMine()});
+    F.onAuthStateChanged(auth,u=>{if(IS_ADMIN_PAGE)adminAuth(u);});
   }catch(e){console.error('Firebaseの初期化に失敗',e)}
 })();
 
