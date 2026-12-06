@@ -807,3 +807,10 @@ button.danger{border-color:#ff5f7a88;color:#ff9aaa}
 .rcell{box-shadow:inset 0 0 0 1px #ffffff22}
 .rcell.done{box-shadow:inset 0 0 0 1px var(--gold2),0 0 10px #f6dc9c33}
 .rcell.done>span:last-child::after{content:"✓";margin-left:4px;font-size:11px;color:var(--gold2)}
+/* チェックは右上の小さな丸に(文字とぶつからないように) */
+.rcell{position:relative}
+.rcell.done>span:last-child::after{content:none}
+.rcell.done::after{content:"✓";position:absolute;top:-7px;right:-5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;color:#1a0a14;background:var(--gold2);box-shadow:0 0 8px #f6dc9c88}
+.rcell .rate{min-width:0;flex:none}.rcell .rate b{letter-spacing:0;white-space:nowrap}
+.rcell>span:last-child{flex:none}
+.rarbar{padding-top:7px;padding-right:5px}
