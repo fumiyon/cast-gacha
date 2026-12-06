@@ -192,7 +192,7 @@ function cinematic(c,f,force){
       const pats=['promote','champagne','roulette','thunder','neon','petals','disco','countdown','heart','stars','typing'];
       const rev=['fakeout','blackout','shatter','closing','rewind','interrupt','glitch'];
       if(idx<2&&!force){chime(0);await wait(700)}
-      else await PRE[force&&PRE[force]?force:(idx>=5?(r=>r<.34?pick(rev):r<.67?'combo':pick(['thunder','disco','champagne','roulette']))(Math.random()):pick(pats))]();FX.classList.remove('disco','heart','bo','bo2','vhs','glitch','closed');
+      else await PRE[force&&PRE[force]?force:(idx>=5?(r=>r<.6?'combo':r<.85?pick(rev):pick(['thunder','disco','champagne','roulette']))(Math.random()):pick(pats))]();FX.classList.remove('disco','heart','bo','bo2','vhs','glitch','closed');
       setC(f);hush();
       if(big&&!skip){
         FX.classList.add('closed');tone(196,0,.3,.15,'sawtooth');await wait(550);
