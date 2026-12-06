@@ -783,7 +783,8 @@ function renderPick(){const main=bslot==0;
   chunked($('#bpool'),list,c=>{const id=c.id,sk=main?BTYPES[btype(id)].slice(2):BHELPS[bhelp(id)];return `<button type="button" class="bpc ${BDECK[bslot]==id?'cur':''}" data-id="${esc(id)}">${mini(id)}<span class="bpn"><b>${esc(c.name)}</b><em>${esc(sk[0])}</em><small>${esc(sk[1])}</small></span></button>`},30)}
 
 function bview(v){$('#blobby').hidden=v!='lobby';$('#bwait').hidden=v!='wait';$('#bplay').hidden=v!='play';document.body.classList.toggle('inbattle',v=='play');if(v=='lobby')renderLobby()}
-function leaveRoom(){if(broomUnsub){broomUnsub();broomUnsub=null}clearInterval(btimer)}
+let QM=null;/* ランダム対戦で待っている部屋 {code,iv} */
+function leaveRoom(){if(broomUnsub){broomUnsub();broomUnsub=null}clearInterval(btimer);if(QM){clearInterval(QM.iv);QM=null}}
 if($('#v-battle')){
   $('#bslots').onclick=e=>{const b=e.target.closest('.bslot');if(!b)return;openPick(+b.dataset.s)};
   $('#bshX').onclick=closePick;$('#bsheet').onclick=e=>{if(e.target.id=='bsheet')closePick()};
@@ -802,7 +803,19 @@ if($('#v-battle')){
     try{const me=await ensureFB();const {fs,F}=FB;const r=F.doc(fs,'rooms',code);const d=await F.getDoc(r);if(!d.exists())throw new Error('その部屋は見つかりません');const x=d.data();
       if(x.h==me){watchRoom(code,'h');return}if(x.g&&x.g!=me)throw new Error('その部屋はもう対戦中です');
       if(!x.g)await F.updateDoc(r,{g:me,gd:BDECK});bmsg('');watchRoom(code,'g')}catch(e){console.error(e);bmsg('入れませんでした: '+(e.code||e.message))}};
-  $('#bcancel').onclick=()=>{leaveRoom();bview('lobby')};
+  $('#bcancel').onclick=()=>{const q=QM;leaveRoom();bview('lobby');if(q&&FB){FB.F.updateDoc(FB.F.doc(FB.fs,'rooms',q.code),{pub:false}).catch(()=>{})}};
+  /* ランダム対戦: 待っている人がいれば入り、いなければ部屋を作って待つ */
+  $('#bquick').onclick=async()=>{bmsg('対戦相手を探しています…');$('#bquick').disabled=true;
+    try{const me=await ensureFB();const {fs,F}=FB,now=Date.now();
+      const snap=await F.getDocs(F.query(F.collection(fs,'rooms'),F.where('pub','==',true),F.where('g','==',''),F.limit(20)));
+      const cands=snap.docs.filter(d=>{const x=d.data();return x.h!=me&&now-(x.hb||0)<25000}).sort(()=>Math.random()-.5);
+      for(const d of cands){let ok=false;try{ok=await F.runTransaction(fs,async tx=>{const x=(await tx.get(d.ref)).data();if(!x||x.g||!x.pub)return false;tx.update(d.ref,{g:me,gd:BDECK,pub:false});return true})}catch(e){console.error(e)}
+        if(ok){bmsg('');watchRoom(d.id,'g');return}}
+      let code='';for(let k=0;k<6;k++){const c=String(1000+Math.floor(Math.random()*9000));const ex=await F.getDoc(F.doc(fs,'rooms',c));if(!ex.exists()||ex.data().h==me){code=c;break}}
+      if(!code)throw new Error('混み合っています。もう一度お試しください');
+      await F.setDoc(F.doc(fs,'rooms',code),{h:me,g:'',hd:BDECK,gd:[],m:{},at:Date.now(),pub:true,hb:Date.now()});bmsg('');watchRoom(code,'h',true);
+      const ref=F.doc(fs,'rooms',code);QM={code,iv:setInterval(()=>{F.updateDoc(ref,{hb:Date.now()}).catch(()=>{})},10000)}}
+    catch(e){console.error(e);bmsg('マッチングできませんでした: '+(e.code||e.message))}finally{$('#bquick').disabled=false}};
   $('#bshare').onclick=async()=>{const url=location.origin+'/?room='+$('#broom').textContent,t='キャストガチャで対戦しよう!部屋番号 '+$('#broom').textContent;
     try{if(navigator.share){await navigator.share({text:t,url});return}}catch(e){return}try{await navigator.clipboard.writeText(t+'\n'+url);$('#bshare').textContent='コピーしました'}catch(e){}};
   $('#bff').onclick=surrender;
@@ -820,7 +833,7 @@ function roomMoves(x,side){const o=side=='h'?'g':'h',m=x.m||{},mv=[];
     if(!(key in VER)){VER[key]=null;Promise.all([sha(a),sha(b)]).then(([ha,hb])=>{VER[key]=ha==m[side+t+'c']&&hb==m[o+t+'c'];if(BG&&BG.room){BG.moves=roomMoves(BG.room,BG.side);onlineStep()}})}
     if(VER[key]==null)break;const pa=a.split(':')[0],pb=b.split(':')[0];
     mv.push([okMv(pa)?pa:'rest',VER[key]&&okMv(pb)?pb:'rest'])}return mv}
-function watchRoom(code,side){leaveRoom();$('#broom').textContent=code;$('#bshare').textContent='招待リンクを送る';bview('wait');const {fs,F}=FB,o=side=='h'?'g':'h';
+function watchRoom(code,side,quick){leaveRoom();$('#broom').textContent=code;$('#bshare').textContent='招待リンクを送る';$('#bwait').classList.toggle('quick',!!quick);bview('wait');const {fs,F}=FB,o=side=='h'?'g':'h';
   const ref=F.doc(fs,'rooms',code);
   const handle=x=>{if(!x)return;x._code=code;
     if(!x[o]||!(x[o+'d']||[]).length){if(!BG||BG.code!=code)bview('wait');return}
