@@ -287,8 +287,8 @@ $('#dex').onclick=e=>{const c=e.target.closest('.card[data-id]');if(c)openCard(c
 /* detail */
 function openCard(id){
   const c=byId[id],o=S.own[id];if(!c||!o)return;if(!o.seen){o.seen=true;save();if(!$('#v-dex').hidden)setTimeout(renderDex,0)}
-  const sns=(okHandle(c.ig)?`<a class="btn" href="https://www.instagram.com/${c.ig}/" target="_blank" rel="noopener">Instagram</a>`:'')+(okHandle(c.tt)?`<a class="btn" href="https://www.tiktok.com/@${c.tt}" target="_blank" rel="noopener">TikTok</a>`:'');
-  $('#mbox').innerHTML=`${card(c,best(id))}<div><h3>${esc(c.name)}</h3><div class="cp">「${esc(c.msg||'よろしくお願いします')}」</div>
+  const sns='';
+  $('#mbox').innerHTML=`${card(c,best(id))}<div><div class="mh"><h3>${esc(c.name)}</h3>${snsIcons(c).replace('class="dsns"','class="msns"')}</div><div class="cp">「${esc(c.msg||'よろしくお願いします')}」</div>
   <dl><dt>お店</dt><dd>${esc(c.store)}</dd><dt>エリア</dt><dd>${esc(c.pref)}・${esc(c.area)}</dd><dt>引いた回数</dt><dd>${o.n}回</dd><dt>レア度</dt><dd>${fname(best(id))}</dd></dl>
   <div class="vhd">このキャストのカード <b>${tiersOf(c).filter(t=>S.own[c.castId+':'+t]).length}/${tiersOf(c).length}</b></div>
   <div class="vrow">${tiersOf(c).map(t=>{const k=c.castId+':'+t,h=!!S.own[k];return `<button class="vchip${h?' on':''}${t==c.rar?' cur':''}" style="--vc:${tcol(t)}" ${h?`data-open="${esc(k)}"`:'disabled'}>${h?fname(t):'？'}</button>`}).join('')}</div>

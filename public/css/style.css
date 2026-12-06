@@ -851,3 +851,10 @@ body.inbattle .bact small{font-size:9.5px}
 /* SNSがあるカードは名前が重ならないように右を空ける・枚数は右上へ */
 .dcell.has-sns .card .foot .nm,.dcell.has-sns .card .foot .st{padding-right:66px}
 .dcell .dn{bottom:auto;top:8px;right:8px}
+/* カード詳細: 名前の横にSNSアイコン */
+.mh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mh h3{margin:0}
+.msns{display:flex;gap:8px}
+.msns .sn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;border:1px solid #ffffff55;box-shadow:0 2px 8px #000a}
+.msns .sn svg{width:20px;height:20px}
+.msns .ig{background:linear-gradient(45deg,#f9b14b,#ee3a6a 45%,#b13ac9)}
+.msns .tt{background:#111;box-shadow:-1px -1px 0 #25f4ee,1px 1px 0 #fe2c55,0 2px 8px #000a}
