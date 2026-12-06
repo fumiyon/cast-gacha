@@ -191,7 +191,7 @@ function cinematic(c,f,force){
 async function pull(cnt){
   const pool=region=='all'?CAST:CAST.filter(c=>c.r==region);
   const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;
-  if(!pool.length){$('#res').hidden=false;$('#restitle').textContent=`${rn}にはまだ掲載キャストがいません`;$('#gres').innerHTML='';$('#share').hidden=true;return}
+  if(!pool.length){$('#res').hidden=false;$('#restitle').textContent=`${rn}にはまだ掲載キャストがいません`;$('#gres').innerHTML='';return}
   const got=Array.from({length:cnt},()=>roll(pool));if(cnt==10&&!got.some(g=>FORD.indexOf(g.f)>=2)){const g=roll(pool,2);if(g)got[9]=g}
   got.forEach(({c})=>{const o=S.own[c.id];if(!o)S.own[c.id]={n:1,t:Date.now(),seen:false};else o.n++});
   S.pulls+=cnt;save();total();
@@ -201,8 +201,7 @@ async function pull(cnt){
   $('#restitle').textContent=`${rn}から${cnt}枚 ・ 最高 ${fname(tp)}`;
   $('#gres').innerHTML=got.map(({c,f},i)=>card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.08}s`})).join('');
   const top=got.slice().sort((a,b)=>FORD.indexOf(b.f)-FORD.indexOf(a.f))[0];
-  const txt=`キャストガチャで${top.c.pref}・${top.c.area}の「${top.c.name}」(${top.c.store})を引いた!【${fname(top.f)}】\n#キャストガチャ`;
-  $('#share').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt+'\n'+location.origin+'/');$('#share').hidden=false;prepShare(top.c,top.f,txt);
+  prepShare(top.c,top.f);
   $('#res').hidden=false;
   $('#res').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});
 }
@@ -257,10 +256,10 @@ function openCard(id){
   const sns=(okHandle(c.ig)?`<a class="btn" href="https://www.instagram.com/${c.ig}/" target="_blank" rel="noopener">Instagram</a>`:'')+(okHandle(c.tt)?`<a class="btn" href="https://www.tiktok.com/@${c.tt}" target="_blank" rel="noopener">TikTok</a>`:'');
   $('#mbox').innerHTML=`${card(c,best(id))}<div><h3>${esc(c.name)}</h3><div class="cp">「${esc(c.msg||'よろしくお願いします')}」</div>
   <dl><dt>お店</dt><dd>${esc(c.store)}</dd><dt>エリア</dt><dd>${esc(c.pref)}・${esc(c.area)}</dd><dt>引いた回数</dt><dd>${o.n}回</dd><dt>レア度</dt><dd>${fname(best(id))}</dd></dl>
-  <div class="btns"><button class="main" data-share disabled>画像を作成中…</button>${sns}<button id="mx">閉じる</button></div>
+  <div class="btns"><button class="main" data-share>シェア</button>${sns}<button id="mx">閉じる</button></div>
   ${id.startsWith('s')?'<p class="note">架空のサンプルキャストです。</p>':''}</div>`;
   $('#modal').hidden=false;$('#mx').onclick=()=>$('#modal').hidden=true;
-  prepShare(c,best(id),`キャストガチャで${c.pref}・${c.area}の「${c.name}」(${c.store})をゲット!【${fname(best(id))}】\n#キャストガチャ`);
+  prepShare(c,best(id));
 }
 $('#modal').onclick=e=>{if(e.target.id=='modal')$('#modal').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#modal').hidden=true});
@@ -302,22 +301,47 @@ async function shareImage(c,f){
   x.fillStyle='#bba9ab';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#キャストガチャ`,W/2,1290);
   return await new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(new Error('blob')),'image/jpeg',.9));
 }
-async function prepShare(c,f,text){
-  if(SHARE&&SHARE.url)URL.revokeObjectURL(SHARE.url);SHARE={ready:false,text};
-  const me=SHARE;
-  try{const b=await shareImage(c,f);if(SHARE!==me)return;me.file=new File([b],'cast-gacha.jpg',{type:'image/jpeg'});me.url=URL.createObjectURL(b);me.ready=true}catch(e){console.error('シェア画像の作成に失敗',e)}
-  document.querySelectorAll('[data-share]').forEach(b=>{b.disabled=!me.ready;b.textContent=me.ready?'画像付きでシェア':'画像を作れませんでした'});
+const cardNo=c=>{const i=REAL.findIndex(x=>x.id==c.id);return i>=0?i+1:0};
+const cardUrl=c=>c._id?`${location.origin}/card/${encodeURIComponent(c._id)}`:`${location.origin}/`;
+function shareText(c,f){const n=cardNo(c);return `キャストガチャで【${fname(f)}】${c.name}（${c.store}・${c.pref}${c.area}）のカードを開封！\n${n?`No.${n} `:''}#キャストガチャ`}
+async function prepShare(c,f){
+  if(SHARE&&SHARE.url)URL.revokeObjectURL(SHARE.url);
+  const me=SHARE={c,f,ready:false};
+  try{const b=await shareImage(c,f);if(SHARE!==me)return;me.file=new File([b],'cast-gacha.jpg',{type:'image/jpeg'});me.url=URL.createObjectURL(b);me.ready=true}catch(e){console.error('シェア画像の作成に失敗',e);me.failed=true}
+  updSheet();
 }
-async function doShare(){
+document.body.insertAdjacentHTML('beforeend',`<div class="sheetbg" id="sheetbg" hidden><div class="sheet" role="dialog" aria-label="開封結果をシェア">
+<div class="shd"><h3>開封結果をシェア</h3><button class="shx" id="shx" aria-label="閉じる">×</button></div>
+<div class="shimg" id="shimg"></div>
+<div class="shtxt" id="shtxt"></div>
+<a class="shb x" id="shpost" target="_blank" rel="noopener">X（Twitter）にポストする ↗</a>
+<button class="shb" id="shsave">カード画像を保存</button>
+<button class="shb" id="shcopy">テキスト＆URLをコピー</button>
+<a class="shlink" id="shpage" target="_blank" rel="noopener">このカードのページを見る</a>
+</div></div>`);
+function updSheet(){
+  if(!SHARE||$('#sheetbg').hidden)return;
+  const sv=$('#shsave');sv.disabled=!SHARE.ready;sv.textContent=SHARE.ready?'カード画像を保存':SHARE.failed?'画像を作れませんでした':'カード画像を作成中…';
+  $('#shimg').innerHTML=SHARE.ready?`<img src="${SHARE.url}" alt="シェア用のカード画像">`:'<div class="shph">画像を作成中…</div>';
+}
+function doShare(){
+  if(!SHARE)return;const {c,f}=SHARE,url=cardUrl(c),txt=shareText(c,f);
+  $('#shtxt').innerHTML=`${esc(txt).replace(/\n/g,'<br>')}<span class="shu">${esc(url)}</span>`;
+  $('#shpost').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt+'\n'+url);
+  const pg=$('#shpage');pg.href=url;pg.hidden=!c._id;
+  $('#shcopy').textContent='テキスト＆URLをコピー';
+  $('#modal').hidden=true;$('#sheetbg').hidden=false;updSheet();
+}
+$('#shx').onclick=()=>$('#sheetbg').hidden=true;
+$('#sheetbg').onclick=e=>{if(e.target.id=='sheetbg')$('#sheetbg').hidden=true};
+$('#shcopy').onclick=async()=>{const {c,f}=SHARE;const t=shareText(c,f)+'\n'+cardUrl(c);
+  try{await navigator.clipboard.writeText(t);$('#shcopy').textContent='コピーしました ✓'}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');$('#shcopy').textContent='コピーしました ✓'}catch(e2){}ta.remove()}};
+$('#shsave').onclick=async()=>{
   if(!SHARE||!SHARE.ready)return;
-  const text=SHARE.text+'\n'+location.origin+'/';
-  if(navigator.canShare&&navigator.canShare({files:[SHARE.file]})){
-    try{await navigator.share({files:[SHARE.file],text});return}catch(e){if(e&&e.name=='AbortError')return}
-  }
-  $('#mbox').innerHTML=`<div style="grid-column:1/-1;display:grid;gap:12px;justify-items:center;text-align:center"><img src="${SHARE.url}" alt="シェア用の画像" style="width:min(100%,360px);border-radius:12px"><p style="margin:0">画像を長押しして保存してから、Xの投稿に添付してください。</p><div class="btns" style="justify-content:center"><a class="btn" id="xopen" target="_blank" rel="noopener">Xを開く</a><button id="mx">閉じる</button></div></div>`;
-  $('#xopen').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(text);
-  $('#modal').hidden=false;$('#mx').onclick=()=>$('#modal').hidden=true;
-}
+  if(navigator.canShare&&navigator.canShare({files:[SHARE.file]})){try{await navigator.share({files:[SHARE.file]});return}catch(e){if(e&&e.name=='AbortError')return}}
+  const a=document.createElement('a');a.href=SHARE.url;a.download='cast-gacha.jpg';document.body.appendChild(a);a.click();a.remove();
+  $('#shsave').textContent='保存できない場合は、上の画像を長押しして保存';
+};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(b){e.preventDefault();doShare()}});
 
 /* ---------- 申請(公開ページ) ---------- */
