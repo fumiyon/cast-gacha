@@ -232,6 +232,8 @@ function renderDex(){
   $('#drar').innerHTML=[['all','全レア'],...FORD.slice().reverse().filter(k=>CAST.some(c=>c.rar==k)).map(k=>[k,fname(k)])].map(([k,n])=>`<button data-k="${k}" aria-pressed="${k==drar}">${n}</button>`).join('');
   document.querySelectorAll('#downed button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o==downed));
   $('#dsort').value=dsort;
+  const fs=[downed=='have'?'持っている':downed=='not'?'まだ':'',drar!='all'?fname(drar):'',dregion!='all'?REGIONS.find(r=>r.id==dregion).n:''].filter(Boolean);
+  $('#fsum').textContent=fs.length?fs.join('・'):'すべて表示';$('#fsum').classList.toggle('on',fs.length>0);
   let list=CAST.filter(c=>(dregion=='all'||c.r==dregion)&&(drar=='all'||c.rar==drar));
   if(downed=='have')list=list.filter(c=>S.own[c.id]);else if(downed=='not')list=list.filter(c=>!S.own[c.id]);
   if(q)list=list.filter(c=>S.own[c.id]&&(c.name+c.store+c.pref+c.area).includes(q));
@@ -244,6 +246,7 @@ function renderDex(){
 $('#q').oninput=renderDex;
 $('#dsort').onchange=e=>{dsort=e.target.value;saveDex();renderDex()};
 $('#downed').onclick=e=>{const b=e.target.closest('[data-o]');if(b){downed=b.dataset.o;saveDex();renderDex()}};
+$('#freset').onclick=()=>{downed='all';drar='all';dregion='all';saveDex();renderDex()};
 $('#drar').onclick=e=>{const b=e.target.closest('[data-k]');if(b){drar=b.dataset.k;saveDex();renderDex()}};
 $('#dregions').onclick=e=>{const b=e.target.closest('[data-r]');if(b){dregion=b.dataset.r;renderDex()}};
 $('#dex').onclick=e=>{const c=e.target.closest('.card[data-id]');if(c)openCard(c.dataset.id)};

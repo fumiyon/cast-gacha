@@ -53,9 +53,13 @@
   <input id="q" type="search" placeholder="源氏名・店名・エリアで検索" aria-label="検索">
   <select id="dsort" aria-label="並び替え"><option value="rar">レア度が高い順</option><option value="new">新しく手に入れた順</option><option value="cnt">引いた回数が多い順</option><option value="name">名前順</option><option value="area">エリア順</option></select>
 </div>
-<div class="chips seg" id="downed"><button data-o="all" aria-pressed="true">すべて</button><button data-o="have" aria-pressed="false">持っている</button><button data-o="not" aria-pressed="false">まだ</button></div>
-<div class="chips" id="drar"></div>
-<div class="chips" id="dregions"></div>
+<details class="dfilt" id="dfilt"><summary><span>絞り込み</span><span class="fsum" id="fsum">すべて表示</span></summary>
+<div class="fbody">
+<div class="flbl">持っているか</div><div class="chips seg" id="downed"><button data-o="all" aria-pressed="true">すべて</button><button data-o="have" aria-pressed="false">持っている</button><button data-o="not" aria-pressed="false">まだ</button></div>
+<div class="flbl">レア度</div><div class="chips" id="drar"></div>
+<div class="flbl">エリア</div><div class="chips" id="dregions"></div>
+<button type="button" id="freset" class="freset">条件をリセット</button>
+</div></details>
 <details class="rd" style="margin:4px 0 12px"><summary>エリア別の収集率</summary><div class="prog" id="prog" style="margin-top:8px"></div></details>
 <div class="grid" id="dex"></div>
 <p class="note" style="margin-top:18px">※掲載キャストが登録されるまでは架空のサンプルを表示しています。</p>
