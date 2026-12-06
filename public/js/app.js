@@ -646,8 +646,8 @@ rebuild();drawChips();
 /* ---------- 対戦 CAST BATTLE(試作) ---------- */
 /* タイプ・必殺技・ヘルプスキルはカードIDから決まる(レア度は強さに関係しない) */
 const BTYPES=[['カリスマ','#ff5fa2','女王の一撃','相手に40ダメージ'],['テクニシャン','#a05cff','完全支配','相手の次のターンの消費EP+2'],['ヒーラー','#3fd29a','奇跡の接客','自分のHPを40回復'],['ディフェンダー','#3fa8ff','ロイヤルカウンター','攻撃ダメージを無効化し、50%を反射'],['サポーター','#f2c14e','シャンパンタワー','相手に25ダメージ＋EP3回復'],['トリックスター','#ff8a3d','ラストナイト','HP30以下なら55ダメージ(それ以外は20)']];
-const BHELPS=[['神ヘルプ','次の攻撃ダメージ+15'],['チームプレー','EPを4回復'],['完璧な気配り','HPを25回復'],['鉄壁の接客','このターンの被ダメージを無効化'],['心理誘導','相手のシャンパンラッシュ・必殺技を無効化'],['延長交渉','次のターンの消費EP-2'],['カウンター','このターンの被ダメージの50%を相手にも与える'],['独占指名','相手が同じターンに使ったヘルプを無効化'],['サプライズ','次の攻撃が相手の軽減・無効化を無視'],['ラストオーダー','HP30以下なら相手に25ダメージ'],['テーブルチェンジ','自分への弱体効果を解除'],['場内指名','使用済みのもう一方のヘルプを再使用可能に']];
-const BACTS={atk:['通常接客',1,'相手に12ダメージ'],rush:['シャンパンラッシュ',4,'相手に35ダメージ'],vip:['VIP接客',2,'被ダメージ75%軽減'],kake:['駆け引き',2,'相手のラッシュ・必殺技を無効化'],heal:['お色直し',2,'HPを18回復'],h0:['ヘルプ①',2,''],h1:['ヘルプ②',2,''],sp:['必殺技',5,''],rest:['温存',0,'EPをさらに2回復']};
+const BHELPS=[['神ヘルプ','次の攻撃ダメージ+15'],['チームプレー','EPを4回復'],['完璧な気配り','HPを20回復'],['鉄壁の接客','このターンの被ダメージを無効化'],['心理誘導','相手のラッシュ・必殺技を無効化＋15ダメージ'],['延長交渉','次のターンの消費EP-2'],['カウンター','このターンの被ダメージの50%を相手にも与える'],['独占指名','相手が同じターンに使ったヘルプを無効化'],['サプライズ','次の攻撃が相手の軽減・無効化を無視'],['ラストオーダー','HP30以下なら相手に25ダメージ'],['テーブルチェンジ','自分への弱体効果を解除'],['場内指名','使用済みのもう一方のヘルプを再使用可能に']];
+const BACTS={atk:['通常接客',1,'相手に12ダメージ'],rush:['シャンパンラッシュ',4,'相手に35ダメージ'],vip:['VIP接客',2,'被ダメージ75%軽減'],kake:['駆け引き',2,'相手のラッシュ・必殺技を無効化＋15ダメージ'],heal:['お色直し',2,'HPを12回復'],h0:['ヘルプ①',1,''],h1:['ヘルプ②',1,''],sp:['必殺技',4,''],rest:['温存',0,'EPをさらに2回復']};
 const AORD=['atk','rush','vip','kake','heal','h0','h1','sp','rest'];
 const castKey=id=>String(id).split(':')[0];
 /* デモ版: キャストの並び順でタイプを6種、カードの並び順でヘルプを12種、均等に割り振る */
@@ -656,7 +656,7 @@ function bmaps(){if(BTY&&BTY.n==CAST.length)return;BTY={n:CAST.length};BHP={};CA
 const btype=id=>{bmaps();const k=castKey(id);return k in BTY?BTY[k]:hashI(k+'ty')%6};
 const bhelp=id=>{bmaps();const k=String(id);return k in BHP?BHP[k]:hashI(k+'hp')%12};
 const MAXT=8,TSEC=60;
-const newP=()=>({hp:100,ep:5,sp:false,hu:[false,false],atkUp:0,pierce:false,cd:0,cu:0,cdN:0,cuN:0});
+const newP=()=>({dealt:0,hp:100,ep:5,sp:false,hu:[false,false],atkUp:0,pierce:false,cd:0,cu:0,cdN:0,cuN:0});
 const bcost=(P,a)=>a=='rest'?0:Math.max(0,BACTS[a][1]+P.cu-P.cd);
 const bcan=(P,a)=>!(a=='sp'&&P.sp)&&!(a=='h0'&&P.hu[0])&&!(a=='h1'&&P.hu[1])&&P.ep>=bcost(P,a);
 const actName=(deck,a)=>a=='sp'?BTYPES[btype(deck[0])][2]:a=='h0'?BHELPS[bhelp(deck[1])][0]:a=='h1'?BHELPS[bhelp(deck[2])][0]:BACTS[a][0];
@@ -678,7 +678,7 @@ function bresolve(P,D,act,nm){
   const red=k.map(x=>x=='vip'),block=k.map(x=>x=='H3'),royal=k.map(x=>x=='S3'),ctr=k.map(x=>x=='H6');
   // 4. 攻撃
   const pierce=[false,false],dmg=[0,0];
-  [0,1].forEach(i=>{const p=P[i],x=k[i];let d=x=='atk'?12:x=='rush'?35:x=='S0'?40:x=='S4'?25:x=='S5'?(hp0[i]<=30?55:20):x=='H9'?(hp0[i]<=30?25:0):0;
+  [0,1].forEach(i=>{const p=P[i],x=k[i];let d=((x=='kake'||x=='H4')&&nul[1-i]&&(a[1-i]=='rush'||a[1-i]=='sp'))?15:x=='atk'?12:x=='rush'?35:x=='S0'?40:x=='S4'?25:x=='S5'?(hp0[i]<=30?55:20):x=='H9'?(hp0[i]<=30?25:0):0;
     if(d>0){if(p.atkUp){d+=p.atkUp;p.atkUp=0}if(p.pierce){pierce[i]=true;p.pierce=false}}dmg[i]=d});
   const taken=[0,0],refl=[0,0];
   [0,1].forEach(i=>{const o=1-i,d=dmg[o];if(!d)return;let t=d;
@@ -690,7 +690,8 @@ function bresolve(P,D,act,nm){
   [0,1].forEach(i=>{if(ctr[i]&&taken[i])refl[1-i]+=Math.floor(taken[i]*.5)});
   [0,1].forEach(i=>{if(refl[i])log.push(`反射で${nm[i]}に${refl[i]}ダメージ`)});
   // 6. 回復・その他の効果
-  const heal=k.map(x=>x=='heal'?18:x=='H2'?25:x=='S2'?40:0);
+  const heal=k.map(x=>x=='heal'?12:x=='H2'?20:x=='S2'?40:0);
+  [0,1].forEach(i=>{P[i].dealt+=taken[1-i]+refl[1-i]});
   const epg=[2,2];
   [0,1].forEach(i=>{const p=P[i],o=1-i,x=k[i];
     p.hp=Math.max(0,Math.min(100,p.hp-taken[i]-refl[i]+heal[i]));if(heal[i])log.push(`${nm[i]}はHPを${heal[i]}回復`);
@@ -706,7 +707,9 @@ function bresolve(P,D,act,nm){
   return {a,log,kind,nul};
 }
 function breplay(D,moves,nm){const P=[newP(),newP()],turns=[];for(const mv of moves){if(P[0].hp<=0||P[1].hp<=0||turns.length>=MAXT)break;turns.push(bresolve(P,D,mv,nm))}
-  const over=P[0].hp<=0||P[1].hp<=0||turns.length>=MAXT;const res=!over?'':P[0].hp>P[1].hp?'win':P[0].hp<P[1].hp?'lose':'draw';return{P,turns,over,res}}
+  const over=P[0].hp<=0||P[1].hp<=0||turns.length>=MAXT;const h0=Math.max(0,P[0].hp),h1=Math.max(0,P[1].hp);
+  /* 同じHP(同時KO含む)なら、与えたダメージの合計が多い方の勝ち */
+  const res=!over?'':h0>h1?'win':h0<h1?'lose':P[0].dealt>P[1].dealt?'win':P[0].dealt<P[1].dealt?'lose':'draw';return{P,turns,over,res}}
 
 /* ----- CPU ----- */
 function cpuPick(me,op,D){const ok=AORD.filter(a=>bcan(me,a));const hp=me.hp,dm={atk:12,rush:35};const sp=btype(D[0]);
@@ -899,6 +902,6 @@ function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length
     return `<button type="button" data-a="${a}" class="bact c-${cat[1]}" ${ok?'':'disabled'}><span class="bic">${cat[0]}</span><span class="bcost">${usedL?'済':c}</span><b>${esc(nmx)}</b><small>${esc(desc)}</small></button>`}).join('');
   $('#bnote').textContent=R.over?'':BG.waiting?(BG.oppReady?'公開中…':'相手が選んでいます…'):(BG.mode=='online'&&BG.oppReady?'相手は選び終わりました。あなたの番です':'');
   const e=$('#bend');e.hidden=!R.over;$('#bff').hidden=R.over;$('#bclock').classList.toggle('done',R.over);
-  if(R.over&&!BG.ended){BG.ended=true;clearInterval(btimer);const w=R.res;$('#bsec').textContent=w=='win'?'WIN':w=='lose'?'LOSE':'DRAW';e.innerHTML=`<div class="bfin ${w}">${w=='win'?'あなたの勝ち!':w=='lose'?'あなたの負け…':'引き分け'}</div><p class="note">${R.ff=='me'?'あなたが降参しました':R.ff=='op'?'相手が降参しました':`残りHP ${me.hp} 対 ${op.hp}(${n}ターン)`}</p><button type="button" class="bbig on" id="bagain">デッキに戻る</button>`;
+  if(R.over&&!BG.ended){BG.ended=true;clearInterval(btimer);const w=R.res;$('#bsec').textContent=w=='win'?'WIN':w=='lose'?'LOSE':'DRAW';e.innerHTML=`<div class="bfin ${w}">${w=='win'?'あなたの勝ち!':w=='lose'?'あなたの負け…':'引き分け'}</div><p class="note">${R.ff=='me'?'あなたが降参しました':R.ff=='op'?'相手が降参しました':`残りHP ${me.hp} 対 ${op.hp}(${n}ターン)${Math.max(0,me.hp)==Math.max(0,op.hp)&&w!='draw'?` ・ 同点のため与えたダメージで判定(${me.dealt} 対 ${op.dealt})`:''}`}</p><button type="button" class="bbig on" id="bagain">デッキに戻る</button>`;
     if(w=='win'){fanfare(6);burst(120,['#ffe9a8','#ff7ab6','#fff'])}$('#bagain').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}}
 }
