@@ -815,3 +815,8 @@ button.danger{border-color:#ff5f7a88;color:#ff9aaa}
 .rcell>span:last-child{flex:none}
 .rarbar{padding-top:7px;padding-right:5px}
 .card .cno{display:none}
+/* ヘルプ(ターンを使わない): 点線のトグル */
+.bact.bhelp{border-style:dashed}
+.bact.bhelp.on{border-style:solid;background:linear-gradient(180deg,#a05cff66,#a05cff22);box-shadow:0 0 0 2px #c9a0ff,0 0 16px #a05cff88}
+.bact.bhelp.on .bic{background:#c9a0ff;color:#1a0a14}
+.fx-aura.clock{width:26%}.fx-aura.spiral{width:34%}
