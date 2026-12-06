@@ -4,6 +4,8 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function s(v, n) { return v is string && v.size() <= n; }
+    // レア度ごとの写真の置き場所は photos/{申請ID}_{レア度}.jpg に限る(未指定のレア度はOK)
+    function okPath(m, id, t) { return m.get(t, 'photos/' + id + '_' + t + '.jpg') == 'photos/' + id + '_' + t + '.jpg'; }
 
     // 掲載中のキャスト: 誰でも読める / 運営だけ書ける
     match /casts/{id} {
@@ -20,7 +22,7 @@ service cloud.firestore {
     // 掲載申請: 本人(匿名ログイン)が作成・確認・審査中の取り下げ / 運営が確認・更新
     match /applications/{id} {
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['name','store','pref','area','ig','tt','msg','photoPath','uid','status','at','consent'])
+        && request.resource.data.keys().hasOnly(['name','store','pref','area','ig','tt','msg','photoPaths','uid','status','at','consent'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.consent == true
@@ -28,7 +30,12 @@ service cloud.firestore {
         && s(request.resource.data.store, 30) && request.resource.data.store.size() > 0
         && s(request.resource.data.pref, 5) && s(request.resource.data.area, 20)
         && s(request.resource.data.ig, 30) && s(request.resource.data.tt, 30) && s(request.resource.data.msg, 30)
-        && (request.resource.data.photoPath == '' || request.resource.data.photoPath == 'photos/' + id + '.jpg')
+        && request.resource.data.photoPaths is map
+        && request.resource.data.photoPaths.keys().hasOnly(['N','SILVER','GOLD','KIRA','HOLO','PRISM','SECRET'])
+        && request.resource.data.photoPaths.get('N', '') == 'photos/' + id + '_N.jpg'
+        && okPath(request.resource.data.photoPaths, id, 'SILVER') && okPath(request.resource.data.photoPaths, id, 'GOLD')
+        && okPath(request.resource.data.photoPaths, id, 'KIRA') && okPath(request.resource.data.photoPaths, id, 'HOLO')
+        && okPath(request.resource.data.photoPaths, id, 'PRISM') && okPath(request.resource.data.photoPaths, id, 'SECRET')
         && request.resource.data.at is number;
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update: if isAdmin();

@@ -41,7 +41,7 @@
     </div>
     <p class="note free">無料・登録なしで何回でも引けます</p>
     <details class="rd"><summary>排出率を見る</summary><div class="rates" id="rates"></div>
-    <p class="note" style="margin:8px 0 0">レア度は管理人が独断と偏見で決めています(売上・指名とは関係ありません)。</p></details>
+    <p class="note" style="margin:8px 0 0">レア度はカードの種類の違いです。どのキャストにもノーマルからシークレットまでのカードがあります(売上・指名とは関係ありません)。</p></details>
   </div>
 </div>
 <div class="res" id="res" hidden>
@@ -82,7 +82,9 @@
   <div class="two"><label>都道府県<select name="pref" id="pref" required></select></label><label>エリア(街)<input name="area" maxlength="20" placeholder="例: 錦" required></label></div>
   <div class="two"><label>Instagram(@なし)<input name="ig" maxlength="30" autocomplete="off"></label><label>TikTok(@なし)<input name="tt" maxlength="30" autocomplete="off"></label></div>
   <label>ひと言(30文字まで)<input name="msg" maxlength="30"></label>
-  <label>写真(縦長がおすすめ)<input type="file" name="photo" accept="image/*" id="aphoto"></label>
+  <div class="ptbox"><div class="ptl">レア度ごとの写真 <span class="note">ノーマルは必須。ほかは空欄でもOK(空欄のレア度は、ひとつ下のレア度の写真を使います)</span></div>
+  <div class="ptiers" id="ptiers"></div>
+  <p class="note" style="margin:0">レアが高いほど「とっておきの1枚」がおすすめです。例: ノーマル=普段の写真、ゴールド=ドレス、シークレット=イベントの特別ショット。タップで選んだ写真がプレビューに出ます。</p></div>
   <label class="chk"><input type="checkbox" name="c1" required><span>キャスト本人が掲載に同意しています</span></label>
   <label class="chk"><input type="checkbox" name="c2" required><span>所属店舗が掲載に同意しています</span></label>
   <label class="chk"><input type="checkbox" name="c3" required><span>キャストは18歳以上です</span></label>
