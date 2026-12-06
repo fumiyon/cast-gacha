@@ -4,8 +4,6 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function s(v, n) { return v is string && v.size() <= n; }
-    // レア度ごとの写真の置き場所は photos/{申請ID}_{レア度}.jpg に限る(未指定のレア度はOK)
-    function okPath(m, id, t) { return m.get(t, 'photos/' + id + '_' + t + '.jpg') == 'photos/' + id + '_' + t + '.jpg'; }
 
     // 掲載中のキャスト: 誰でも読める / 運営だけ書ける
     match /casts/{id} {
@@ -31,11 +29,9 @@ service cloud.firestore {
         && s(request.resource.data.pref, 5) && s(request.resource.data.area, 20)
         && s(request.resource.data.ig, 30) && s(request.resource.data.tt, 30) && s(request.resource.data.msg, 30)
         && request.resource.data.photoPaths is map
-        && request.resource.data.photoPaths.keys().hasOnly(['N','SILVER','GOLD','KIRA','HOLO','PRISM','SECRET'])
-        && request.resource.data.photoPaths.get('N', '') == 'photos/' + id + '_N.jpg'
-        && okPath(request.resource.data.photoPaths, id, 'SILVER') && okPath(request.resource.data.photoPaths, id, 'GOLD')
-        && okPath(request.resource.data.photoPaths, id, 'KIRA') && okPath(request.resource.data.photoPaths, id, 'HOLO')
-        && okPath(request.resource.data.photoPaths, id, 'PRISM') && okPath(request.resource.data.photoPaths, id, 'SECRET')
+        && request.resource.data.photoPaths.keys().hasOnly(['p1','p2'])
+        && request.resource.data.photoPaths.get('p1', '') == 'photos/' + id + '_1.jpg'
+        && request.resource.data.photoPaths.get('p2', '') == 'photos/' + id + '_2.jpg'
         && request.resource.data.at is number;
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update: if isAdmin();

@@ -303,3 +303,11 @@ header.hero{display:block;padding:26px 0 14px;text-align:center}
 .th div{aspect-ratio:5/7;border-radius:6px;border:2px solid var(--vc);overflow:hidden;display:grid;place-items:center;color:#ffffff40;background:#0004}
 .th img{width:100%;height:100%;object-fit:cover}
 .th b{font-size:10px;color:var(--vc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.ptiers.two{grid-template-columns:repeat(2,minmax(0,150px))}
+.pt small{font-size:11px;color:var(--mute)}
+.prow{display:flex;gap:10px;padding:0 8px;flex-wrap:wrap}
+.pc{display:grid;gap:6px;width:120px}
+.pc>div{aspect-ratio:5/7;border-radius:8px;overflow:hidden;background:#0004;display:grid;place-items:center;color:#ffffff40;border:1px solid #ffffff22}
+.pc img{width:100%;height:100%;object-fit:cover}
+.pc select{min-height:38px;font-size:14px;padding:4px 8px}

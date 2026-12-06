@@ -19,7 +19,8 @@ module.exports = async (req, res) => {
   } catch (e) {}
   if (!c || !c.name) { res.statusCode = 302; res.setHeader('Location', '/'); res.end(); return; }
   const q = String((req.query && req.query.r) || '');
-  const tier = RAR[q] ? q : (RAR[c.rar] ? c.rar : 'N');
+  const own = c.photos && typeof c.photos === 'object' ? ORD.filter(k => okPhoto(c.photos[k])) : [];
+  const tier = own.length ? (own.includes(q) ? q : own[0]) : (RAR[q] ? q : (RAR[c.rar] ? c.rar : 'N'));
   const [rname, rcol] = RAR[tier];
   const title = `【${rname}】${c.name}（${c.store}・${c.pref}${c.area}）| キャストガチャ`;
   const desc = c.msg ? `「${c.msg}」 全国の夜の街から、まだ知らないキャストに出会えるガチャ。` : '全国の夜の街から、まだ知らないキャストに出会えるガチャ。無料・登録なしで遊べます。';
