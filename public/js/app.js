@@ -652,12 +652,12 @@ rebuild();drawChips();
 /* ---------- 対戦 CAST BATTLE(試作) ---------- */
 /* タイプ・必殺技・ヘルプスキルはカードIDから決まる(レア度は強さに関係しない) */
 const BTYPES=[['カリスマ','#ff5fa2','シャンパンラッシュ','相手に40ダメージ'],['テクニシャン','#a05cff','顧客管理','相手の次のターンの消費EP+2'],['ヒーラー','#3fd29a','奇跡の接客','自分のHPを40回復'],['ディフェンダー','#3fa8ff','神対応','攻撃ダメージを無効化し、50%を反射'],['サポーター','#f2c14e','オーラス','相手に25ダメージ＋EP3回復'],['トリックスター','#ff8a3d','ラストオーダー','HP30以下なら55ダメージ(それ以外は20)']];
-const BHELPS=[['神ヘルプ','攻撃ダメージ+15(このターンか次の攻撃)'],['チームプレー','EPを4回復'],['完璧な気配り','HPを15回復'],['鉄壁の接客','このターンの被ダメージを無効化'],['出禁','相手は次のターン、今回と同じ行動を使えない'],['延長交渉','相手のEPを2減らす'],['同業返し','このターンの被ダメージの50%を相手にも与える'],['ヘルプカット','相手が同じターンに使ったヘルプを無効化'],['サプライズ','攻撃+10、相手の軽減・無効化を無視(このターンか次の攻撃)'],['追加注文','HP50以下なら追加で25ダメージ'],['テーブルチェンジ','自分への弱体効果を解除し、EP+2'],['場内指名','使用済みのもう一方のヘルプを再使用可能に']];
-const BACTS={atk:['通常接客',1,'相手に10ダメージ'],rush:['VIP接客',4,'相手に35ダメージ'],vip:['チェイサー',2,'被ダメージ75%軽減(連続使用で効果ダウン)'],kake:['駆け引き',2,'VIP接客・必殺技を無効化/チェイサーを見破る。読み勝ちで15ダメージ'],heal:['お色直し',3,'HPを12回復'],h0:['ヘルプ①',1,''],h1:['ヘルプ②',1,''],sp:['必殺技',4,''],rest:['待機',0,'EPをさらに2回復']};
+const BHELPS=[['神ヘルプ','攻撃ダメージ+10(このターンか次の攻撃)'],['チームプレー','EPを2回復'],['完璧な気配り','HPを15回復'],['鉄壁の接客','このターンの被ダメージを70%カット'],['出禁','相手は次のターン、今回と同じ行動を使えない'],['延長交渉','相手のEPを2減らす'],['同業返し','このターンの被ダメージの50%を相手にも与える'],['ヘルプカット','相手が同じターンに使ったヘルプを無効化'],['サプライズ','攻撃+10、相手の軽減・無効化を無視(このターンか次の攻撃)'],['追加注文','HP50以下なら追加で25ダメージ'],['テーブルチェンジ','自分への弱体効果を解除し、EP+2'],['場内指名','使用済みのもう一方のヘルプを再使用可能に']];
+const BACTS={atk:['通常接客',1,'相手に10ダメージ'],rush:['VIP接客',4,'相手に35ダメージ'],vip:['チェイサー',2,'被ダメージ75%軽減(連続使用で効果ダウン)'],kake:['駆け引き',2,'VIP接客・必殺技を無効化/チェイサーを見破る。読み勝ちで15ダメージ'],heal:['お色直し',3,'HPを12回復(HP50以下なら20)'],h0:['ヘルプ①',1,''],h1:['ヘルプ②',1,''],sp:['必殺技',4,''],rest:['待機',0,'EPをさらに2回復']};
 /* ボタン用の短い説明(1行に収まる長さ) */
 const BTSHORT=['40ダメージ','相手の消費EP+2','HPを40回復','無効化＆50%反射','25ダメ＋EP+3','20(瀕死なら55)'];
-const BHSHORT=['攻撃+15','EP+4','HPを15回復','被ダメージ0','相手の同じ技を封印','相手のEP-2','被ダメ50%反射','相手のヘルプを無効','攻撃+10・防御貫通','HP50以下で+25ダメ','弱体解除＋EP+2','使ったヘルプを再使用'];
-const BASHORT={atk:'10ダメージ',rush:'35ダメージ',kake:'読み勝ちで15ダメ',heal:'HPを12回復',rest:'EPを+4回復'};
+const BHSHORT=['攻撃+10','EP+2','HPを15回復','被ダメ70%カット','相手の同じ技を封印','相手のEP-2','被ダメ50%反射','相手のヘルプを無効','攻撃+10・防御貫通','HP50以下で+25ダメ','弱体解除＋EP+2','使ったヘルプを再使用'];
+const BASHORT={atk:'10ダメージ',rush:'35ダメージ',kake:'読み勝ちで15ダメ',heal:'HP+12(ピンチ時+20)',rest:'EPを+4回復'};
 const AORD=['atk','rush','vip','kake','heal','h0','h1','sp','rest'];
 const castKey=id=>String(id).split(':')[0];
 /* デモ版: キャストの並び順でタイプを6種、カードの並び順でヘルプを12種、均等に割り振る */
@@ -695,11 +695,11 @@ function bresolve(P,D,act,nm){
   const cleanse=[0,1].map(i=>H[i]=='H10');
   cleanse.forEach((c,i)=>{if(c){P[i].cuN=0;P[i].banN='';P[i].ep+=2;log.push(`${nm[i]}はテーブルチェンジで弱体効果を解除し、EP+2`)}});
   // 3. 防御
-  const red=M.map(x=>x=='vip'),block=H.map(x=>x=='H3'),royal=M.map(x=>x=='S3'),ctr=H.map(x=>x=='H6');
+  const red=M.map(x=>x=='vip'),half=H.map(x=>x=='H3'),block=[false,false],royal=M.map(x=>x=='S3'),ctr=H.map(x=>x=='H6');
   // 4. 攻撃(神ヘルプ・サプライズは同じターンの攻撃にもかかる)
   const pierce=[false,false],dmg=[0,0];
   [0,1].forEach(i=>{const p=P[i],o=1-i,x=M[i];
-    if(H[i]=='H0'){p.atkUp+=15}if(H[i]=='H8'){p.pierce=true;p.atkUp+=10}
+    if(H[i]=='H0'){p.atkUp+=10}if(H[i]=='H8'){p.pierce=true;p.atkUp+=10}
     let d=(x=='kake'&&((nulM[o]&&(a[o]=='rush'||a[o]=='sp'))||M[o]=='vip'))?15:x=='atk'?10:x=='rush'?35:x=='S0'?40:x=='S4'?25:x=='S5'?(hp0[i]<=30?55:20):0;
     if(H[i]=='H9'&&hp0[i]<=50)d+=25;
     if(x=='kake'&&M[o]=='vip'){pierce[i]=true;log.push(`${nm[i]}が見破った!${nm[o]}のチェイサーを貫通`)}
@@ -708,19 +708,19 @@ function bresolve(P,D,act,nm){
   [0,1].forEach(i=>{const o=1-i,d=dmg[o];if(!d)return;let t=d;
     if(!pierce[o]&&(block[i]||royal[i])){t=0;if(royal[i]){refl[o]+=Math.floor(d*.5)}}
     else if(!pierce[o]&&red[i])t=Math.floor(d*VIPR[Math.min(P[i].vs-1,2)]);
-    taken[i]=t;
+    if(!pierce[o]&&half[i])t=Math.floor(t*.3);taken[i]=t;
     log.push(`${nm[o]}の「${mvName(D[o],a[o]+(H[o]=='H0'||H[o]=='H8'||H[o]=='H9'?'+'+hs[o]:''))}」→ ${nm[i]}に${t}ダメージ${pierce[o]&&(block[i]||royal[i]||red[i])?'(防御を貫通)':t<d?`(${d}を防御)`:''}`)});
   // 5. 同業返し・反射
   [0,1].forEach(i=>{if(ctr[i]&&taken[i])refl[1-i]+=Math.floor(taken[i]*.5)});
   [0,1].forEach(i=>{if(refl[i])log.push(`反射で${nm[i]}に${refl[i]}ダメージ`)});
   // 6. 回復・その他の効果
-  const heal=[0,1].map(i=>(M[i]=='heal'?12:M[i]=='S2'?40:0)+(H[i]=='H2'?15:0));
+  const heal=[0,1].map(i=>(M[i]=='heal'?(hp0[i]<=50?20:12):M[i]=='S2'?40:0)+(H[i]=='H2'?15:0));
   [0,1].forEach(i=>{P[i].dealt+=taken[1-i]+refl[1-i]});
   const epg=[2,2];
   [0,1].forEach(i=>{const p=P[i],o=1-i,x=M[i],y=H[i];
     p.hp=Math.max(0,Math.min(100,p.hp-taken[i]-refl[i]+heal[i]));if(heal[i])log.push(`${nm[i]}はHPを${heal[i]}回復`);
-    if(x=='rest')epg[i]+=2;if(x=='S4')epg[i]+=3;if(y=='H1'){epg[i]+=4;log.push(`${nm[i]}はチームプレーでEP+4`)}
-    if(y=='H0'&&p.atkUp)log.push(`${nm[i]}は神ヘルプで次の攻撃+15`);
+    if(x=='rest')epg[i]+=2;if(x=='S4')epg[i]+=3;if(y=='H1'){epg[i]+=2;log.push(`${nm[i]}はチームプレーでEP+2`)}
+    if(y=='H0'&&p.atkUp)log.push(`${nm[i]}は神ヘルプで次の攻撃+10`);
     if(y=='H8'&&p.pierce)log.push(`${nm[i]}はサプライズを準備`);
     if(y=='H5'){const st=Math.min(2,P[o].ep);P[o].ep-=st;log.push(`${nm[i]}の延長交渉!${nm[o]}のEPを${st}減らした`)}
     if(y=='H4'){if(cleanse[o])log.push(`出禁はテーブルチェンジで防がれた`);else if(a[o]!='rest'){P[o].banN=a[o];log.push(`${nm[i]}の出禁!${nm[o]}は次のターン「${actName(D[o],a[o])}」を使えない`)}else log.push(`${nm[i]}の出禁は空振り(相手が待機)`)}
