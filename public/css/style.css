@@ -892,3 +892,4 @@ body.inbattle .bact small{font-size:9.5px}
 .bslot .bsk small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
 .bslot .bsk b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bslot[data-s="1"],.bslot[data-s="2"]{margin-top:22px}
+.bslot{display:flex;flex-direction:column;justify-content:flex-start;gap:4px}.bslot>.bmini{width:100%}
