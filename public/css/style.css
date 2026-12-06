@@ -636,3 +636,4 @@ button.danger{border-color:#ff5f7a88;color:#ff9aaa}
 .bpc.cur{border-color:#ffe9a8;box-shadow:0 0 0 1px #ffe9a8}
 .bsh-in .bpool{display:grid;grid-auto-rows:max-content;min-height:0}
 .bpc{align-self:start;height:auto}
+.card .foot{border-top:0}
