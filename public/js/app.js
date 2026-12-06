@@ -30,7 +30,7 @@ const expand=list=>list.flatMap(c=>tiersOf(c).map(t=>({...c,id:c.id+':'+t,castId
 function migrateOwn(list){let ch=false;for(const c of list){const o=S.own[c.id];if(o){const k=c.id+':'+(c.rar||'N');if(!S.own[k])S.own[k]=o;delete S.own[c.id];ch=true}}if(ch)save()}
 function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(!$('#v-dex').hidden)renderDex()}
 
-const FIN=[['SECRET',.2,'シークレット','#ffe9a8'],['PRISM',.8,'プリズム','#ff7ab6'],['HOLO',2.5,'ホロ','#7bf0d9'],['KIRA',5.5,'キラ','#ff9ac8'],['GOLD',11,'ゴールド','#e8c46a'],['SILVER',20,'シルバー','#d4dbe6'],['N',60,'ノーマル','#7f7a85']];
+const FIN=[['SECRET',.15,'シークレット','#ffe9a8'],['PRISM',.55,'プリズム','#ff7ab6'],['HOLO',1.8,'ホロ','#7bf0d9'],['KIRA',3.5,'キラ','#ff9ac8'],['GOLD',8,'ゴールド','#e8c46a'],['SILVER',16,'シルバー','#d4dbe6'],['N',70,'ノーマル','#7f7a85']];
 const FORD=['N','SILVER','GOLD','KIRA','HOLO','PRISM','SECRET'];
 const fname=f=>FIN.find(a=>a[0]==f)[2];
 const KEY='cast-gacha-web-v1';
@@ -174,7 +174,7 @@ function cinematic(c,f,force){
       const rev=['fakeout','blackout','shatter','closing','rewind','interrupt','glitch'];
       const pick=a=>a[Math.floor(Math.random()*a.length)];
       if(idx<2&&!force){chime(0);await wait(700)}
-      else await PRE[force&&PRE[force]?force:(idx>=5&&Math.random()<.45?pick(rev):pick(pats))]();FX.classList.remove('disco','heart','bo','bo2','vhs','glitch','closed');
+      else await PRE[force&&PRE[force]?force:(idx>=5?(Math.random()<.5?pick(rev):pick(['thunder','disco','champagne','roulette'])):pick(pats))]();FX.classList.remove('disco','heart','bo','bo2','vhs','glitch','closed');
       setC(f);hush();
       if(big&&!skip){
         FX.classList.add('closed');tone(196,0,.3,.15,'sawtooth');await wait(550);
