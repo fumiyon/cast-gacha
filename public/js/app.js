@@ -578,8 +578,9 @@ if(IS_ADMIN_PAGE){
   adminAuth=async u=>{
     const login=()=>{$('#lgbox').hidden=false;$('#acontent').hidden=true;$('#glogout').hidden=!u};
     if(!u||u.isAnonymous){login();$('#lgmsg').textContent='';return}
-    let ok=false;try{ok=(await FB.F.getDoc(FB.F.doc(FB.fs,'admins',u.uid))).exists()}catch(e){}
-    if(!ok){login();$('#lgmsg').innerHTML=`このアカウントは運営として登録されていません。<br>Firestoreの <code>admins</code> コレクションに、ドキュメントID <code>${esc(u.uid)}</code> を追加してから再読み込みしてください。`;return}
+    let ok=false,ce='';try{ok=(await FB.F.getDoc(FB.F.doc(FB.fs,'admins',u.uid))).exists()}catch(e){console.error(e);ce=(e&&e.code)||'unknown'}
+    if(ce){login();$('#lgmsg').innerHTML=`ログインはできましたが、運営の確認で失敗しました(エラー: ${esc(ce)})。<br>アカウント: ${esc(u.email||'')}<br>再読み込みしてもう一度お試しください。`;return}
+    if(!ok){login();$('#lgmsg').innerHTML=`このアカウント(${esc(u.email||'')})は運営として登録されていません。別のGoogleアカウントでログインしていないか確認してください。<br>Firestoreの <code>admins</code> コレクションに、ドキュメントID <code>${esc(u.uid)}</code> を追加してから再読み込みしてください。`;return}
     $('#lgbox').hidden=true;$('#acontent').hidden=false;$('#glogout').hidden=false;
     if(!apUnsub)apUnsub=FB.F.onSnapshot(FB.F.query(FB.F.collection(FB.fs,'appeals'),FB.F.where('status','==','open')),s=>{APPEALS=s.docs.map(d=>{const x=d.data()||{};return{_id:d.id,castId:str(x.castId,64),castName:str(x.castName,16),reason:str(x.reason,300),want:FORD.includes(x.want)?x.want:'',contact:str(x.contact,60),email:okEmail(x.email)?x.email:'',status:str(x.status,8),at:Number(x.at)||0}}).sort((a,b)=>b.at-a.at);renderAdmin()},e=>console.error(e));
     if(!pendUnsub)pendUnsub=FB.F.onSnapshot(FB.F.query(FB.F.collection(FB.fs,'applications'),FB.F.where('status','==','pending')),s=>{PEND=s.docs.map(parseApp).sort((a,b)=>b.at-a.at);renderAdmin()},e=>console.error(e));
@@ -587,7 +588,7 @@ if(IS_ADMIN_PAGE){
   };
   const AUTHMSG={'auth/popup-blocked':'ポップアップがブロックされました。画面が切り替わってログインします…','auth/popup-closed-by-user':'ログイン画面が閉じられました。もう一度お試しください。','auth/unauthorized-domain':'このドメインがFirebaseの承認済みドメインに入っていません。','auth/network-request-failed':'通信に失敗しました。電波の良い場所でもう一度お試しください。','auth/operation-not-allowed':'FirebaseでGoogleログインが有効になっていません。'};
   $('#glogin').onclick=()=>{if(!FB){$('#lgmsg').textContent='Firebaseの設定が読み込めていません。再読み込みしてください。';return}
-    $('#lgmsg').textContent='ログイン中…';
+    $('#lgmsg').textContent='ログイン中…';const t0=setTimeout(()=>{if($('#lgmsg').textContent=='ログイン中…')$('#lgmsg').textContent='ログインが終わりません。Safariの場合は「設定→Safari→サイト越えトラッキングを防ぐ」をオフにするか、Chromeで開いてお試しください。'},20000);
     const pv=new FB.F.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
     FB.F.signInWithPopup(FB.auth,pv).catch(e=>{console.error(e);const code=(e&&e.code)||'unknown';
       $('#lgmsg').textContent=(AUTHMSG[code]||'ログインできませんでした。')+'(エラー: '+code+')';
