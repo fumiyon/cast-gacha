@@ -543,7 +543,13 @@ if(IS_ADMIN_PAGE){
     if(!pendUnsub)pendUnsub=FB.F.onSnapshot(FB.F.query(FB.F.collection(FB.fs,'applications'),FB.F.where('status','==','pending')),s=>{PEND=s.docs.map(parseApp).sort((a,b)=>b.at-a.at);renderAdmin()},e=>console.error(e));
     renderAdmin();
   };
-  $('#glogin').onclick=()=>{if(!FB){$('#lgmsg').textContent='Firebaseの設定が読み込めていません';return}FB.F.signInWithPopup(FB.auth,new FB.F.GoogleAuthProvider()).catch(e=>{console.error(e);$('#lgmsg').textContent='ログインできませんでした。'})};
+  const AUTHMSG={'auth/popup-blocked':'ポップアップがブロックされました。画面が切り替わってログインします…','auth/popup-closed-by-user':'ログイン画面が閉じられました。もう一度お試しください。','auth/unauthorized-domain':'このドメインがFirebaseの承認済みドメインに入っていません。','auth/network-request-failed':'通信に失敗しました。電波の良い場所でもう一度お試しください。','auth/operation-not-allowed':'FirebaseでGoogleログインが有効になっていません。'};
+  $('#glogin').onclick=()=>{if(!FB){$('#lgmsg').textContent='Firebaseの設定が読み込めていません。再読み込みしてください。';return}
+    $('#lgmsg').textContent='ログイン中…';
+    const pv=new FB.F.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
+    FB.F.signInWithPopup(FB.auth,pv).catch(e=>{console.error(e);const code=(e&&e.code)||'unknown';
+      $('#lgmsg').textContent=(AUTHMSG[code]||'ログインできませんでした。')+'(エラー: '+code+')';
+      if(code=='auth/popup-blocked'||code=='auth/cancelled-popup-request'||code=='auth/web-storage-unsupported')FB.F.signInWithRedirect(FB.auth,pv).catch(e2=>{$('#lgmsg').textContent='ログインできませんでした(エラー: '+((e2&&e2.code)||'unknown')+')'})})};
   $('#glogout').onclick=()=>FB&&FB.F.signOut(FB.auth);
 }
 function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${esc(t)}</p><button id="mx">閉じる</button></div>`;$('#modal').hidden=false;$('#mx').onclick=()=>$('#modal').hidden=true}
@@ -571,6 +577,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
     const F={...FSm,...AU,sref:STm.ref,uploadBytes:STm.uploadBytes,getDownloadURL:STm.getDownloadURL,deleteObject:STm.deleteObject};
     FB={fs,st,auth,F};
     F.onSnapshot(F.collection(fs,'casts'),s=>{live=true;REAL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);rebuild();renderAdmin()},e=>{console.error(e);showErr(e.code||'エラー')});
+    if(IS_ADMIN_PAGE)F.getRedirectResult(auth).catch(e=>{const m=$('#lgmsg');if(m)m.textContent='ログインできませんでした(エラー: '+((e&&e.code)||'unknown')+')'});
     F.onAuthStateChanged(auth,u=>{if(IS_ADMIN_PAGE)adminAuth(u);else if(u)watchMine()});
   }catch(e){console.error('Firebaseの初期化に失敗',e);setTimeout(()=>showErr('初期化失敗'),3000)}
 })();
