@@ -650,7 +650,7 @@ let BTY=null,BHP=null;
 function bmaps(){if(BTY&&BTY.n==CAST.length)return;BTY={n:CAST.length};BHP={};CASTS.forEach((c,i)=>BTY[c.id]=i%6);CAST.forEach((c,j)=>BHP[c.id]=(j*5)%12)}
 const btype=id=>{bmaps();const k=castKey(id);return k in BTY?BTY[k]:hashI(k+'ty')%6};
 const bhelp=id=>{bmaps();const k=String(id);return k in BHP?BHP[k]:hashI(k+'hp')%12};
-const MAXT=8,TSEC=20;
+const MAXT=8,TSEC=60;
 const newP=()=>({hp:100,ep:5,sp:false,hu:[false,false],atkUp:0,pierce:false,cd:0,cu:0,cdN:0,cuN:0});
 const bcost=(P,a)=>a=='rest'?0:Math.max(0,BACTS[a][1]+P.cu-P.cd);
 const bcan=(P,a)=>!(a=='sp'&&P.sp)&&!(a=='h0'&&P.hu[0])&&!(a=='h1'&&P.hu[1])&&P.ep>=bcost(P,a);
@@ -777,7 +777,7 @@ async function onlineStep(){if(!BG||BG.mode!='online')return;const x=BG.room,m=x
   BG.waiting=!!m[s+t+'c'];BG.oppReady=!!m[o+t+'c'];drawMatch()}
 
 /* ----- 試合 ----- */
-function startMatch(st){BG={...st,shown:0,turnAt:Date.now(),tturn:-1};bview('play');$('#bopn').textContent=st.opn;$('#v-battle').scrollIntoView({block:'start'});
+function startMatch(st){BG={...st,shown:0,turnAt:Date.now(),tturn:-1};bview('play');$('#bfme').dataset.id='';$('#bfme').className='bfig me';$('#bfop').className='bfig op';$('#bopn').textContent=st.opn;$('#bplay').scrollIntoView({block:'start'});
   clearInterval(btimer);btimer=setInterval(btick,250);drawMatch()}
 function bstate(){const nm=['あなた',BG.opn];return breplay([BG.my,BG.op],BG.moves,nm)}
 async function bchoose(a){if(!BG||BG.waiting)return;const R=bstate();if(R.over||!bcan(R.P[0],a))return;
@@ -785,31 +785,40 @@ async function bchoose(a){if(!BG||BG.waiting)return;const R=bstate();if(R.over||
   BG.waiting=true;drawMatch();const t=BG.moves.length,salt=Math.random().toString(36).slice(2)+Date.now().toString(36);
   try{sessionStorage.setItem('cb-'+BG.code+'-'+t,JSON.stringify({a,salt}))}catch(e){}
   const {fs,F}=FB;try{await F.updateDoc(F.doc(fs,'rooms',BG.code),{['m.'+BG.side+t+'c']:await sha(a+':'+salt)})}catch(e){console.error(e);BG.waiting=false;$('#bnote').textContent='送信できませんでした: '+(e.code||'');drawMatch()}}
-function btick(){if(!BG)return;const R=bstate();if(R.over){$('#btime i').style.width='0';return}
+const RING=2*Math.PI*26;
+function btick(){if(!BG)return;const R=bstate();if(R.over)return;
   if(BG.tturn!=BG.moves.length){BG.tturn=BG.moves.length;BG.turnAt=Date.now()}
-  const left=Math.max(0,TSEC-(Date.now()-BG.turnAt)/1000);$('#btime i').style.width=(left/TSEC*100)+'%';$('#btime b').textContent=Math.ceil(left);
+  const left=Math.max(0,TSEC-(Date.now()-BG.turnAt)/1000);const rg=$('#bring');if(rg){rg.style.strokeDashoffset=RING*(1-left/TSEC);rg.classList.toggle('hurry',left<=10)}$('#bsec').textContent=Math.ceil(left);
   if(left<=0&&!BG.waiting)bchoose('rest');
-  if(BG.mode=='online'&&BG.waiting&&!BG.oppReady&&left<=0&&(Date.now()-BG.turnAt)/1000>TSEC+25)$('#bnote').innerHTML='相手の応答がありません。<button type="button" class="mini" id="bquit">対戦をやめる</button>',$('#bquit').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}
-function bpanel(P,D,me,used){const hp=Math.max(0,P.hp);
-  const st=[P.atkUp?`<span class="bbf up">攻撃+${P.atkUp}</span>`:'',P.pierce?'<span class="bbf up">貫通</span>':'',P.cd?'<span class="bbf up">EP-2</span>':'',P.cu?'<span class="bbf dn">EP+2</span>':''].join('');
-  const hc=i=>{const usedNow=P.hu[i],rev=me||used[i];return `<div class="bhc ${usedNow?'used':''}">${rev?mini(D[i+1]):'<div class="bmini unk">?</div>'}<small>${rev?BHELPS[bhelp(D[i+1])][0]:'ヘルプ'+(i?'②':'①')}</small></div>`};
-  return `<div class="bph"><b>${me?'あなた':esc(BG.opn)}</b><span class="hpbar ${hp<=30?'low':''}"><i style="width:${hp}%"></i></span><b class="hpn">${hp}</b></div>
-  <div class="bep"><span>EP</span>${Array.from({length:10},(_,i)=>`<i class="${i<P.ep?'on':''}"></i>`).join('')}<b>${P.ep}</b>${st}</div>
-  <div class="bcs"><div class="bhc main ${P.sp?'used':''}">${mini(D[0])}<small>${BTYPES[btype(D[0])][2]}</small></div>${hc(0)}${hc(1)}</div>`}
+  if(BG.mode=='online'&&BG.waiting&&!BG.oppReady&&(Date.now()-BG.turnAt)/1000>TSEC+25&&!$('#bquit')){$('#bnote').innerHTML='相手の応答がありません。<button type="button" class="mini" id="bquit">対戦をやめる</button>';$('#bquit').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}}
+/* HP・EP・技の使用状況(上下のバー) */
+function bhud(P,D,me,used){const hp=Math.max(0,P.hp);
+  const buf=[P.atkUp?`<span class="bbf up">攻撃+${P.atkUp}</span>`:'',P.pierce?'<span class="bbf up">貫通</span>':'',P.cd?'<span class="bbf up">EP-2</span>':'',P.cu?'<span class="bbf dn">EP+2</span>':''].join('');
+  const chip=(lab,name,u,hid)=>`<span class="bsc ${u?'used':''} ${hid?'hid':''}"><i>${lab}</i>${hid?'？？？':esc(name)}</span>`;
+  return `<div class="hrow"><b class="hname">${me?'あなた':esc(BG.opn)}</b><span class="hpbar ${hp<=30?'low':''}"><i style="width:${hp}%"></i></span><b class="hpn">${hp}</b></div>
+  <div class="hrow2"><div class="bep">${Array.from({length:10},(_,i)=>`<i class="${i<P.ep?'on':''}"></i>`).join('')}<b>EP ${P.ep}</b></div>${buf}</div>
+  <div class="hrow3">${chip('必殺',BTYPES[btype(D[0])][2],P.sp)}${chip('ヘ①',BHELPS[bhelp(D[1])][0],P.hu[0],!me&&!used[0])}${chip('ヘ②',BHELPS[bhelp(D[2])][0],P.hu[1],!me&&!used[1])}</div>`}
+function bfig(id,lab){const c=byId[id];return `${c?card(c,c.rar):''}<span class="bft">${lab}</span>`}
+const ACAT={atk:['攻','atk'],rush:['攻','atk'],sp:['必','sp'],vip:['守','def'],kake:['読','def'],heal:['癒','heal'],h0:['助','help'],h1:['助','help'],rest:['溜','rest']};
+const AVIEW=['atk','rush','sp','vip','kake','heal','h0','h1','rest'];
 function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length;
   const oused=[0,1].map(i=>R.turns.some(t=>t.a[1]=='h'+i));
-  $('#bopp').innerHTML=bpanel(op,BG.op,false,oused);$('#bme').innerHTML=bpanel(me,BG.my,true,[1,1]);
-  $('#bturnn').textContent=`ターン ${Math.min(n+1,MAXT)} / ${MAXT}`;
-  if(n>BG.shown){BG.shown=n;const t=R.turns[n-1];
-    $('#breveal').innerHTML=`<div class="brv"><span class="bchip me">${esc(actName(BG.my,t.a[0]))}</span><b>VS</b><span class="bchip op">${esc(actName(BG.op,t.a[1]))}</span></div><ul class="blog">${t.log.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>お互いに様子見</li>'}</ul>`;
-    const hit=t.log.some(l=>l.includes('あなたに'));if(hit)tone(180,0,.25,.12,'square');else tone(660,0,.2,.08)}
-  else if(!n)$('#breveal').innerHTML='<p class="note" style="text-align:center">行動を1つ選んでください。相手の行動は同時に公開されます。</p>';
-  const P=me;$('#bacts').innerHTML=R.over?'':AORD.map(a=>{const c=bcost(P,a),ok=bcan(P,a)&&!BG.waiting;const nmx=actName(BG.my,a);
+  $('#bopp').innerHTML=bhud(op,BG.op,false,oused);$('#bme').innerHTML=bhud(me,BG.my,true,[1,1]);
+  $('#bturnn').textContent=`${Math.min(n+1,MAXT)}/${MAXT}`;
+  if(!$('#bfme').dataset.id||$('#bfme').dataset.id!=BG.my[0]){$('#bfme').dataset.id=BG.my[0];$('#bfme').innerHTML=bfig(BG.my[0],'あなた');$('#bfop').innerHTML=bfig(BG.op[0],esc(BG.opn))}
+  if(n>BG.shown){BG.shown=n;const t=R.turns[n-1],pv=breplay([BG.my,BG.op],BG.moves.slice(0,n-1),['','']).P;
+    const pop=(sel,d,act)=>{const f=$(sel);f.querySelectorAll('.bpop,.bact-l').forEach(x=>x.remove());f.classList.remove('hit','heal');void f.offsetWidth;
+      f.insertAdjacentHTML('beforeend',`<span class="bact-l">${esc(act)}</span>`+(d?`<span class="bpop ${d>0?'pl':'mi'}">${d>0?'+':''}${d}</span>`:''));if(d<0)f.classList.add('hit');if(d>0)f.classList.add('heal')};
+    pop('#bfme',me.hp-pv[0].hp,actName(BG.my,t.a[0]));pop('#bfop',op.hp-pv[1].hp,actName(BG.op,t.a[1]));
+    $('#breveal').innerHTML=`<div class="bvh">ターン${n}の結果</div><ul class="blog">${t.log.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>お互いに様子見</li>'}</ul>`;
+    if(me.hp<pv[0].hp)tone(180,0,.25,.12,'square');else tone(660,0,.2,.08)}
+  else if(!n)$('#breveal').innerHTML='<div class="bvh">行動を1つ選んでください</div><ul class="blog"><li>相手の行動は、両方そろってから同時に公開されます</li></ul>';
+  const P=me;$('#bacts').innerHTML=R.over?'':AVIEW.map(a=>{const c=bcost(P,a),ok=bcan(P,a)&&!BG.waiting;const nmx=actName(BG.my,a),cat=ACAT[a];
     const desc=a=='sp'?BTYPES[btype(BG.my[0])][3]:a=='h0'?BHELPS[bhelp(BG.my[1])][1]:a=='h1'?BHELPS[bhelp(BG.my[2])][1]:BACTS[a][2];
     const usedL=(a=='sp'&&P.sp)||(a=='h0'&&P.hu[0])||(a=='h1'&&P.hu[1]);
-    return `<button type="button" data-a="${a}" class="bact a-${a}" ${ok?'':'disabled'}><b>${esc(nmx)}</b><span class="bcost">${usedL?'使用済み':'EP '+c}</span><small>${esc(desc)}</small></button>`}).join('');
-  $('#bnote').textContent=R.over?'':BG.waiting?(BG.oppReady?'公開中…':'相手が選んでいます…'):(BG.mode=='online'&&BG.oppReady?'相手は選び終わりました':'');
-  const e=$('#bend');e.hidden=!R.over;$('#btime').hidden=R.over;
-  if(R.over&&!BG.ended){BG.ended=true;clearInterval(btimer);const w=R.res;e.innerHTML=`<div class="bfin ${w}">${w=='win'?'あなたの勝ち!':w=='lose'?'あなたの負け…':'引き分け'}</div><p class="note">残りHP ${me.hp} 対 ${op.hp}(${n}ターン)</p><button type="button" class="bbig on" id="bagain">デッキに戻る</button>`;
+    return `<button type="button" data-a="${a}" class="bact c-${cat[1]}" ${ok?'':'disabled'}><span class="bic">${cat[0]}</span><span class="bcost">${usedL?'済':c}</span><b>${esc(nmx)}</b><small>${esc(desc)}</small></button>`}).join('');
+  $('#bnote').textContent=R.over?'':BG.waiting?(BG.oppReady?'公開中…':'相手が選んでいます…'):(BG.mode=='online'&&BG.oppReady?'相手は選び終わりました。あなたの番です':'');
+  const e=$('#bend');e.hidden=!R.over;$('#bclock').classList.toggle('done',R.over);
+  if(R.over&&!BG.ended){BG.ended=true;clearInterval(btimer);const w=R.res;$('#bsec').textContent=w=='win'?'WIN':w=='lose'?'LOSE':'DRAW';e.innerHTML=`<div class="bfin ${w}">${w=='win'?'あなたの勝ち!':w=='lose'?'あなたの負け…':'引き分け'}</div><p class="note">残りHP ${me.hp} 対 ${op.hp}(${n}ターン)</p><button type="button" class="bbig on" id="bagain">デッキに戻る</button>`;
     if(w=='win'){fanfare(6);burst(120,['#ffe9a8','#ff7ab6','#fff'])}$('#bagain').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}}
 }

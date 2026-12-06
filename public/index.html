@@ -79,7 +79,7 @@
   <h2 style="margin:0;font-size:28px">CAST BATTLE <small class="beta">試作版</small></h2>
   <p class="note" style="margin:4px 0 10px">本指名1人＋ヘルプ2人でチームを組んで1対1。HP100から、相手のHPを0にしたら勝ち(最大8ターン)。</p>
   <details class="rd brule"><summary>ルール</summary><div class="note">
-  <p>・毎ターン、お互いに行動を1つ選び、同時に公開します(制限時間20秒・時間切れは「温存」)。<br>・EPは最初5、毎ターン+2(最大10)。<br>・必殺技とヘルプは1試合1回ずつ。相手のヘルプは使われるまで見えません。<br>・タイプ・必殺技・ヘルプスキルはカードごとに決まっていて、<b>レア度は強さに関係しません</b>。</p>
+  <p>・毎ターン、お互いに行動を1つ選び、同時に公開します(制限時間60秒・時間切れは「温存」)。<br>・EPは最初5、毎ターン+2(最大10)。<br>・必殺技とヘルプは1試合1回ずつ。相手のヘルプは使われるまで見えません。<br>・タイプ・必殺技・ヘルプスキルはカードごとに決まっていて、<b>レア度は強さに関係しません</b>。</p>
   <table class="btbl"><tr><th>行動</th><th>EP</th><th>効果</th></tr><tr><td>通常接客</td><td>1</td><td>12ダメージ</td></tr><tr><td>シャンパンラッシュ</td><td>4</td><td>35ダメージ</td></tr><tr><td>VIP接客</td><td>2</td><td>被ダメージ75%軽減</td></tr><tr><td>駆け引き</td><td>2</td><td>相手のラッシュ・必殺技を無効化</td></tr><tr><td>お色直し</td><td>2</td><td>HP18回復</td></tr><tr><td>ヘルプ</td><td>2</td><td>ヘルプのスキル</td></tr><tr><td>必殺技</td><td>5</td><td>本指名の固有技</td></tr><tr><td>温存</td><td>0</td><td>EPをさらに2回復</td></tr></table></div></details>
   <div class="bdeckh"><b>チーム</b><button type="button" id="bauto" class="mini">おまかせ</button></div>
   <div class="bslots" id="bslots"></div>
@@ -101,9 +101,15 @@
   <button type="button" id="bcancel" class="mini" style="margin-top:12px">やめる</button>
 </div>
 <div id="bplay" hidden>
-  <div class="bpanel op" id="bopp"></div>
-  <div class="bmid"><div class="bmh"><span id="bturnn">ターン 1 / 8</span><span id="bopn" hidden></span><div class="btime" id="btime"><i></i><b>20</b></div></div><div id="breveal"></div></div>
-  <div class="bpanel me" id="bme"></div>
+  <span id="bopn" hidden></span>
+  <div class="bhud op" id="bopp"></div>
+  <div class="bstage">
+    <div class="bfig me" id="bfme"></div>
+    <div class="bclock" id="bclock"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" class="rbg"/><circle cx="30" cy="30" r="26" class="rfg" id="bring" style="stroke-dasharray:163.36;stroke-dashoffset:0"/></svg><b id="bsec">60</b><span>ターン <em id="bturnn">1/8</em></span></div>
+    <div class="bfig op" id="bfop"></div>
+  </div>
+  <div class="breveal" id="breveal"></div>
+  <div class="bhud me" id="bme"></div>
   <p class="bnote" id="bnote" role="status"></p>
   <div class="bacts" id="bacts"></div>
   <div class="bend" id="bend" hidden></div>
