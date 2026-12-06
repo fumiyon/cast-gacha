@@ -28,9 +28,9 @@ const tierPhoto=(c,t)=>{if(c.photos&&okPhoto(c.photos[t]))return c.photos[t];ret
 const tiersOf=c=>{if(Array.isArray(c.tiers)&&c.tiers.length)return c.tiers;const k=FORD.filter(t=>c.photos&&okPhoto(c.photos[t]));return k.length?k:[FORD.includes(c.rar)?c.rar:'N']};
 const expand=list=>list.flatMap(c=>tiersOf(c).map(t=>({...c,id:c.id+':'+t,castId:c.id,rar:t,photo:tierPhoto(c,t)})));
 function migrateOwn(list){let ch=false;for(const c of list){const o=S.own[c.id];if(o){const k=c.id+':'+(c.rar||'N');if(!S.own[k])S.own[k]=o;delete S.own[c.id];ch=true}}if(ch)save()}
-function rebuild(){CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(!$('#v-dex').hidden)renderDex()}
+function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(!$('#v-dex').hidden)renderDex()}
 
-const FIN=[['SECRET',.3,'シークレット','#ffe9a8'],['PRISM',1.2,'プリズム','#ff7ab6'],['HOLO',3.5,'ホロ','#7bf0d9'],['KIRA',8,'キラ','#ff9ac8'],['GOLD',15,'ゴールド','#e8c46a'],['SILVER',25,'シルバー','#d4dbe6'],['N',47,'ノーマル','#7f7a85']];
+const FIN=[['SECRET',.2,'シークレット','#ffe9a8'],['PRISM',.8,'プリズム','#ff7ab6'],['HOLO',2.5,'ホロ','#7bf0d9'],['KIRA',5.5,'キラ','#ff9ac8'],['GOLD',11,'ゴールド','#e8c46a'],['SILVER',20,'シルバー','#d4dbe6'],['N',60,'ノーマル','#7f7a85']];
 const FORD=['N','SILVER','GOLD','KIRA','HOLO','PRISM','SECRET'];
 const fname=f=>FIN.find(a=>a[0]==f)[2];
 const KEY='cast-gacha-web-v1';
@@ -63,7 +63,7 @@ function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const
 /* tabs */
 function show(v){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==v));
-  ['gacha','dex','apply','admin'].forEach(x=>{const e=$('#v-'+x);if(e)e.hidden=x!=v});const ft=$('#foot');if(ft)ft.hidden=v=='apply'||v=='admin';
+  ['gacha','dex','apply','appeal','admin'].forEach(x=>{const e=$('#v-'+x);if(e)e.hidden=x!=v});const ft=$('#foot');if(ft)ft.hidden=v=='apply'||v=='appeal'||v=='admin';
   if(v=='dex')renderDex();if(v=='apply')renderPrev();if(v=='admin')renderAdmin();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
@@ -384,6 +384,24 @@ $('#af').onsubmit=async e=>{
   }catch(err){console.error(err);amsg('申請できませんでした。時間をおいてもう一度お試しください。',1)}
   $('#asub').disabled=false;
 };
+/* ---------- レア度への異議申し立て ---------- */
+function renderAppealOpts(){const sl=$('#apcast');if(!sl)return;const cur=sl.value;sl.innerHTML='<option value="">選択してください</option>'+REAL.map(c=>`<option value="${esc(c._id)}">${esc(c.name)}(${esc(c.store)}・${esc(c.area)})</option>`).join('');sl.value=cur}
+function apmsg(t,bad){$('#apmsg').textContent=t;$('#apmsg').style.color=bad?'var(--pink)':'var(--gold2)'}
+$('#apform').onsubmit=async e=>{
+  e.preventDefault();const f=new FormData($('#apform')),g=k=>String(f.get(k)||'').trim();
+  const castId=g('cast'),reason=g('reason').slice(0,300),want=g('want'),contact=g('contact').slice(0,60);
+  if(!castId)return apmsg('対象のキャストを選んでください',1);
+  if(!reason)return apmsg('理由を入力してください',1);
+  if(!f.get('self'))return apmsg('本人または所属店舗であることにチェックしてください',1);
+  if(!FB)return apmsg('現在受け付けられません。時間をおいてお試しください。',1);
+  const c=REAL.find(x=>x._id==castId);
+  $('#apsub').disabled=true;apmsg('送信中…');
+  try{const {fs,auth,F}=FB;if(!auth.currentUser)await F.signInAnonymously(auth);
+    await F.setDoc(F.doc(F.collection(fs,'appeals')),{castId,castName:c?c.name:'',reason,want:FORD.includes(want)?want:'',contact,uid:auth.currentUser.uid,status:'open',at:Date.now()});
+    $('#apform').reset();apmsg('受け付けました。運営が確認して、必要があればレア度を見直します。');
+  }catch(err){console.error(err);apmsg('送信できませんでした。時間をおいてもう一度お試しください。',1)}
+  $('#apsub').disabled=false;
+};
 const ST={pending:['審査中','wait'],approved:['掲載中','ok'],rejected:['見送り','ng'],stopped:['掲載停止','ng']};
 function appRow(a,btns){const s=ST[a.status]||ST.pending;const c={id:'x',i:hashI(a._id||'x'),name:a.name,store:a.store,pref:a.pref,area:a.area,photo:a.photo};
   return `<div class="row">${card(c,'N')}<div><b>${esc(a.name)} <span class="tag ${s[1]}">${s[0]}</span></b><span class="note">${esc(a.store)} ・ ${esc(a.pref)}・${esc(a.area)}${a.ig?` ・ IG @${esc(a.ig)}`:''}${a.tt?` ・ TT @${esc(a.tt)}`:''}</span>${a.msg?`<div class="note">「${esc(a.msg)}」</div>`:''}</div><div class="btns">${btns}</div></div>`}
@@ -410,32 +428,37 @@ if(IS_ADMIN_PAGE){
   /* 申請の写真(写真1・写真2、古い形式も含む)を並べる */
   const appPaths=a=>{const m={},pp=a.photoPaths||{};if(pp.p1)m.p1=pp.p1;if(pp.p2)m.p2=pp.p2;let n=1;for(const t of FORD)if(pp[t]&&n<=2){if(!m['p'+n])m['p'+n]=pp[t];n++}if(a.photoPath&&!m.p1)m.p1=a.photoPath;return m};
   const needPhotos=a=>{if(!FB)return;PH[a._id]=PH[a._id]||{};for(const [t,p] of Object.entries(appPaths(a))){if(PH[a._id][t]!==undefined)continue;PH[a._id][t]='';FB.F.getDownloadURL(FB.F.sref(FB.st,p)).then(u=>{PH[a._id][t]=u;renderAdmin()}).catch(()=>{})}};
-  const sel=(cur,attr)=>`<select ${attr} aria-label="レア度">${FORD.slice().reverse().map(k=>`<option value="${k}" ${k==cur?'selected':''}>${fname(k)}</option>`).join('')}</select>`;
+  const sel=(cur,attr)=>`<select ${attr} aria-label="レア度">${FORD.slice(1).reverse().map(k=>`<option value="${k}" ${k==cur?'selected':''}>${fname(k)}</option>`).join('')}</select>`;
   const pcell=(url,selHtml)=>`<div class="pc"><div>${okPhoto(url)?`<img alt="" loading="lazy" src="${esc(url)}">`:'<span>—</span>'}</div>${selHtml}</div>`;
+  let APPEALS=[],apUnsub=null;
   renderAdmin=()=>{
     if($('#acontent').hidden)return;
+    const op=APPEALS.filter(a=>a.status=='open');$('#apn').textContent=`${op.length}件`;
+    $('#appeals').innerHTML=op.length?op.map(a=>{const c=REAL.find(x=>x._id==a.castId);const ts=c?tiersOf(c).filter(t=>t!='N').map(fname).join('・'):'(掲載終了)';return `<div class="aprow"><div><b>${esc(a.castName||'不明')}</b> <span class="note">いまのレア: ${esc(ts)}${a.want?` → 希望: ${esc(fname(a.want))}`:''}</span></div><p>${esc(a.reason)}</p>${a.contact?`<div class="note">連絡先: ${esc(a.contact)}</div>`:''}<div class="btns"><button data-done="${esc(a._id)}">対応済みにする</button></div></div>`}).join(''):'<p class="note">異議申し立てはありません</p>';
     $('#pn').textContent=`${PEND.length}件`;
     $('#pend').innerHTML=PEND.length?PEND.map(a=>{needPhotos(a);const ph=PH[a._id]||{},k=esc(a._id),ps=Object.keys(appPaths(a));
       return `<div class="arow">${appRow({...a,photo:ph.p1||''},`<button class="main" data-ok="${k}">承認</button><button data-ng="${k}">見送り</button>`)}
-      <div class="prow">${ps.map((p,i)=>pcell(ph[p],sel(i?'GOLD':'N',`data-asel="${k}" data-slot="${p}"`))).join('')}</div></div>`}).join(''):'<p class="note">審査待ちはありません</p>';
+      <div class="prow">${ps.map((p,i)=>pcell(ph[p],p=='p1'?'<span class="fixn">ノーマル(固定)</span>':sel('GOLD',`data-asel="${k}" data-slot="${p}"`))).join('')}</div></div>`}).join(''):'<p class="note">審査待ちはありません</p>';
     const all=REAL.flatMap(c=>tiersOf(c));
     const cnt=FORD.slice().reverse().map(k=>[k,all.filter(t=>t==k).length]).filter(x=>x[1]).map(([k,n])=>`${fname(k)} ${n}`).join(' / ');
     $('#ln').textContent=`${REAL.length}人・カード${all.length}枚${cnt?'('+cnt+')':''}`;
     $('#live').innerHTML=REAL.length?REAL.map(c=>{const ts=tiersOf(c),k=esc(c._id);
       return `<div class="arow">${appRow({...c,photo:tierPhoto(c,ts[0]),status:'approved'},`<button data-stop="${k}">掲載停止</button>`)}
-      <div class="prow">${ts.map(t=>pcell(tierPhoto(c,t),c.photos&&c.photos[t]?sel(t,`data-lsel="${k}" data-tier="${t}"`):`<span class="note">${fname(t)}</span>`)).join('')}</div></div>`}).join(''):'<p class="note">まだ掲載中のキャストはいません</p>';
+      <div class="prow">${ts.map(t=>pcell(tierPhoto(c,t),c.photos&&c.photos[t]&&t!='N'?sel(t,`data-lsel="${k}" data-tier="${t}"`):`<span class="note">${fname(t)}</span>`)).join('')}</div></div>`}).join(''):'<p class="note">まだ掲載中のキャストはいません</p>';
   };
   $('#v-admin').onclick=async e=>{
-    const t=e.target,ok=t.dataset.ok,ng=t.dataset.ng,stop=t.dataset.stop;if(!(ok||ng||stop)||!FB)return;
+    const t=e.target,ok=t.dataset.ok,ng=t.dataset.ng,stop=t.dataset.stop,done=t.dataset.done;
+    if(done&&FB){t.disabled=true;FB.F.updateDoc(FB.F.doc(FB.fs,'appeals',done),{status:'done'}).catch(err=>{console.error(err);t.disabled=false});return}
+    if(!(ok||ng||stop)||!FB)return;
     const {fs,st,F}=FB;
     if(ok){const a=PEND.find(x=>x._id==ok);if(!a)return;
       const paths=appPaths(a),pick={};
       document.querySelectorAll('#pend [data-asel]').forEach(x=>{if(x.dataset.asel==ok)pick[x.dataset.slot]=x.value});
-      const tiers=Object.keys(paths).map(p=>pick[p]||'N');
-      if(new Set(tiers).size!=tiers.length){alertBox('写真1と写真2には、違うレア度を選んでください。');return}
+      const tiers=Object.keys(paths).map(p=>p=='p1'?'N':(pick[p]||'GOLD'));
+      if(new Set(tiers).size!=tiers.length){alertBox('写真2には、ノーマル以外のレア度を選んでください。');return}
       t.disabled=true;
       try{const photos={},photoPaths={};
-        for(const [p,path] of Object.entries(paths)){const tier=pick[p]||'N';const u=(PH[ok]&&PH[ok][p])||await F.getDownloadURL(F.sref(st,path)).catch(()=>'');if(u){photos[tier]=u;photoPaths[tier]=path}}
+        for(const [p,path] of Object.entries(paths)){const tier=p=='p1'?'N':(pick[p]||'GOLD');const u=(PH[ok]&&PH[ok][p])||await F.getDownloadURL(F.sref(st,path)).catch(()=>'');if(u){photos[tier]=u;photoPaths[tier]=path}}
         await F.setDoc(F.doc(fs,'casts',ok),{name:a.name,store:a.store,pref:a.pref,area:a.area,ig:a.ig||'',tt:a.tt||'',msg:a.msg||'',photos,photoPaths,appId:ok,at:Date.now()});
         await F.updateDoc(F.doc(fs,'applications',ok),{status:'approved'});
       }catch(err){console.error(err);t.disabled=false;alertBox('承認できませんでした。もう一度お試しください。')}
@@ -462,6 +485,7 @@ if(IS_ADMIN_PAGE){
     let ok=false;try{ok=(await FB.F.getDoc(FB.F.doc(FB.fs,'admins',u.uid))).exists()}catch(e){}
     if(!ok){login();$('#lgmsg').innerHTML=`このアカウントは運営として登録されていません。<br>Firestoreの <code>admins</code> コレクションに、ドキュメントID <code>${esc(u.uid)}</code> を追加してから再読み込みしてください。`;return}
     $('#lgbox').hidden=true;$('#acontent').hidden=false;$('#glogout').hidden=false;
+    if(!apUnsub)apUnsub=FB.F.onSnapshot(FB.F.query(FB.F.collection(FB.fs,'appeals'),FB.F.where('status','==','open')),s=>{APPEALS=s.docs.map(d=>{const x=d.data()||{};return{_id:d.id,castId:str(x.castId,64),castName:str(x.castName,16),reason:str(x.reason,300),want:FORD.includes(x.want)?x.want:'',contact:str(x.contact,60),status:str(x.status,8),at:Number(x.at)||0}}).sort((a,b)=>b.at-a.at);renderAdmin()},e=>console.error(e));
     if(!pendUnsub)pendUnsub=FB.F.onSnapshot(FB.F.query(FB.F.collection(FB.fs,'applications'),FB.F.where('status','==','pending')),s=>{PEND=s.docs.map(parseApp).sort((a,b)=>b.at-a.at);renderAdmin()},e=>console.error(e));
     renderAdmin();
   };
@@ -499,6 +523,8 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
 
 /* ---------- 画面切り替え・年齢確認 ---------- */
 $('#toApply').onclick=()=>{show('apply');scrollTo(0,0)};
+$('#toAppeal').onclick=()=>{show('appeal');scrollTo(0,0)};
+$('#apBack2').onclick=()=>{show('gacha');scrollTo(0,0)};
 $('#apBack').onclick=()=>{show('gacha');scrollTo(0,0)};
 if(CONFIG&&CONFIG.contact){const c=$('#contact');if(c){c.textContent=`掲載停止・お問い合わせ: ${CONFIG.contact}`;c.hidden=false}}
 if(IS_ADMIN_PAGE){document.querySelector('nav').hidden=true;show('admin')}

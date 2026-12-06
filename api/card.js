@@ -53,7 +53,7 @@ ${img ? `<meta property="og:image" content="${esc(img)}"><meta name="twitter:ima
 ${c.msg ? `<p class="msg">「${esc(c.msg)}」</p>` : ''}
 ${sns ? `<div class="bs">${sns}</div>` : ''}
 <a class="cta" href="/">キャストガチャを引いてみる</a>
-<p class="n">18歳未満の方はご利用いただけません。レア度はカードの種類の違いで、売上・指名とは関係ありません。</p>
+<p class="n">18歳未満の方はご利用いただけません。レア度は管理人の独断と偏見で、売上・指名とは関係ありません。</p>
 </main></body></html>`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');

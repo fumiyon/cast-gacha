@@ -41,7 +41,7 @@
     </div>
     <p class="note free">無料・登録なしで何回でも引けます</p>
     <details class="rd"><summary>排出率を見る</summary><div class="rates" id="rates"></div>
-    <p class="note" style="margin:8px 0 0">レア度はカード(写真)ごとの違いで、運営が決めています。売上・指名とは関係ありません。</p></details>
+    <p class="note" style="margin:8px 0 0">どのキャストも1枚目はノーマル、2枚目のレア度は管理人の独断と偏見で決めています(売上・指名とは関係ありません)。異議申し立てはページ下から。</p></details>
   </div>
 </div>
 <div class="res" id="res" hidden>
@@ -82,7 +82,7 @@
   <div class="two"><label>都道府県<select name="pref" id="pref" required></select></label><label>エリア(街)<input name="area" maxlength="20" placeholder="例: 錦" required></label></div>
   <div class="two"><label>Instagram(@なし)<input name="ig" maxlength="30" autocomplete="off"></label><label>TikTok(@なし)<input name="tt" maxlength="30" autocomplete="off"></label></div>
   <label>ひと言(30文字まで)<input name="msg" maxlength="30"></label>
-  <div class="ptbox"><div class="ptl">写真を2枚 <span class="note">普段の写真と、とっておきの1枚(ドレス・イベントなど)。どちらのカードを何のレア度にするかは運営が決めます。</span></div>
+  <div class="ptbox"><div class="ptl">写真を2枚 <span class="note">普段の写真と、とっておきの1枚(ドレス・イベントなど)。写真1はノーマルのカードに、写真2のレア度は管理人が決めます。</span></div>
   <div class="ptiers two" id="ptiers"></div></div>
   <label class="chk"><input type="checkbox" name="c1" required><span>キャスト本人が掲載に同意しています</span></label>
   <label class="chk"><input type="checkbox" name="c2" required><span>所属店舗が掲載に同意しています</span></label>
@@ -95,9 +95,22 @@
 <h3 style="margin:26px 0 0;font-size:22px">あなたの申請</h3>
 <div class="rows" id="mine"><p class="note">まだ申請はありません</p></div>
 </section>
+<section id="v-appeal" hidden>
+<form id="apform" class="panel" novalidate style="display:grid;gap:12px;max-width:620px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:26px">レア度への異議申し立て</h2><button type="button" id="apBack2" style="min-height:36px;padding:4px 12px;font-size:13px">ガチャに戻る</button></div>
+  <p class="note" style="margin:0">2枚目のカードのレア度は管理人の独断と偏見で決めています。納得できない場合は、ここから見直しを申し立てられます。運営が確認して、必要があれば変更します。</p>
+  <label style="display:grid;gap:4px;font-size:14px">対象のキャスト<select name="cast" id="apcast"></select></label>
+  <label style="display:grid;gap:4px;font-size:14px">希望するレア度(任意)<select name="want"><option value="">特になし</option><option value="SILVER">シルバー</option><option value="GOLD">ゴールド</option><option value="KIRA">キラ</option><option value="HOLO">ホロ</option><option value="PRISM">プリズム</option><option value="SECRET">シークレット</option></select></label>
+  <label style="display:grid;gap:4px;font-size:14px">理由(300文字まで)<textarea name="reason" maxlength="300" rows="4" style="min-height:110px;resize:vertical"></textarea></label>
+  <label style="display:grid;gap:4px;font-size:14px">連絡先(任意・返事が必要な場合)<input name="contact" maxlength="60" placeholder="メールやLINE ID"></label>
+  <label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-size:14px"><input type="checkbox" name="self" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--pink)"><span>キャスト本人、または所属店舗です</span></label>
+  <div class="btns"><button class="main" type="submit" id="apsub">申し立てる</button></div>
+  <p id="apmsg" role="status" style="margin:0;min-height:1.5em"></p>
+</form>
+</section>
 
 
-<footer id="foot" style="margin-top:40px;padding-top:16px;border-top:1px solid #ffffff14;text-align:center" class="note"><span id="contact" hidden style="display:block;margin-bottom:8px"></span>キャスト・店舗の方へ <button id="toApply" style="min-height:36px;padding:4px 12px;font-size:13px;margin-left:6px">掲載申請はこちら</button></footer>
+<footer id="foot" style="margin-top:40px;padding-top:16px;border-top:1px solid #ffffff14;text-align:center" class="note"><span id="contact" hidden style="display:block;margin-bottom:8px"></span>キャスト・店舗の方へ <button id="toApply" style="min-height:36px;padding:4px 12px;font-size:13px;margin-left:6px">掲載申請はこちら</button><button id="toAppeal" style="min-height:36px;padding:4px 12px;font-size:13px;margin-left:6px">レア度への異議申し立て</button></footer>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
