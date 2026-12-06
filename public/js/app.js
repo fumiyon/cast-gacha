@@ -784,7 +784,7 @@ const sha=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder
 const VER={};
 function roomMoves(x,side){const o=side=='h'?'g':'h',m=x.m||{},mv=[];
   for(let t=0;t<MAXT;t++){const a=m[side+t+'r'],b=m[o+t+'r'];if(!a||!b)break;const key=x._code+':'+t;
-    if(!(key in VER)){VER[key]=null;Promise.all([sha(a),sha(b)]).then(([ha,hb])=>{VER[key]=ha==m[side+t+'c']&&hb==m[o+t+'c'];if(BG)drawMatch()})}
+    if(!(key in VER)){VER[key]=null;Promise.all([sha(a),sha(b)]).then(([ha,hb])=>{VER[key]=ha==m[side+t+'c']&&hb==m[o+t+'c'];if(BG&&BG.room){BG.moves=roomMoves(BG.room,BG.side);onlineStep()}})}
     if(VER[key]==null)break;const pa=a.split(':')[0],pb=b.split(':')[0];
     mv.push([AORD.includes(pa)?pa:'rest',VER[key]&&AORD.includes(pb)?pb:'rest'])}return mv}
 function watchRoom(code,side){leaveRoom();$('#broom').textContent=code;$('#bshare').textContent='招待リンクを送る';bview('wait');const {fs,F}=FB,o=side=='h'?'g':'h';
