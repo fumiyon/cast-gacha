@@ -645,8 +645,11 @@ const BHELPS=[['神ヘルプ','次の攻撃ダメージ+15'],['チームプレ�
 const BACTS={atk:['通常接客',1,'相手に12ダメージ'],rush:['シャンパンラッシュ',4,'相手に35ダメージ'],vip:['VIP接客',2,'被ダメージ75%軽減'],kake:['駆け引き',2,'相手のラッシュ・必殺技を無効化'],heal:['お色直し',2,'HPを18回復'],h0:['ヘルプ①',2,''],h1:['ヘルプ②',2,''],sp:['必殺技',5,''],rest:['温存',0,'EPをさらに2回復']};
 const AORD=['atk','rush','vip','kake','heal','h0','h1','sp','rest'];
 const castKey=id=>String(id).split(':')[0];
-const btype=id=>hashI(castKey(id)+'ty')%6;
-const bhelp=id=>hashI(String(id)+'hp')%12;
+/* デモ版: キャストの並び順でタイプを6種、カードの並び順でヘルプを12種、均等に割り振る */
+let BTY=null,BHP=null;
+function bmaps(){if(BTY&&BTY.n==CAST.length)return;BTY={n:CAST.length};BHP={};CASTS.forEach((c,i)=>BTY[c.id]=i%6);CAST.forEach((c,j)=>BHP[c.id]=(j*5)%12)}
+const btype=id=>{bmaps();const k=castKey(id);return k in BTY?BTY[k]:hashI(k+'ty')%6};
+const bhelp=id=>{bmaps();const k=String(id);return k in BHP?BHP[k]:hashI(k+'hp')%12};
 const MAXT=8,TSEC=20;
 const newP=()=>({hp:100,ep:5,sp:false,hu:[false,false],atkUp:0,pierce:false,cd:0,cu:0,cdN:0,cuN:0});
 const bcost=(P,a)=>a=='rest'?0:Math.max(0,BACTS[a][1]+P.cu-P.cd);
