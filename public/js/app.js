@@ -648,6 +648,10 @@ rebuild();drawChips();
 const BTYPES=[['カリスマ','#ff5fa2','女王の一撃','相手に40ダメージ'],['テクニシャン','#a05cff','完全支配','相手の次のターンの消費EP+2'],['ヒーラー','#3fd29a','奇跡の接客','自分のHPを40回復'],['ディフェンダー','#3fa8ff','ロイヤルカウンター','攻撃ダメージを無効化し、50%を反射'],['サポーター','#f2c14e','シャンパンタワー','相手に25ダメージ＋EP3回復'],['トリックスター','#ff8a3d','ラストナイト','HP30以下なら55ダメージ(それ以外は20)']];
 const BHELPS=[['神ヘルプ','攻撃ダメージ+15(このターンか次の攻撃)'],['チームプレー','EPを4回復'],['完璧な気配り','HPを15回復'],['鉄壁の接客','このターンの被ダメージを無効化'],['心理誘導','相手は次のターン、今回と同じ行動を使えない'],['延長交渉','相手のEPを2減らす'],['カウンター','このターンの被ダメージの50%を相手にも与える'],['独占指名','相手が同じターンに使ったヘルプを無効化'],['サプライズ','攻撃+10、相手の軽減・無効化を無視(このターンか次の攻撃)'],['ラストオーダー','HP50以下なら追加で25ダメージ'],['テーブルチェンジ','自分への弱体効果を解除し、EP+2'],['場内指名','使用済みのもう一方のヘルプを再使用可能に']];
 const BACTS={atk:['通常接客',1,'相手に10ダメージ'],rush:['シャンパンラッシュ',4,'相手に35ダメージ'],vip:['VIP接客',2,'被ダメージ75%軽減(連続使用で効果ダウン)'],kake:['駆け引き',2,'ラッシュ・必殺技を無効化/VIPを見破る。読み勝ちで15ダメージ'],heal:['お色直し',3,'HPを12回復'],h0:['ヘルプ①',1,''],h1:['ヘルプ②',1,''],sp:['必殺技',4,''],rest:['温存',0,'EPをさらに2回復']};
+/* ボタン用の短い説明(1行に収まる長さ) */
+const BTSHORT=['40ダメージ','相手の消費EP+2','HPを40回復','無効化＆50%反射','25ダメ＋EP+3','20(瀕死なら55)'];
+const BHSHORT=['攻撃+15','EP+4','HPを15回復','被ダメージ0','相手の同じ技を封印','相手のEP-2','被ダメ50%反射','相手のヘルプを無効','攻撃+10・防御貫通','HP50以下で+25ダメ','弱体解除＋EP+2','使ったヘルプを再使用'];
+const BASHORT={atk:'10ダメージ',rush:'35ダメージ',kake:'読み勝ちで15ダメ',heal:'HPを12回復',rest:'EPを+4回復'};
 const AORD=['atk','rush','vip','kake','heal','h0','h1','sp','rest'];
 const castKey=id=>String(id).split(':')[0];
 /* デモ版: キャストの並び順でタイプを6種、カードの並び順でヘルプを12種、均等に割り振る */
@@ -924,9 +928,9 @@ function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length
   else if(!n)$('#breveal').innerHTML='<div class="bvh">行動を1つ選んでください</div><ul class="blog"><li>相手の行動は、両方そろってから同時に公開されます</li></ul>';
   const P=me;if(BG.selHelp&&!bcan(P,BG.selHelp))BG.selHelp='';const sel=BG.selHelp||'';
   $('#bacts').innerHTML=R.over?'':AVIEW.map(a=>{const isH=a=='h0'||a=='h1',c=bcost(P,a),ok=(isH?bcan(P,a):bcanMv(P,a,sel))&&!BG.waiting;const nmx=actName(BG.my,a),cat=ACAT[a];
-    const desc=P.ban==a?'前のターンの心理誘導で使えない':a=='vip'?`被ダメージ${Math.round((1-VIPR[Math.min(P.vs||0,2)])*100)}%軽減${P.vs?'(連続使用中)':''}`:a=='sp'?BTYPES[btype(BG.my[0])][3]:a=='h0'?BHELPS[bhelp(BG.my[1])][1]:a=='h1'?BHELPS[bhelp(BG.my[2])][1]:BACTS[a][2];
+    const desc=P.ban==a?'心理誘導で封印中':a=='vip'?`被ダメ${Math.round((1-VIPR[Math.min(P.vs||0,2)])*100)}%カット${P.vs?'(連続)':''}`:a=='sp'?BTSHORT[btype(BG.my[0])]:a=='h0'?BHSHORT[bhelp(BG.my[1])]:a=='h1'?BHSHORT[bhelp(BG.my[2])]:BASHORT[a];
     const usedL=(a=='sp'&&P.sp)||(a=='h0'&&P.hu[0])||(a=='h1'&&P.hu[1]);
-    if(isH)return `<button type="button" data-h="${a}" class="bact bhelp c-help ${sel==a?'on':''}" ${ok||sel==a?'':'disabled'} aria-pressed="${sel==a}"><span class="bic">${sel==a?'✓':'＋'}</span><span class="bcost">${usedL?'済':c}</span><b>${esc(nmx)}</b><small>${sel==a?'メイン行動と一緒に使う':esc(desc)}</small></button>`;
+    if(isH)return `<button type="button" data-h="${a}" class="bact bhelp c-help ${sel==a?'on':''}" ${ok||sel==a?'':'disabled'} aria-pressed="${sel==a}"><span class="bic">${sel==a?'✓':'＋'}</span><span class="bcost">${usedL?'済':c}</span><b>${esc(nmx)}</b><small>${sel==a?'＋メイン行動を選ぶ':esc(desc)}</small></button>`;
     return `<button type="button" data-a="${a}" class="bact c-${cat[1]}" ${ok?'':'disabled'}><span class="bic">${cat[0]}</span><span class="bcost">${c+(sel?bcost(P,sel):0)}</span><b>${esc(nmx)}</b><small>${esc(desc)}</small></button>`}).join('');
   $('#bnote').textContent=R.over?'':(!BG.waiting&&sel)?`「${actName(BG.my,sel)}」を添えて、メイン行動を選んでください`:BG.waiting?(BG.oppReady?'公開中…':'相手が選んでいます…'):(BG.mode=='online'&&BG.oppReady?'相手は選び終わりました。あなたの番です':'');
   const e=$('#bend');e.hidden=!R.over;$('#bff').hidden=R.over;$('#bclock').classList.toggle('done',R.over);
