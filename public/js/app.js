@@ -128,7 +128,8 @@ function cinematic(c,f,force){
       const pulse=()=>{bk.classList.remove('pulse');void bk.offsetWidth;bk.classList.add('pulse')};
       const quake=async ms=>{FX.classList.add('quake');await wait(ms);FX.classList.remove('quake')};
       const bolt=()=>{const b=FX.querySelector('.bolt');b.style.transform=`scaleX(${Math.random()<.5?-1:1})`;b.classList.remove('go');void b.offsetWidth;b.classList.add('go');const fl=FX.querySelector('.flash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');noise(.9,.35,500)};
-      const climb=async(from,ms)=>{for(let k=from;k<=idx;k++){if(skip)break;setC(FORD[k]);pulse();chime(k-1);if(k>=3)say(fname(FORD[k]));await wait(ms)}};
+      let cap=idx;const pick=a=>a[Math.floor(Math.random()*a.length)];
+      const climb=async(from,ms)=>{for(let k=from;k<=Math.min(idx,cap);k++){if(skip)break;setC(FORD[k]);pulse();chime(k-1);if(k>=3)say(fname(FORD[k]));await wait(ms)}};
       const PRE={
         promote:async()=>{chime(0);await wait(big?900:650);await climb(3,big?560:420)},
         champagne:async()=>{const fc=FX.querySelector('.fc');fc.classList.remove('rise');void fc.offsetWidth;fc.classList.add('rise');bk.classList.remove('shake');
@@ -167,14 +168,30 @@ function cinematic(c,f,force){
         glitch:async()=>{FX.classList.add('glitch');say('ERROR','red');for(let i=0;i<6;i++)setTimeout(()=>noise(.08,.4,8000),i*180);await wait(1300);
           FX.classList.remove('glitch');FX.classList.add('bo');hush();await wait(500);const t='SYSTEM REBOOT…';for(let i=1;i<=t.length;i++){if(skip)break;say(t.slice(0,i),'red');SAY.classList.add('on');tone(2400,0,.02,.04,'square');await wait(70)}
           await wait(400);FX.classList.remove('bo');hush();setC(f);await climb(1,240)},
+        /* 普通の演出で一度落ち着かせてから、最後に逆転 */
+        combo:async()=>{
+          const stop=pick(['GOLD','KIRA','KIRA','HOLO']);cap=FORD.indexOf(stop);
+          await PRE[pick(['promote','neon','petals','countdown','heart','stars','typing'])]();
+          FX.classList.remove('disco','heart');bk.classList.remove('shake');setC(stop);pulse();
+          say(fname(stop)+'…','dim');tone(523,0,.4,.07,'sine');tone(659,.15,.5,.07,'sine');await wait(1300);
+          if(!skip)await TWIST[pick(Object.keys(TWIST))]();
+          const from=cap+1;cap=idx;hush();await climb(from,260)},
         fakeout:async()=>{bk.classList.remove('shake');bk.classList.add('grey');setC('#7f7a85');say('ノーマル…','dim');tone(262,0,.5,.08,'sine');tone(220,.3,.6,.08,'sine');await wait(1300);
           bk.classList.remove('grey');bk.classList.add('crack','shake');noise(.35,.5,3000);say('…まだだ!');await quake(500);bk.classList.remove('crack');await climb(1,300)}
       };
+      const TWIST={
+        interrupt:async()=>{say('ちょっと待った!!','huge');tone(196,0,.25,.2,'sawtooth');tone(147,.05,.3,.2,'square');await quake(650);hush();await wait(250)},
+        blackout:async()=>{hush();tone(440,0,.5,.1,'sawtooth');tone(220,.15,.6,.1,'sawtooth');tone(110,.3,.8,.1,'sawtooth');await wait(450);FX.classList.add('bo');await wait(1200);
+          say('……?','dim');tone(60,0,.12,.35,'sine');tone(55,.16,.14,.3,'sine');await wait(900);hush();noise(.2,.5,4000);FX.classList.remove('bo');
+          const fl=FX.querySelector('.flash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');say('まだ終わらない!!');await quake(450)},
+        crack:async()=>{bk.classList.add('crack','shake');noise(.12,.5,5000);await wait(320);noise(.12,.5,5000);await wait(280);say('…!?');noise(.4,.5,6000);await quake(500);bk.classList.remove('crack')},
+        glitch:async()=>{FX.classList.add('glitch');say('ERROR','red');for(let i=0;i<5;i++)setTimeout(()=>noise(.08,.4,8000),i*170);await wait(1200);FX.classList.remove('glitch');hush();
+          FX.classList.add('bo');await wait(400);FX.classList.remove('bo');say('…!?')}
+      };
       const pats=['promote','champagne','roulette','thunder','neon','petals','disco','countdown','heart','stars','typing'];
       const rev=['fakeout','blackout','shatter','closing','rewind','interrupt','glitch'];
-      const pick=a=>a[Math.floor(Math.random()*a.length)];
       if(idx<2&&!force){chime(0);await wait(700)}
-      else await PRE[force&&PRE[force]?force:(idx>=5?(Math.random()<.5?pick(rev):pick(['thunder','disco','champagne','roulette'])):pick(pats))]();FX.classList.remove('disco','heart','bo','bo2','vhs','glitch','closed');
+      else await PRE[force&&PRE[force]?force:(idx>=5?(r=>r<.34?pick(rev):r<.67?'combo':pick(['thunder','disco','champagne','roulette']))(Math.random()):pick(pats))]();FX.classList.remove('disco','heart','bo','bo2','vhs','glitch','closed');
       setC(f);hush();
       if(big&&!skip){
         FX.classList.add('closed');tone(196,0,.3,.15,'sawtooth');await wait(550);
