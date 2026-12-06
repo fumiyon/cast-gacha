@@ -83,9 +83,14 @@
   <table class="btbl"><tr><th>行動</th><th>EP</th><th>効果</th></tr><tr><td>通常接客</td><td>1</td><td>12ダメージ</td></tr><tr><td>シャンパンラッシュ</td><td>4</td><td>35ダメージ</td></tr><tr><td>VIP接客</td><td>2</td><td>被ダメージ75%軽減</td></tr><tr><td>駆け引き</td><td>2</td><td>相手のラッシュ・必殺技を無効化</td></tr><tr><td>お色直し</td><td>2</td><td>HP18回復</td></tr><tr><td>ヘルプ</td><td>2</td><td>ヘルプのスキル</td></tr><tr><td>必殺技</td><td>5</td><td>本指名の固有技</td></tr><tr><td>温存</td><td>0</td><td>EPをさらに2回復</td></tr></table></div></details>
   <div class="bdeckh"><b>チーム</b><button type="button" id="bauto" class="mini">おまかせ</button></div>
   <div class="bslots" id="bslots"></div>
-  <p class="note" id="bpoolh" style="margin:12px 0 6px"></p>
-  <div class="bpool" id="bpool"></div>
-  <p class="note" id="bskip" style="margin:4px 0 0"></p>
+  <p class="note" style="margin:8px 0 0;text-align:center">枠をタップしてカードを選ぶ</p>
+  <div class="bsheet" id="bsheet" hidden><div class="bsh-in" role="dialog" aria-modal="true" aria-labelledby="bshT">
+    <div class="bsh-h"><b id="bshT">本指名を選ぶ</b><button type="button" id="bshX" class="mini">閉じる</button></div>
+    <input id="bq" type="search" placeholder="名前・店名・エリア・技名で検索" aria-label="検索">
+    <div class="bfil" id="bfil"></div>
+    <div class="bsh-sub"><span id="bshn"></span><select id="bsort" aria-label="並び替え"><option value="rar">レア度順</option><option value="new">新しく手に入れた順</option><option value="name">名前順</option></select></div>
+    <div class="bpool" id="bpool"></div>
+  </div></div>
   <div class="bmodes">
     <button type="button" id="bcpu" class="bbig">CPUと対戦</button>
     <button type="button" id="bmake" class="bbig on">オンライン対戦の部屋を作る</button>

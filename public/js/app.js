@@ -242,6 +242,11 @@ const SORTS={
   name:(a,b)=>a.name.localeCompare(b.name,'ja'),
   area:(a,b)=>rIdx(a)-rIdx(b)||PREFS.indexOf(a.pref)-PREFS.indexOf(b.pref)||SORTS.rar(a,b)
 };
+/* 一覧を少しずつ描画する: 最初に36枚、スクロールで続きを追加 */
+function chunked(el,list,fn,step=36){if(el._io)el._io.disconnect();el.innerHTML='';let i=0;const sent=document.createElement('div');sent.className='sentinel';
+  const more=()=>{const end=Math.min(list.length,i+step);sent.remove();el.insertAdjacentHTML('beforeend',list.slice(i,end).map(fn).join(''));i=end;if(i<list.length)el.appendChild(sent)};
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))more()},{rootMargin:'800px'});io.observe(sent);el._io=io;more()}
+const debounce=(f,ms=180)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
 function renderDex(){
   const q=$('#q').value.trim();
   const own=CAST.filter(c=>S.own[c.id]).length,pct=CAST.length?Math.floor(own/CAST.length*100):0;
@@ -260,12 +265,12 @@ function renderDex(){
   if(downed=='have')list=list.filter(c=>S.own[c.id]);else if(downed=='not')list=list.filter(c=>!S.own[c.id]);
   if(q)list=list.filter(c=>S.own[c.id]&&(c.name+c.store+c.pref+c.area).includes(q));
   list.sort(SORTS[dsort]||SORTS.rar);
-  $('#dex').innerHTML=list.length?list.map(c=>{const o=S.own[c.id];
+  if(!list.length){$('#dex').innerHTML=`<div class="empty">${q?'集めたカードの中に見つかりません':downed=='have'?'まだカードがありません':'条件に合うカードはありません'}</div>`;return}
+  chunked($('#dex'),list,c=>{const o=S.own[c.id];
     if(!o)return `<div class="dcell"><div class="card back unk" style="--uc:${tcol(c.rar)}"><span class="ul">${fname(c.rar)}</span>?<span class="ua">${esc(c.pref)}</span></div></div>`;
-    return `<div class="dcell">${card(c,c.rar,{btn:1})}${o.n>1?`<span class="dn">×${o.n}</span>`:''}${o.seen?'':'<span class="dnew">NEW</span>'}</div>`}).join('')
-    :`<div class="empty">${q?'集めたカードの中に見つかりません':downed=='have'?'まだカードがありません':'条件に合うカードはありません'}</div>`;
+    return `<div class="dcell">${card(c,c.rar,{btn:1})}${o.n>1?`<span class="dn">×${o.n}</span>`:''}${o.seen?'':'<span class="dnew">NEW</span>'}</div>`});
 }
-$('#q').oninput=renderDex;
+$('#q').oninput=debounce(renderDex);
 $('#dsort').onchange=e=>{dsort=e.target.value;saveDex();renderDex()};
 $('#downed').onclick=e=>{const b=e.target.closest('[data-o]');if(b){downed=b.dataset.o;saveDex();renderDex()}};
 $('#freset').onclick=()=>{downed='all';drar='all';dregion='all';saveDex();renderDex()};
@@ -727,18 +732,34 @@ const tyTag=id=>{const t=BTYPES[btype(id)];return `<span class="btag" style="--c
 function mini(id,o={}){const c=byId[id];if(!c)return '<div class="bmini unk"></div>';return `<div class="bmini ${o.cls||''}" data-id="${esc(id)}">${card(c,c.rar)}${o.hide?'':tyTag(id)}</div>`}
 function renderLobby(){if(!$('#v-battle'))return;if(BDECK.length!=3||BDECK.some(id=>!byId[id]))BDECK=loadDeck();const o=new Set(owned());
   $('#bslots').innerHTML=BDECK.map((id,i)=>{const t=BTYPES[btype(id)],h=BHELPS[bhelp(id)];return `<button type="button" class="bslot ${i==bslot?'sel':''}" data-s="${i}"><span class="bsl">${SLOTN[i]}</span>${mini(id)}<span class="bsk"><b>${i==0?t[2]:h[0]}</b><small>${i==0?t[3]:h[1]}</small></span>${o.has(id)?'':'<span class="brent">レンタル</span>'}</button>`}).join('');
-  const others=BDECK.filter((_,i)=>i!=bslot);
-  const pool=owned().filter(id=>!BDECK.includes(id)&&freeCast(others,id));
-  const skip=owned().filter(id=>!BDECK.includes(id)&&!freeCast(others,id)).length;
-  $('#bpool').innerHTML=pool.length?pool.map(id=>{const c=byId[id],sk=bslot==0?BTYPES[btype(id)].slice(2):BHELPS[bhelp(id)];return `<button type="button" class="bpc" data-id="${esc(id)}">${mini(id)}<span class="bpn"><b>${esc(c.name)}</b><em>${esc(sk[0])}</em><small>${esc(sk[1])}</small></span></button>`}).join(''):'<p class="note">ガチャでカードを集めると、ここから選べます</p>';
-  $('#bskip').textContent=skip?`※チームにいるキャストと同じ人のカード(${skip}枚)は選べません`:'';
-  $('#bpoolh').textContent=`${SLOTN[bslot]}に入れるカードを選ぶ`}
+  if(!$('#bsheet').hidden)renderPick()}
+let bf='all',bsortv='rar';
+const BSORT={rar:SORTS.rar,name:SORTS.name,new:SORTS.new};
+function openPick(i){bslot=i;bf='all';$('#bq').value='';$('#bsheet').hidden=false;document.body.style.overflow='hidden';renderLobby();renderPick();$('#bpool').scrollTop=0}
+function closePick(){$('#bsheet').hidden=true;document.body.style.overflow='';if($('#bpool')._io)$('#bpool')._io.disconnect()}
+function renderPick(){const main=bslot==0;
+  $('#bshT').textContent=`${SLOTN[bslot]}を選ぶ`;
+  const opts=main?BTYPES.map((t,k)=>[k,t[0],t[1]]):BHELPS.map((h,k)=>[k,h[0],'#a05cff']);
+  $('#bfil').innerHTML=[['all','すべて','#fff'],...opts].map(([k,n,c])=>`<button type="button" data-f="${k}" aria-pressed="${String(k)==String(bf)}" style="--c:${c}">${esc(n)}</button>`).join('');
+  $('#bsort').value=bsortv;
+  const q=$('#bq').value.trim().toLowerCase(),others=BDECK.filter((_,i)=>i!=bslot);
+  const all=owned().map(id=>byId[id]).filter(Boolean);
+  let skip=0;const list=all.filter(c=>{if(!freeCast(others,c.id)){skip++;return false}
+    const sk=main?BTYPES[btype(c.id)]:BHELPS[bhelp(c.id)];
+    if(bf!='all'&&(main?btype(c.id):bhelp(c.id))!=+bf)return false;
+    return !q||(c.name+c.store+c.pref+c.area+sk.join('')+(main?'':BTYPES[btype(c.id)][0])).toLowerCase().includes(q)}).sort(BSORT[bsortv]||SORTS.rar);
+  $('#bshn').textContent=`${list.length}枚`+(skip?`(チームにいるキャストと同じ人の${skip}枚は除外)`:'');
+  if(!list.length){$('#bpool').innerHTML=`<p class="note" style="grid-column:1/-1;text-align:center;padding:24px 0">${all.length?'条件に合うカードがありません':'ガチャでカードを集めると、ここから選べます'}</p>`;return}
+  chunked($('#bpool'),list,c=>{const id=c.id,sk=main?BTYPES[btype(id)].slice(2):BHELPS[bhelp(id)];return `<button type="button" class="bpc ${BDECK[bslot]==id?'cur':''}" data-id="${esc(id)}">${mini(id)}<span class="bpn"><b>${esc(c.name)}</b><em>${esc(sk[0])}</em><small>${esc(sk[1])}</small></span></button>`},30)}
 
 function bview(v){$('#blobby').hidden=v!='lobby';$('#bwait').hidden=v!='wait';$('#bplay').hidden=v!='play';if(v=='lobby')renderLobby()}
 function leaveRoom(){if(broomUnsub){broomUnsub();broomUnsub=null}clearInterval(btimer)}
 if($('#v-battle')){
-  $('#bslots').onclick=e=>{const b=e.target.closest('.bslot');if(!b)return;bslot=+b.dataset.s;renderLobby()};
-  $('#bpool').onclick=e=>{const b=e.target.closest('.bpc');if(!b)return;if(!freeCast(BDECK.filter((_,i)=>i!=bslot),b.dataset.id))return;BDECK[bslot]=b.dataset.id;saveDeck();renderLobby()};
+  $('#bslots').onclick=e=>{const b=e.target.closest('.bslot');if(!b)return;openPick(+b.dataset.s)};
+  $('#bshX').onclick=closePick;$('#bsheet').onclick=e=>{if(e.target.id=='bsheet')closePick()};
+  $('#bq').oninput=debounce(renderPick);$('#bsort').onchange=e=>{bsortv=e.target.value;renderPick()};
+  $('#bfil').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;bf=b.dataset.f;renderPick()};
+  $('#bpool').onclick=e=>{const b=e.target.closest('.bpc');if(!b)return;if(!freeCast(BDECK.filter((_,i)=>i!=bslot),b.dataset.id))return;BDECK[bslot]=b.dataset.id;saveDeck();closePick();renderLobby()};
   $('#bauto').onclick=()=>{BDECK=autoDeck();saveDeck();renderLobby()};
   $('#bcpu').onclick=()=>{const pool=CAST.map(c=>c.id).sort(()=>Math.random()-.5);const op=[];for(const id of pool)if(op.length<3&&freeCast(op,id))op.push(id);startMatch({mode:'cpu',my:BDECK.slice(),op,moves:[],opn:'CPU'})};
   const ensureFB=async()=>{if(!FB)throw new Error('オンラインに接続できません。再読み込みしてください。');const {auth,F}=FB;if(!auth.currentUser)await F.signInAnonymously(auth);return auth.currentUser.uid};
