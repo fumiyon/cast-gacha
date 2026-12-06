@@ -713,27 +713,31 @@ function cpuPick(me,op,D){const ok=AORD.filter(a=>bcan(me,a));const hp=me.hp,dm=
 let BDECK=[],BG=null,broomUnsub=null,bslot=0,btimer=0;
 const owned=()=>CAST.filter(c=>S.own[c.id]).map(c=>c.id);
 const SLOTN=['本指名','ヘルプ①','ヘルプ②'];
-function autoDeck(){const o=owned();const d=[];const pick=f=>{const c=o.find(id=>!d.includes(id)&&f(id));if(c)d.push(c)};
+const freeCast=(d,id)=>!d.some(x=>castKey(x)==castKey(id));
+function autoDeck(){const o=owned();const d=[];const pick=f=>{const c=o.find(id=>freeCast(d,id)&&f(id));if(c)d.push(c)};
   pick(id=>[0,5].includes(btype(id)));pick(id=>[0,1,8].includes(bhelp(id)));pick(id=>[2,3,4].includes(bhelp(id)));
-  for(const id of o)if(d.length<3&&!d.includes(id))d.push(id);
-  const rent=CAST.filter(c=>c.rar=='N'&&!d.includes(c.id));while(d.length<3&&rent.length)d.push(rent.splice(Math.floor(Math.random()*rent.length),1)[0].id);return d}
-function loadDeck(){const o=new Set(owned());let d=((S.battle&&S.battle.deck3)||[]).filter(id=>byId[id]&&(o.has(id)||byId[id].rar=='N'));d=[...new Set(d)].slice(0,3);if(d.length<3){for(const x of autoDeck())if(d.length<3&&!d.includes(x))d.push(x)}return d}
+  for(const id of o)if(d.length<3&&freeCast(d,id))d.push(id);
+  const rent=CAST.filter(c=>c.rar=='N');while(d.length<3&&rent.length){const c=rent.splice(Math.floor(Math.random()*rent.length),1)[0];if(freeCast(d,c.id))d.push(c.id)}return d}
+function loadDeck(){const o=new Set(owned());let d=((S.battle&&S.battle.deck3)||[]).filter(id=>byId[id]&&(o.has(id)||byId[id].rar=='N'));d=d.filter((x,i)=>d.findIndex(y=>castKey(y)==castKey(x))==i).slice(0,3);if(d.length<3){for(const x of autoDeck())if(d.length<3&&freeCast(d,x))d.push(x)}return d}
 const saveDeck=()=>{S.battle={...(S.battle||{}),deck3:BDECK};save()};
 const tyTag=id=>{const t=BTYPES[btype(id)];return `<span class="btag" style="--c:${t[1]}">${t[0]}</span>`};
 function mini(id,o={}){const c=byId[id];if(!c)return '<div class="bmini unk"></div>';return `<div class="bmini ${o.cls||''}" data-id="${esc(id)}">${card(c,c.rar)}${o.hide?'':tyTag(id)}</div>`}
 function renderLobby(){if(!$('#v-battle'))return;if(BDECK.length!=3||BDECK.some(id=>!byId[id]))BDECK=loadDeck();const o=new Set(owned());
   $('#bslots').innerHTML=BDECK.map((id,i)=>{const t=BTYPES[btype(id)],h=BHELPS[bhelp(id)];return `<button type="button" class="bslot ${i==bslot?'sel':''}" data-s="${i}"><span class="bsl">${SLOTN[i]}</span>${mini(id)}<span class="bsk"><b>${i==0?t[2]:h[0]}</b><small>${i==0?t[3]:h[1]}</small></span>${o.has(id)?'':'<span class="brent">レンタル</span>'}</button>`}).join('');
-  const pool=owned().filter(id=>!BDECK.includes(id));
-  $('#bpool').innerHTML=pool.length?pool.map(id=>`<button type="button" class="bpc" data-id="${esc(id)}">${mini(id)}<span class="bpn">${bslot==0?BTYPES[btype(id)][2]:BHELPS[bhelp(id)][0]}</span></button>`).join(''):'<p class="note">ガチャでカードを集めると、ここから選べます</p>';
+  const others=BDECK.filter((_,i)=>i!=bslot);
+  const pool=owned().filter(id=>!BDECK.includes(id)&&freeCast(others,id));
+  const skip=owned().filter(id=>!BDECK.includes(id)&&!freeCast(others,id)).length;
+  $('#bpool').innerHTML=pool.length?pool.map(id=>{const c=byId[id],sk=bslot==0?BTYPES[btype(id)].slice(2):BHELPS[bhelp(id)];return `<button type="button" class="bpc" data-id="${esc(id)}">${mini(id)}<span class="bpn"><b>${esc(c.name)}</b><em>${esc(sk[0])}</em><small>${esc(sk[1])}</small></span></button>`}).join(''):'<p class="note">ガチャでカードを集めると、ここから選べます</p>';
+  $('#bskip').textContent=skip?`※チームにいるキャストと同じ人のカード(${skip}枚)は選べません`:'';
   $('#bpoolh').textContent=`${SLOTN[bslot]}に入れるカードを選ぶ`}
 
 function bview(v){$('#blobby').hidden=v!='lobby';$('#bwait').hidden=v!='wait';$('#bplay').hidden=v!='play';if(v=='lobby')renderLobby()}
 function leaveRoom(){if(broomUnsub){broomUnsub();broomUnsub=null}clearInterval(btimer)}
 if($('#v-battle')){
   $('#bslots').onclick=e=>{const b=e.target.closest('.bslot');if(!b)return;bslot=+b.dataset.s;renderLobby()};
-  $('#bpool').onclick=e=>{const b=e.target.closest('.bpc');if(!b)return;BDECK[bslot]=b.dataset.id;bslot=(bslot+1)%3;saveDeck();renderLobby()};
+  $('#bpool').onclick=e=>{const b=e.target.closest('.bpc');if(!b)return;if(!freeCast(BDECK.filter((_,i)=>i!=bslot),b.dataset.id))return;BDECK[bslot]=b.dataset.id;saveDeck();renderLobby()};
   $('#bauto').onclick=()=>{BDECK=autoDeck();saveDeck();renderLobby()};
-  $('#bcpu').onclick=()=>{const pool=CAST.map(c=>c.id).sort(()=>Math.random()-.5);const op=pool.filter(id=>!BDECK.includes(id)).slice(0,3);startMatch({mode:'cpu',my:BDECK.slice(),op,moves:[],opn:'CPU'})};
+  $('#bcpu').onclick=()=>{const pool=CAST.map(c=>c.id).sort(()=>Math.random()-.5);const op=[];for(const id of pool)if(op.length<3&&freeCast(op,id))op.push(id);startMatch({mode:'cpu',my:BDECK.slice(),op,moves:[],opn:'CPU'})};
   const ensureFB=async()=>{if(!FB)throw new Error('オンラインに接続できません。再読み込みしてください。');const {auth,F}=FB;if(!auth.currentUser)await F.signInAnonymously(auth);return auth.currentUser.uid};
   const bmsg=t=>$('#bmsg').textContent=t;
   $('#bmake').onclick=async()=>{bmsg('部屋を作っています…');try{const me=await ensureFB();const {fs,F}=FB;let code='';
