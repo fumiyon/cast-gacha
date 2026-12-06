@@ -703,7 +703,7 @@ function bresolve(P,D,act,nm){
     if(((x=='vip'||x=='H3'||x=='S3')&&!dmg[o])||((x=='kake'||x=='H4')&&!(nul[o]&&(a[o]=='rush'||a[o]=='sp'))))log.push(`${nm[i]}の「${actName(D[i],a[i])}」は空振り`)});
   // 8. EP回復・次のターンの効果
   [0,1].forEach(i=>{const p=P[i];p.ep=Math.min(10,p.ep+epg[i]);p.cu=p.cuN;p.cuN=0;p.cd=p.cdN;p.cdN=0});
-  return {a,log};
+  return {a,log,kind,nul};
 }
 function breplay(D,moves,nm){const P=[newP(),newP()],turns=[];for(const mv of moves){if(P[0].hp<=0||P[1].hp<=0||turns.length>=MAXT)break;turns.push(bresolve(P,D,mv,nm))}
   const over=P[0].hp<=0||P[1].hp<=0||turns.length>=MAXT;const res=!over?'':P[0].hp>P[1].hp?'win':P[0].hp<P[1].hp?'lose':'draw';return{P,turns,over,res}}
@@ -821,6 +821,50 @@ async function bchoose(a){if(!BG||BG.waiting)return;const R=bstate();if(R.over||
   try{sessionStorage.setItem('cb-'+BG.code+'-'+t,JSON.stringify({a,salt}))}catch(e){}
   const {fs,F}=FB;try{await F.updateDoc(F.doc(fs,'rooms',BG.code),{['m.'+BG.side+t+'c']:await sha(a+':'+salt)})}catch(e){console.error(e);BG.waiting=false;$('#bnote').textContent='送信できませんでした: '+(e.code||'');drawMatch()}}
 const RING=2*Math.PI*26;
+/* ---------- 技ごとの演出 ---------- */
+const FXD=1150;
+const CUT={S0:['女王の一撃','#fff1c2','#d9ae4f','#2a1a00'],S1:['完全支配','#c9a0ff','#5a1fa8','#fff'],S2:['奇跡の接客','#c8ffe6','#3fd29a','#062a1c'],S3:['ロイヤルカウンター','#ffd0d0','#b3123a','#fff'],S4:['シャンパンタワー','#fff4c8','#e8c46a','#2a1a00'],S5:['ラストナイト','#9fb4ff','#121a4a','#fff']};
+function fxEl(L,cls,html='',css=''){const e=document.createElement('div');e.className='fx '+cls;if(css)e.style.cssText=css;e.innerHTML=html;L.appendChild(e);return e}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function fxParts(L,cls,n,side,mk){let h='';for(let i=0;i<n;i++)h+=mk(i);return fxEl(L,cls+' on-'+side,h)}
+function bfx(side,k,nul,D,a){const st=$('.bstage');if(!st)return;let L=st.querySelector('.bfxl');if(!L){L=document.createElement('div');L.className='bfxl';st.appendChild(L)}
+  const other=side=='me'?'op':'me';const gone=[];const add=e=>{gone.push(e);return e};
+  const cut=(t,c1,c2,ink,small)=>add(fxEl(L,`fx-cut ${small?'sm':''} cut-${side}`,`<span>${esc(t)}</span>`,`--c1:${c1};--c2:${c2};--ink:${ink}`));
+  const proj=(cls,n,mk,delay=250)=>add(fxParts(L,'fx-proj from-'+side+' '+cls,n,side,i=>`<i style="--d:${delay+i*35}ms;--y:${rnd(-30,30).toFixed(0)}px;--s:${rnd(.6,1.3).toFixed(2)}">${mk?mk(i):''}</i>`));
+  const aura=(cls,on=side,html='')=>add(fxEl(L,`fx-aura ${cls} on-${on}`,html));
+  const rise=(cls,n,on=side)=>add(fxParts(L,'fx-rise '+cls,n,on,i=>`<i style="--x:${rnd(-45,45).toFixed(0)}%;--d:${(i*60+rnd(0,120)).toFixed(0)}ms;--s:${rnd(.6,1.4).toFixed(2)}"></i>`));
+  const flash=c=>add(fxEl(L,'fx-flash','',`--c:${c}`));
+  if(k[0]=='S'){const c=CUT[k];cut(c[0],c[1],c[2],c[3])}
+  else if(k[0]=='H'){cut('ヘルプ・'+BHELPS[+k.slice(1)][0],'#e7d6ff','#7a3cff','#fff',1)}
+  else if(k=='none'){const n=a=='sp'?CUT['S'+btype(D[0])][0]:a=='h0'||a=='h1'?BHELPS[bhelp(D[a=='h0'?1:2])][0]:BACTS[a][0];cut(n,'#ddd','#555','#fff',1)}
+  switch(k){
+    case 'atk':proj('kiss',5);break;
+    case 'rush':proj('bub',16,null,150);aura('pop',other,'<b>POP!</b>');flash('#ffe9a8');tone(880,.1,.15,.06,'square');break;
+    case 'vip':aura('vip',side,'<b>VIP</b>');break;
+    case 'kake':aura('scan',other);aura('eye',side);break;
+    case 'heal':rise('petal',14);break;
+    case 'rest':rise('dia',8);break;
+    case 'S0':aura('crown',side,'<b>♛</b>');aura('slash',other);flash('#fff1c2');break;
+    case 'S1':aura('chain',other);break;
+    case 'S2':aura('pillar',side);rise('spark',16);flash('#c8ffe6');break;
+    case 'S3':aura('royal',side);break;
+    case 'S4':aura('tower',side,'<b></b>'.repeat(10));proj('bub',14,null,700);break;
+    case 'S5':add(fxEl(L,'fx-night','<b></b>'+'<i></i>'.repeat(14)));proj('star',1,null,600);break;
+    case 'H0':aura('halo',side);break;
+    case 'H1':rise('dia',12);break;
+    case 'H2':rise('petal',12);rise('spark',8);break;
+    case 'H3':aura('wall',side);break;
+    case 'H4':aura('spiral',other);break;
+    case 'H5':aura('clock',side);break;
+    case 'H6':aura('bolt',side);break;
+    case 'H7':aura('lock',other,'<b>独占</b>');break;
+    case 'H8':add(fxParts(L,'fx-conf',22,side,i=>`<i style="--a:${rnd(0,360).toFixed(0)}deg;--r:${rnd(50,120).toFixed(0)}px;--c:${['#ff5fa2','#ffe9a8','#7bf0d9','#8fa8ff','#fff'][i%5]}"></i>`));break;
+    case 'H9':aura('bell',other);proj('kiss',4);break;
+    case 'H10':{const f=$(side=='me'?'#bfme':'#bfop');f.classList.remove('swap');void f.offsetWidth;f.classList.add('swap');break}
+    case 'H11':aura('spot',side);break;
+  }
+  if(nul)setTimeout(()=>add(fxEl(L,'fx-stamp on-'+side,'<b>無効</b>')),500);
+  setTimeout(()=>gone.forEach(e=>e.remove()),2600)}
 function btick(){if(!BG)return;const R=bstate();if(R.over)return;
   if(BG.tturn!=BG.moves.length){BG.tturn=BG.moves.length;BG.turnAt=Date.now()}
   const left=Math.max(0,TSEC-(Date.now()-BG.turnAt)/1000);const rg=$('#bring');if(rg){rg.style.strokeDashoffset=RING*(1-left/TSEC);rg.classList.toggle('hurry',left<=10)}$('#bsec').textContent=Math.ceil(left);
@@ -843,7 +887,8 @@ function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length
   if(!$('#bfme').dataset.id||$('#bfme').dataset.id!=BG.my[0]){$('#bfme').dataset.id=BG.my[0];$('#bfme').innerHTML=bfig(BG.my[0],'あなた');$('#bfop').innerHTML=bfig(BG.op[0],esc(BG.opn))}
   if(n>BG.shown){BG.shown=n;const t=R.turns[n-1],pv=breplay([BG.my,BG.op],BG.moves.slice(0,n-1),['','']).P;
     const pop=(sel,d,act)=>{const f=$(sel);f.querySelectorAll('.bpop,.bact-l').forEach(x=>x.remove());f.classList.remove('hit','heal');void f.offsetWidth;
-      f.insertAdjacentHTML('beforeend',`<span class="bact-l">${esc(act)}</span>`+(d?`<span class="bpop ${d>0?'pl':'mi'}">${d>0?'+':''}${d}</span>`:''));if(d<0)f.classList.add('hit');if(d>0)f.classList.add('heal')};
+      const dl=RM.matches?0:FXD;f.insertAdjacentHTML('beforeend',`<span class="bact-l">${esc(act)}</span>`+(d?`<span class="bpop ${d>0?'pl':'mi'}" style="animation-delay:${dl}ms">${d>0?'+':''}${d}</span>`:''));setTimeout(()=>{if(d<0)f.classList.add('hit');if(d>0)f.classList.add('heal')},dl)};
+    if(!RM.matches)[0,1].forEach(i=>bfx(i?'op':'me',t.kind[i],t.nul[i],i?BG.op:BG.my,t.a[i]));
     pop('#bfme',me.hp-pv[0].hp,actName(BG.my,t.a[0]));pop('#bfop',op.hp-pv[1].hp,actName(BG.op,t.a[1]));
     $('#breveal').innerHTML=`<div class="bvh">ターン${n}の結果</div><ul class="blog">${t.log.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>お互いに様子見</li>'}</ul>`;
     if(me.hp<pv[0].hp)tone(180,0,.25,.12,'square');else tone(660,0,.2,.08)}
