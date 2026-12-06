@@ -384,3 +384,23 @@ button.danger{border-color:#ff5f7a88;color:#ff9aaa}
 #fx .bk{position:relative}
 .card.unk::after{border-color:var(--uc);color:var(--uc)}
 .card.unk{font-size:0}
+
+/* ---- 見直し: ホロとプリズムの差をはっきり / シークレットは写真を主役に ---- */
+/* ホロ: 銀〜水色〜紫の"ホログラム箔"。細い斜め線の箔模様と、冷たい色の反射 */
+.card.f-HOLO{background:linear-gradient(#000,#000) padding-box,repeating-linear-gradient(135deg,#ffffff55 0 1px,transparent 1px 4px),linear-gradient(135deg,#e8f8ff,#9fd8ff 25%,#c9b8ff 50%,#e8f8ff 70%,#9fd8ff) border-box;box-shadow:0 0 14px #9fd8ff55,0 8px 20px #0008}
+.f-HOLO::before{display:none}
+.f-HOLO .art::before{background-image:repeating-linear-gradient(135deg,#ffffff12 0 1px,transparent 1px 5px);animation:none;mix-blend-mode:overlay}
+.f-HOLO .art::after{background:linear-gradient(115deg,transparent 20%,#9fd8ff 34%,#c9b8ff 44%,#e8f8ff 50%,#9fd8ff 58%,transparent 74%);background-size:260% 260%;background-position:var(--mx) var(--my);mix-blend-mode:soft-light;opacity:.8}
+.f-HOLO .art{filter:none}
+.f-HOLO .rb{background:linear-gradient(90deg,#e8f8ff,#9fd8ff,#c9b8ff)}
+/* プリズム: 真ん中は写真のまま、四隅から虹色の光が差し込む。虹の枠が回り、外側にも虹の光 */
+.f-PRISM .art::after{mix-blend-mode:screen;opacity:.85;animation:prismlight 5s ease-in-out infinite alternate;
+  background:radial-gradient(circle at 0% 0%,#ff5fa2aa,transparent 38%),radial-gradient(circle at 100% 0%,#ffd36b99,transparent 34%),radial-gradient(circle at 100% 100%,#8fa8ffaa,transparent 40%),radial-gradient(circle at 0% 100%,#7bf0d999,transparent 36%),linear-gradient(120deg,transparent 64%,#ff7ab655 68%,#ffd36b55 71%,#7bf0d955 74%,#8fa8ff55 77%,transparent 81%);background-size:100% 100%;background-position:0 0}
+@keyframes prismlight{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(60deg)}}
+.card.tilt.f-PRISM .art::after{animation:none;background-position:0 0;opacity:1}
+.card.f-PRISM{box-shadow:0 0 0 1px #fff6 inset,-6px -6px 22px #ff5fa255,6px 6px 22px #8fa8ff55,0 0 36px #ffd36b33}
+.f-PRISM .art{filter:none}
+/* シークレット: 透かし文字なし・写真の色はそのまま。金粉は控えめに */
+.f-SECRET .art::before{content:none}
+.f-SECRET .art{filter:none}
+.f-SECRET .art::after{background-image:radial-gradient(circle,#ffe9a8 0 1px,transparent 1.6px),radial-gradient(circle,#fff4c8 0 .8px,transparent 1.4px);background-size:38px 54px,23px 31px;opacity:.7}
