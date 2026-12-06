@@ -116,8 +116,8 @@ function cinematic(c,f,force){
     FX.onclick=()=>{if(ready)finish();else{skip=true;if(wake)wake()}};
     (async()=>{
       const SAY=FX.querySelector('.say');
-      const say=(t,cls='')=>{SAY.textContent=t;SAY.className='say '+cls;SAY.style.fontSize='';const mw=FX.clientWidth*.9;if(SAY.offsetWidth>mw)SAY.style.fontSize=Math.floor(parseFloat(getComputedStyle(SAY).fontSize)*mw/SAY.offsetWidth*.96)+'px';void SAY.offsetWidth;SAY.classList.add('on')};
-      const hush=()=>SAY.className='say';
+      const say=(t,cls='')=>{SAY.style.transition='none';SAY.textContent=t;SAY.className='say '+cls;SAY.style.fontSize='';const mw=FX.clientWidth*.9;if(SAY.offsetWidth>mw)SAY.style.fontSize=Math.floor(parseFloat(getComputedStyle(SAY).fontSize)*mw/SAY.offsetWidth*.96)+'px';void SAY.offsetWidth;SAY.style.transition='';SAY.classList.add('on')};
+      const hush=()=>{if(SAY.classList.contains('on')){SAY.classList.remove('on');SAY.classList.add('out')}};
       const setC=k=>FX.style.setProperty('--c',k.startsWith('#')?k:tcol(k));
       const pulse=()=>{bk.classList.remove('pulse');void bk.offsetWidth;bk.classList.add('pulse')};
       const quake=async ms=>{FX.classList.add('quake');await wait(ms);FX.classList.remove('quake')};
