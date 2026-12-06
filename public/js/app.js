@@ -794,10 +794,10 @@ function btick(){if(!BG)return;const R=bstate();if(R.over)return;
 /* HP・EP・技の使用状況(上下のバー) */
 function bhud(P,D,me,used){const hp=Math.max(0,P.hp);
   const buf=[P.atkUp?`<span class="bbf up">攻撃+${P.atkUp}</span>`:'',P.pierce?'<span class="bbf up">貫通</span>':'',P.cd?'<span class="bbf up">EP-2</span>':'',P.cu?'<span class="bbf dn">EP+2</span>':''].join('');
-  const chip=(lab,name,u,hid)=>`<span class="bsc ${u?'used':''} ${hid?'hid':''}"><i>${lab}</i>${hid?'？？？':esc(name)}</span>`;
+  const chip=(lab,name,u,hid)=>`<span class="bsc ${u?'used':''} ${hid?'hid':''}"><i>${lab}</i><span>${hid?'？？？':esc(name)}</span></span>`;
   return `<div class="hrow"><b class="hname">${me?'あなた':esc(BG.opn)}</b><span class="hpbar ${hp<=30?'low':''}"><i style="width:${hp}%"></i></span><b class="hpn">${hp}</b></div>
   <div class="hrow2"><div class="bep">${Array.from({length:10},(_,i)=>`<i class="${i<P.ep?'on':''}"></i>`).join('')}<b>EP ${P.ep}</b></div>${buf}</div>
-  <div class="hrow3">${chip('必殺',BTYPES[btype(D[0])][2],P.sp)}${chip('ヘ①',BHELPS[bhelp(D[1])][0],P.hu[0],!me&&!used[0])}${chip('ヘ②',BHELPS[bhelp(D[2])][0],P.hu[1],!me&&!used[1])}</div>`}
+  <div class="hrow3">${chip('必',BTYPES[btype(D[0])][2],P.sp)}${chip('①',BHELPS[bhelp(D[1])][0],P.hu[0],!me&&!used[0])}${chip('②',BHELPS[bhelp(D[2])][0],P.hu[1],!me&&!used[1])}</div>`}
 function bfig(id,lab){const c=byId[id];return `${c?card(c,c.rar):''}<span class="bft">${lab}</span>`}
 const ACAT={atk:['攻','atk'],rush:['攻','atk'],sp:['必','sp'],vip:['守','def'],kake:['読','def'],heal:['癒','heal'],h0:['助','help'],h1:['助','help'],rest:['溜','rest']};
 const AVIEW=['atk','rush','sp','vip','kake','heal','h0','h1','rest'];

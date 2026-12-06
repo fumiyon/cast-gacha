@@ -604,3 +604,17 @@ button.danger{border-color:#ff5f7a88;color:#ff9aaa}
 .bact:disabled{opacity:.3;filter:grayscale(.6)}
 #bplay{scroll-margin-top:84px}
 .bact-l{max-width:min(124px,96%);overflow:hidden;text-overflow:ellipsis;font-size:11px;padding:4px 8px}
+/* 位置をそろえる */
+.bacts{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr}
+.bact{width:100%;min-height:84px;grid-template-columns:minmax(0,1fr);grid-template-rows:22px auto 1fr;justify-items:start;align-content:start;text-align:left;gap:4px;padding:8px}
+.bact .bic{margin:0}
+.bact b{width:100%;padding:0;font-size:12px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bact small{width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+.bact .bcost{top:8px;right:8px}
+.hrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.bsc{min-width:0;justify-content:flex-start}.bsc>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsc i{flex:none}
+.hrow .hname{width:52px;min-width:52px}
+.bact-l{left:50%;transform:none;translate:-50% 0}
+.bact b{font-size:11px;letter-spacing:-.05em}
+.bsc{font-size:10.5px;padding:3px 6px 3px 3px;gap:3px}.bsc i{width:18px;height:18px;padding:0;display:grid;place-items:center;font-size:10px}
+.bstage{padding-top:18px}.bact-l{top:-16px}
