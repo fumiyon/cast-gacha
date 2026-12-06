@@ -443,11 +443,12 @@ if(IS_ADMIN_PAGE){
     const cnt=FORD.slice().reverse().map(k=>[k,all.filter(t=>t==k).length]).filter(x=>x[1]).map(([k,n])=>`${fname(k)} ${n}`).join(' / ');
     $('#ln').textContent=`${REAL.length}人・カード${all.length}枚${cnt?'('+cnt+')':''}`;
     $('#live').innerHTML=REAL.length?REAL.map(c=>{const ts=tiersOf(c),k=esc(c._id);
-      return `<div class="arow">${appRow({...c,photo:tierPhoto(c,ts[0]),status:'approved'},`<button data-stop="${k}">掲載停止</button>`)}
+      return `<div class="arow">${appRow({...c,photo:tierPhoto(c,ts[0]),status:'approved'},`<button class="main" data-edit="${k}">編集</button><button data-stop="${k}">掲載停止</button>`)}
       <div class="prow">${ts.map(t=>pcell(tierPhoto(c,t),c.photos&&c.photos[t]&&t!='N'?sel(t,`data-lsel="${k}" data-tier="${t}"`):`<span class="note">${fname(t)}</span>`)).join('')}</div></div>`}).join(''):'<p class="note">まだ掲載中のキャストはいません</p>';
   };
   $('#v-admin').onclick=async e=>{
     const t=e.target,ok=t.dataset.ok,ng=t.dataset.ng,stop=t.dataset.stop,done=t.dataset.done;
+    if(t.dataset.edit){openEdit(t.dataset.edit);return}
     if(done&&FB){t.disabled=true;FB.F.updateDoc(FB.F.doc(FB.fs,'appeals',done),{status:'done'}).catch(err=>{console.error(err);t.disabled=false});return}
     if(!(ok||ng||stop)||!FB)return;
     const {fs,st,F}=FB;
@@ -472,6 +473,59 @@ if(IS_ADMIN_PAGE){
         if(c&&c.appId)F.updateDoc(F.doc(fs,'applications',c.appId),{status:'stopped'}).catch(()=>{})}
     }catch(err){console.error(err);t.disabled=false;alertBox('操作できませんでした。もう一度お試しください。')}
   };
+  /* ---------- 掲載中キャストの編集 ---------- */
+  let ED=null;
+  const curPhotos=c=>{const m={...(c.photos||{})};if(!Object.keys(m).length&&okPhoto(c.photo))m[FORD.includes(c.rar)?c.rar:'N']=c.photo;return m};
+  const shrink=f=>new Promise((ok,ng)=>{const img=new Image();img.onload=()=>{const W=360,H=504,cv=document.createElement('canvas');cv.width=W;cv.height=H;const sc=Math.max(W/img.width,H/img.height);cv.getContext('2d').drawImage(img,(W-img.width*sc)/2,(H-img.height*sc)/2,img.width*sc,img.height*sc);URL.revokeObjectURL(img.src);ok(cv.toDataURL('image/jpeg',.8))};img.onerror=ng;img.src=URL.createObjectURL(f)});
+  function edSlot(key,label,url,extra){return `<div class="eslot"><div class="eph">${okPhoto(url)?`<img alt="" src="${esc(url)}">`:'<span>写真なし</span>'}<input type="file" accept="image/*" data-ef="${key}" aria-label="${label}の写真を変更"></div><b>${label}</b>${extra||''}<small>タップで写真を変更</small></div>`}
+  function drawEdit(){
+    const c=ED.c,m=ED.photos,second=ED.second;
+    $('#eslots').innerHTML=edSlot('N','ノーマル',ED.newN||m.N||'')+edSlot('S','2枚目',ED.newS||(second?m[second]:'')||'',`<select id="esec" aria-label="2枚目のレア度">${FORD.slice(1).reverse().map(k=>`<option value="${k}" ${k==ED.secTier?'selected':''}>${fname(k)}</option>`).join('')}</select>`);
+  }
+  function openEdit(id){
+    const c=REAL.find(x=>x._id==id);if(!c)return;
+    const photos=curPhotos(c),second=FORD.slice(1).find(t=>photos[t])||'';
+    ED={c,photos,second,secTier:second||'GOLD',newN:'',newS:''};
+    $('#mbox').innerHTML=`<form id="edform" class="edform" novalidate style="grid-column:1/-1">
+      <h3 style="margin:0">キャストを編集</h3>
+      <div class="eslots" id="eslots"></div>
+      <div class="two"><label>源氏名<input name="name" maxlength="16" value="${esc(c.name)}"></label><label>店名<input name="store" maxlength="30" value="${esc(c.store)}"></label></div>
+      <div class="two"><label>都道府県<select name="pref">${PREFS.map(p=>`<option ${p==c.pref?'selected':''}>${p}</option>`).join('')}</select></label><label>エリア(街)<input name="area" maxlength="20" value="${esc(c.area)}"></label></div>
+      <div class="two"><label>Instagram(@なし)<input name="ig" maxlength="30" value="${esc(c.ig||'')}"></label><label>TikTok(@なし)<input name="tt" maxlength="30" value="${esc(c.tt||'')}"></label></div>
+      <label>ひと言(30文字まで)<input name="msg" maxlength="30" value="${esc(c.msg||'')}"></label>
+      <p id="edmsg" role="status" style="margin:0;min-height:1.4em"></p>
+      <div class="btns"><button class="main" type="submit" id="edsave">保存する</button><button type="button" id="mx">閉じる</button></div>
+    </form>`;
+    drawEdit();$('#modal').hidden=false;
+    $('#mx').onclick=()=>{$('#modal').hidden=true;ED=null};
+    $('#eslots').addEventListener('change',async e=>{
+      if(e.target.id=='esec'){ED.secTier=e.target.value;return}
+      const k=e.target.dataset.ef,f=e.target.files&&e.target.files[0];if(!k||!f)return;
+      try{const d=await shrink(f);if(k=='N')ED.newN=d;else ED.newS=d;drawEdit()}catch(err){$('#edmsg').textContent='写真を読み込めませんでした'}
+    });
+    $('#edform').onsubmit=saveEdit;
+  }
+  async function saveEdit(e){
+    e.preventDefault();if(!ED||!FB)return;
+    const f=new FormData($('#edform')),g=k=>String(f.get(k)||'').trim(),msg=t=>{$('#edmsg').textContent=t};
+    const d={name:g('name'),store:g('store'),pref:g('pref'),area:g('area'),ig:g('ig').replace(/^@/,''),tt:g('tt').replace(/^@/,''),msg:g('msg')};
+    if(!d.name||!d.store||!d.area||!PREFS.includes(d.pref))return msg('源氏名・店名・都道府県・エリアは必須です');
+    if(d.ig&&!okHandle(d.ig))return msg('Instagramは英数字・ピリオド・アンダーバーで入力してください');
+    if(d.tt&&!okHandle(d.tt))return msg('TikTokは英数字・ピリオド・アンダーバーで入力してください');
+    const {fs,st,F}=FB,c=ED.c,id=c._id,photos={...ED.photos},paths={...(c.photoPaths||{})},old=[];
+    if(!Object.keys(c.photoPaths||{}).length&&c.photoPath&&FORD.includes(c.rar))paths[c.rar]=c.photoPath;
+    const up=async(dataUrl,tag)=>{const blob=await (await fetch(dataUrl)).blob();const p=`photos/${id}_${tag}_${Date.now()}.jpg`;await F.uploadBytes(F.sref(st,p),blob,{contentType:'image/jpeg'});return{p,u:await F.getDownloadURL(F.sref(st,p))}};
+    $('#edsave').disabled=true;msg('保存中…');
+    try{
+      if(ED.newN){const r=await up(ED.newN,'N');if(paths.N)old.push(paths.N);photos.N=r.u;paths.N=r.p}
+      const from=ED.second,to=ED.secTier;
+      if(ED.newS){const r=await up(ED.newS,to);if(from&&paths[from])old.push(paths[from]);if(from){delete photos[from];delete paths[from]}photos[to]=r.u;paths[to]=r.p}
+      else if(from&&from!=to){photos[to]=photos[from];delete photos[from];if(paths[from]){paths[to]=paths[from];delete paths[from]}}
+      await F.updateDoc(F.doc(fs,'casts',id),{...d,photos,photoPaths:paths});
+      for(const p of old)F.deleteObject(F.sref(st,p)).catch(()=>{});
+      $('#modal').hidden=true;ED=null;
+    }catch(err){console.error(err);msg('保存できませんでした。もう一度お試しください。');$('#edsave').disabled=false}
+  }
   /* 掲載中キャストの写真のレア度を変える */
   $('#live').onchange=async e=>{const id=e.target.dataset.lsel,from=e.target.dataset.tier,to=e.target.value;if(!id||!FB||!FORD.includes(to)||from==to)return;
     const c=REAL.find(x=>x._id==id);if(!c||!c.photos)return;
