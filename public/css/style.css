@@ -404,3 +404,8 @@ button.danger{border-color:#ff5f7a88;color:#ff9aaa}
 .f-SECRET .art::before{content:none}
 .f-SECRET .art{filter:none}
 .f-SECRET .art::after{background-image:radial-gradient(circle,#ffe9a8 0 1px,transparent 1.6px),radial-gradient(circle,#fff4c8 0 .8px,transparent 1.4px);background-size:38px 54px,23px 31px;opacity:.7}
+
+/* ---- ホロ: 顔まわりには加工をかけない(反射は外側だけ) ---- */
+.f-HOLO .art::before{content:none}
+.f-HOLO .art::after{opacity:.65;-webkit-mask-image:radial-gradient(ellipse 62% 48% at 50% 38%,transparent 55%,#000 100%);mask-image:radial-gradient(ellipse 62% 48% at 50% 38%,transparent 55%,#000 100%)}
+.card.tilt.f-HOLO .art::after{opacity:.85}
