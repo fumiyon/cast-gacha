@@ -64,7 +64,7 @@ function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const
 /* tabs */
 function show(v){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==v));
-  ['gacha','dex','battle','apply','appeal','admin'].forEach(x=>{const e=$('#v-'+x);if(e)e.hidden=x!=v});const ft=$('#foot');if(ft)ft.hidden=v=='apply'||v=='appeal'||v=='admin';
+  document.body.classList.toggle('inbattle',v=='battle'&&!!$('#bplay')&&!$('#bplay').hidden);['gacha','dex','battle','apply','appeal','admin'].forEach(x=>{const e=$('#v-'+x);if(e)e.hidden=x!=v});const ft=$('#foot');if(ft)ft.hidden=v=='apply'||v=='appeal'||v=='admin';
   if(v=='dex')renderDex();if(v=='battle'&&typeof renderLobby=='function')renderLobby();if(v=='apply')renderPrev();if(v=='admin')renderAdmin();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
@@ -752,7 +752,7 @@ function renderPick(){const main=bslot==0;
   if(!list.length){$('#bpool').innerHTML=`<p class="note" style="grid-column:1/-1;text-align:center;padding:24px 0">${all.length?'条件に合うカードがありません':'ガチャでカードを集めると、ここから選べます'}</p>`;return}
   chunked($('#bpool'),list,c=>{const id=c.id,sk=main?BTYPES[btype(id)].slice(2):BHELPS[bhelp(id)];return `<button type="button" class="bpc ${BDECK[bslot]==id?'cur':''}" data-id="${esc(id)}">${mini(id)}<span class="bpn"><b>${esc(c.name)}</b><em>${esc(sk[0])}</em><small>${esc(sk[1])}</small></span></button>`},30)}
 
-function bview(v){$('#blobby').hidden=v!='lobby';$('#bwait').hidden=v!='wait';$('#bplay').hidden=v!='play';if(v=='lobby')renderLobby()}
+function bview(v){$('#blobby').hidden=v!='lobby';$('#bwait').hidden=v!='wait';$('#bplay').hidden=v!='play';document.body.classList.toggle('inbattle',v=='play');if(v=='lobby')renderLobby()}
 function leaveRoom(){if(broomUnsub){broomUnsub();broomUnsub=null}clearInterval(btimer)}
 if($('#v-battle')){
   $('#bslots').onclick=e=>{const b=e.target.closest('.bslot');if(!b)return;openPick(+b.dataset.s)};
@@ -839,7 +839,7 @@ const AVIEW=['atk','rush','sp','vip','kake','heal','h0','h1','rest'];
 function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length;
   const oused=[0,1].map(i=>R.turns.some(t=>t.a[1]=='h'+i));
   $('#bopp').innerHTML=bhud(op,BG.op,false,oused);$('#bme').innerHTML=bhud(me,BG.my,true,[1,1]);
-  $('#bturnn').textContent=`${Math.min(n+1,MAXT)}/${MAXT}`;
+  $('#bturnn').textContent=`${Math.min(n+1,MAXT)}/${MAXT}`;$('#bturnn2').textContent=`${Math.min(n+1,MAXT)}/${MAXT}`;
   if(!$('#bfme').dataset.id||$('#bfme').dataset.id!=BG.my[0]){$('#bfme').dataset.id=BG.my[0];$('#bfme').innerHTML=bfig(BG.my[0],'あなた');$('#bfop').innerHTML=bfig(BG.op[0],esc(BG.opn))}
   if(n>BG.shown){BG.shown=n;const t=R.turns[n-1],pv=breplay([BG.my,BG.op],BG.moves.slice(0,n-1),['','']).P;
     const pop=(sel,d,act)=>{const f=$(sel);f.querySelectorAll('.bpop,.bact-l').forEach(x=>x.remove());f.classList.remove('hit','heal');void f.offsetWidth;
