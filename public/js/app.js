@@ -193,7 +193,7 @@ async function pull(cnt){
   const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;
   if(!pool.length){$('#res').hidden=false;$('#restitle').textContent=`${rn}にはまだ掲載キャストがいません`;$('#gres').innerHTML='';$('#share').hidden=true;return}
   const got=Array.from({length:cnt},()=>roll(pool));if(cnt==10&&!got.some(g=>FORD.indexOf(g.f)>=2)){const g=roll(pool,2);if(g)got[9]=g}
-  got.forEach(({c})=>{const o=S.own[c.id];if(!o)S.own[c.id]={n:1};else o.n++});
+  got.forEach(({c})=>{const o=S.own[c.id];if(!o)S.own[c.id]={n:1,t:Date.now(),seen:false};else o.n++});
   S.pulls+=cnt;save();total();
   const topI=Math.max(...got.map(g=>FORD.indexOf(g.f)));
   if(!RM.matches){const t=got.find(g=>FORD.indexOf(g.f)==topI);const bs=['#p1','#p10','#r1','#r10'].map(x=>$(x));bs.forEach(b=>b.disabled=true);await cinematic(t.c,t.f);bs.forEach(b=>b.disabled=false)}
@@ -210,23 +210,47 @@ $('#p1').onclick=()=>pull(1);$('#p10').onclick=()=>pull(10);$('#r1').onclick=()=
 $('#gres').onclick=e=>{const c=e.target.closest('.card');if(c)openCard(c.dataset.id)};
 
 /* dex */
+let dsort=(S.dex&&S.dex.sort)||'rar',downed=(S.dex&&S.dex.owned)||'all',drar=(S.dex&&S.dex.rar)||'all';
+const saveDex=()=>{S.dex={sort:dsort,owned:downed,rar:drar};save()};
+const rIdx=c=>REGIONS.findIndex(r=>r.id==c.r);
+const SORTS={
+  rar:(a,b)=>FORD.indexOf(b.rar)-FORD.indexOf(a.rar)||a.name.localeCompare(b.name,'ja'),
+  new:(a,b)=>((S.own[b.id]&&S.own[b.id].t)||0)-((S.own[a.id]&&S.own[a.id].t)||0)||SORTS.rar(a,b),
+  cnt:(a,b)=>((S.own[b.id]&&S.own[b.id].n)||0)-((S.own[a.id]&&S.own[a.id].n)||0)||SORTS.rar(a,b),
+  name:(a,b)=>a.name.localeCompare(b.name,'ja'),
+  area:(a,b)=>rIdx(a)-rIdx(b)||PREFS.indexOf(a.pref)-PREFS.indexOf(b.pref)||SORTS.rar(a,b)
+};
 function renderDex(){
   const q=$('#q').value.trim();
-  const own=CAST.filter(c=>S.own[c.id]).length;
-  $('#dexn').textContent=`${own} / ${CAST.length}`;
+  const own=CAST.filter(c=>S.own[c.id]).length,pct=CAST.length?Math.floor(own/CAST.length*100):0;
+  $('#dexn').textContent=`${own} / ${CAST.length}`;$('#ringp').textContent=pct+'%';
+  $('#ringv').setAttribute('stroke-dasharray',`${pct} 100`);
+  $('#rarbar').innerHTML=FORD.slice().reverse().map(k=>{const all=CAST.filter(c=>c.rar==k);if(!all.length)return '';const g=all.filter(c=>S.own[c.id]).length;
+    return `<div class="rcell${g==all.length?' done':''}"><span class="rate"><b style="background:${LG[k]}">${fname(k)}</b></span><span>${g}<small>/${all.length}</small></span></div>`}).join('');
   $('#prog').innerHTML=REGIONS.map(r=>{const all=CAST.filter(c=>c.r==r.id),g=all.filter(c=>S.own[c.id]).length;return `<div>${r.n} <span class="note">${g}/${all.length}</span><b><i style="width:${all.length?g/all.length*100:0}%"></i></b></div>`}).join('');
   $('#dregions').innerHTML=chipList(dregion);
-  let list=CAST.filter(c=>dregion=='all'||c.r==dregion);
+  $('#drar').innerHTML=[['all','全レア'],...FORD.slice().reverse().filter(k=>CAST.some(c=>c.rar==k)).map(k=>[k,fname(k)])].map(([k,n])=>`<button data-k="${k}" aria-pressed="${k==drar}">${n}</button>`).join('');
+  document.querySelectorAll('#downed button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o==downed));
+  $('#dsort').value=dsort;
+  let list=CAST.filter(c=>(dregion=='all'||c.r==dregion)&&(drar=='all'||c.rar==drar));
+  if(downed=='have')list=list.filter(c=>S.own[c.id]);else if(downed=='not')list=list.filter(c=>!S.own[c.id]);
   if(q)list=list.filter(c=>S.own[c.id]&&(c.name+c.store+c.pref+c.area).includes(q));
-  $('#dex').innerHTML=list.length?list.map(c=>S.own[c.id]?card(c,best(c.id),{btn:1}):'<div class="card back">?</div>').join(''):`<div class="empty">${q?'集めたカードの中に見つかりません':'まだカードがありません'}</div>`;
+  list.sort(SORTS[dsort]||SORTS.rar);
+  $('#dex').innerHTML=list.length?list.map(c=>{const o=S.own[c.id];
+    if(!o)return `<div class="dcell"><div class="card back unk" style="--uc:${tcol(c.rar)}"><span class="ul">${fname(c.rar)}</span>?<span class="ua">${esc(c.pref)}</span></div></div>`;
+    return `<div class="dcell">${card(c,c.rar,{btn:1})}${o.n>1?`<span class="dn">×${o.n}</span>`:''}${o.seen?'':'<span class="dnew">NEW</span>'}</div>`}).join('')
+    :`<div class="empty">${q?'集めたカードの中に見つかりません':downed=='have'?'まだカードがありません':'条件に合うカードはありません'}</div>`;
 }
 $('#q').oninput=renderDex;
+$('#dsort').onchange=e=>{dsort=e.target.value;saveDex();renderDex()};
+$('#downed').onclick=e=>{const b=e.target.closest('[data-o]');if(b){downed=b.dataset.o;saveDex();renderDex()}};
+$('#drar').onclick=e=>{const b=e.target.closest('[data-k]');if(b){drar=b.dataset.k;saveDex();renderDex()}};
 $('#dregions').onclick=e=>{const b=e.target.closest('[data-r]');if(b){dregion=b.dataset.r;renderDex()}};
 $('#dex').onclick=e=>{const c=e.target.closest('.card[data-id]');if(c)openCard(c.dataset.id)};
 
 /* detail */
 function openCard(id){
-  const c=byId[id],o=S.own[id];if(!c||!o)return;
+  const c=byId[id],o=S.own[id];if(!c||!o)return;if(!o.seen){o.seen=true;save();if(!$('#v-dex').hidden)setTimeout(renderDex,0)}
   const sns=(okHandle(c.ig)?`<a class="btn" href="https://www.instagram.com/${c.ig}/" target="_blank" rel="noopener">Instagram</a>`:'')+(okHandle(c.tt)?`<a class="btn" href="https://www.tiktok.com/@${c.tt}" target="_blank" rel="noopener">TikTok</a>`:'');
   $('#mbox').innerHTML=`${card(c,best(id))}<div><h3>${esc(c.name)}</h3><div class="cp">「${esc(c.msg||'よろしくお願いします')}」</div>
   <dl><dt>お店</dt><dd>${esc(c.store)}</dd><dt>エリア</dt><dd>${esc(c.pref)}・${esc(c.area)}</dd><dt>引いた回数</dt><dd>${o.n}回</dd><dt>レア度</dt><dd>${fname(best(id))}</dd></dl>

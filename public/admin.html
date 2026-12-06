@@ -45,12 +45,21 @@
 </section>
 
 <section id="v-dex" hidden>
-<h2 style="margin:0;font-size:28px">図鑑</h2>
-<div class="dexbar"><input id="q" type="search" placeholder="源氏名・店名・エリアで検索" aria-label="検索"><span class="note" id="dexn"></span></div>
-<div class="prog" id="prog"></div>
-<div class="chips" id="dregions" style="margin-bottom:14px"></div>
+<div class="dxhead">
+  <div><h2 style="margin:0;font-size:28px">図鑑</h2><p class="note" style="margin:2px 0 0">集めたカードはこのブラウザ内に保存されます</p></div>
+  <div class="ring" id="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#ffffff1c" stroke-width="3.5"/><circle id="ringv" cx="18" cy="18" r="15.5" fill="none" stroke="url(#rg)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)" pathLength="100"/><defs><linearGradient id="rg"><stop offset="0" stop-color="#ff5fa2"/><stop offset="1" stop-color="#f6dc9c"/></linearGradient></defs></svg><div><b id="ringp">0%</b><span id="dexn"></span></div></div>
+</div>
+<div class="rarbar" id="rarbar"></div>
+<div class="dxctl">
+  <input id="q" type="search" placeholder="源氏名・店名・エリアで検索" aria-label="検索">
+  <select id="dsort" aria-label="並び替え"><option value="rar">レア度が高い順</option><option value="new">新しく手に入れた順</option><option value="cnt">引いた回数が多い順</option><option value="name">名前順</option><option value="area">エリア順</option></select>
+</div>
+<div class="chips seg" id="downed"><button data-o="all" aria-pressed="true">すべて</button><button data-o="have" aria-pressed="false">持っている</button><button data-o="not" aria-pressed="false">まだ</button></div>
+<div class="chips" id="drar"></div>
+<div class="chips" id="dregions"></div>
+<details class="rd" style="margin:4px 0 12px"><summary>エリア別の収集率</summary><div class="prog" id="prog" style="margin-top:8px"></div></details>
 <div class="grid" id="dex"></div>
-<p class="note" style="margin-top:18px">※掲載キャストが登録されるまでは架空のサンプルを表示しています。集めたカードはこのブラウザ内に保存されます。</p>
+<p class="note" style="margin-top:18px">※掲載キャストが登録されるまでは架空のサンプルを表示しています。</p>
 </section>
 
 <section id="v-apply" hidden>
