@@ -15,7 +15,15 @@
 </head>
 <body data-page="public">
 <div class="wrap">
-<header><div><h1>キャストガチャ</h1><p>全国の夜の街から、まだ知らないキャストに出会える</p></div><div class="note" id="tot"></div></header>
+<header class="hero">
+  <div class="logo"><span class="spk" aria-hidden="true">✦</span><h1>キャストガチャ</h1><span class="spk s2" aria-hidden="true">✦</span></div>
+  <p class="tagline">全国の夜の街から、<wbr>まだ知らないキャストに<wbr>出会える</p>
+  <div class="stats" id="tot">
+    <div class="stat"><b id="sCast">-</b><span>収録キャスト<i id="sSample" hidden>サンプル</i></span></div>
+    <div class="stat"><b id="sDex">-</b><span>図鑑</span></div>
+    <div class="stat"><b id="sPull">-</b><span>引いた回数</span></div>
+  </div>
+</header>
 <nav role="tablist">
   <button role="tab" data-v="gacha" aria-selected="true">ガチャ</button>
   <button role="tab" data-v="dex">図鑑</button>

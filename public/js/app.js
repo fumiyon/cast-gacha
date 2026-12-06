@@ -53,7 +53,7 @@ function card(c,f,o={}){
   <div class="foot"><div class="nm">${esc(c.name)}</div><div class="st">${esc(c.store)} ・ ${esc(c.area)}</div></div></${tag}>`;
 }
 const best=id=>byId[id]&&byId[id].rar||'N';
-function total(){$('#tot').textContent=`収録 ${CAST.length}人${REAL.length?'':'(サンプル表示中)'} / 引いた回数 ${S.pulls}`}
+function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set('#sCast',CAST.length+'人');set('#sDex',`${own}/${CAST.length}`);set('#sPull',S.pulls.toLocaleString()+'回');const sm=$('#sSample');if(sm)sm.hidden=!!REAL.length}
 
 /* tabs */
 function show(v){
@@ -359,7 +359,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
   const cfg=CONFIG&&CONFIG.firebase;
   if(!cfg||!cfg.apiKey){console.warn('Firebase未設定: js/config.js を編集してください');if(IS_ADMIN_PAGE)$('#lgmsg').textContent='Firebaseの設定がまだです(js/config.js)';return}
   let live=false;
-  const showErr=m=>{const t=$('#tot');if(t&&!REAL.length)t.textContent='キャストを読み込めませんでした('+m+')。再読み込みしてください'};
+  const showErr=m=>{const t=$('#tot');if(t&&!REAL.length){t.classList.add('err');t.textContent='キャストを読み込めませんでした('+m+')。再読み込みしてください'}};
   /* SDKを待たずに、公開データをREST APIで先に読み込む(SDKが動かない環境でも表示できるように) */
   (async()=>{try{
     const val=v=>v==null?'':'stringValue' in v?v.stringValue:'integerValue' in v?Number(v.integerValue):'doubleValue' in v?v.doubleValue:'';
