@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>キャストガチャ</title>
+<title>NIGHT MUSE | 全国のキャストに出会える夜の総合サイト</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
-<meta name="description" content="全国の夜の街から、まだ知らないキャストに出会えるガチャ。無料・登録なしで遊べます。">
-<meta property="og:title" content="キャストガチャ">
-<meta property="og:description" content="全国の夜の街から、まだ知らないキャストに出会えるガチャ。">
+<meta name="description" content="全国のキャバクラのキャストを探せる総合サイト。相性診断で好みのキャストを見つけたり、ガチャで出会ったり。無料・登録なし。">
+<meta property="og:title" content="NIGHT MUSE">
+<meta property="og:description" content="全国のキャストに出会える夜の総合サイト。相性診断・キャスト検索・ガチャ。">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/css/style.css">
@@ -16,22 +16,50 @@
 <body data-page="public">
 <div class="wrap">
 <header class="hero">
-  <div class="logo"><span class="spk" aria-hidden="true">✦</span><h1>キャストガチャ</h1><span class="spk s2" aria-hidden="true">✦</span></div>
-  <p class="tagline">全国の夜の街から、<wbr>まだ知らないキャストに<wbr>出会える</p>
+  <div class="logo"><span class="spk" aria-hidden="true">✦</span><h1>NIGHT MUSE</h1><span class="spk s2" aria-hidden="true">✦</span></div>
+  <p class="tagline">全国のキャストに出会える、<wbr>夜の総合サイト</p>
   <div class="stats" id="tot">
     <div class="stat"><b id="sCast">-</b><span>収録キャスト<i id="sSample" hidden>サンプル</i></span></div>
-    <div class="stat"><b id="sDex">-</b><span>図鑑</span></div>
-    <div class="stat"><b id="sPull">-</b><span>引いた回数</span></div>
+    <div class="stat"><b id="sStore">-</b><span>掲載店舗</span></div>
+    <div class="stat"><b id="sArea">-</b><span>エリア</span></div>
   </div>
 </header>
 <nav role="tablist">
-  <button role="tab" data-v="gacha" aria-selected="true">ガチャ</button>
-  <button role="tab" data-v="dex">図鑑</button>
-  <button role="tab" data-v="battle">対戦<sup class="beta">試作</sup></button>
+  <button role="tab" data-v="home" aria-selected="true">ホーム</button>
+  <button role="tab" data-v="cast" aria-selected="false">探す</button>
+  <button role="tab" data-v="shindan" aria-selected="false">診断</button>
+  <button role="tab" data-v="gacha" aria-selected="false">ガチャ</button>
+  <button role="tab" data-v="dex" aria-selected="false">図鑑</button>
+  <button role="tab" data-v="battle" hidden>対戦</button>
 </nav>
 
 
-<section id="v-gacha">
+<section id="v-home">
+<div class="hentry">
+  <button type="button" class="he he-sd" data-go="shindan"><i>✦</i><b>キャスト相性診断</b><small>いくつかの質問に答えるだけで、好みに合うキャストがわかる</small></button>
+  <button type="button" class="he" data-go="cast"><i>⌕</i><b>キャストを探す</b><small>エリア・お店・タイプで検索</small></button>
+  <button type="button" class="he" data-go="gacha"><i>◆</i><b>ガチャで出会う</b><small>まだ知らないキャストとランダムに出会う</small></button>
+</div>
+<div class="hsec"><div class="hsh"><h2>新着キャスト</h2><button type="button" class="hmore" data-go="cast">すべて見る</button></div><div class="hscroll" id="hnew"></div></div>
+<div class="hsec"><div class="hsh"><h2>エリアから探す</h2></div><div class="chips" id="hareas"></div></div>
+<div class="hsec"><div class="hsh"><h2>お店から探す</h2></div><div class="hstores" id="hstores"></div></div>
+<div class="hsec"><div class="hsh"><h2>タイプから探す</h2></div><div class="chips" id="htags"></div></div>
+</section>
+
+<section id="v-cast" hidden>
+<h2 style="margin:0 0 10px;font-size:26px">キャストを探す</h2>
+<div class="dxctl"><input id="cq" type="search" placeholder="源氏名・店名・エリア・タイプで検索" aria-label="キャスト検索"><select id="csort" aria-label="並び替え"><option value="new">新着順</option><option value="name">名前順</option></select></div>
+<details class="dfilt" id="cfilt"><summary><span>絞り込み</span><span class="fsum" id="cfsum">すべて表示</span></summary>
+<div class="fbody"><div class="flbl">エリア</div><div class="chips" id="cregions"></div><div class="flbl">タイプ</div><div class="chips" id="ctags"></div><button type="button" id="creset" class="freset">条件をリセット</button></div></details>
+<p class="note" id="ccount" style="margin:6px 0 10px"></p>
+<div class="pgrid" id="clist"></div>
+</section>
+
+<section id="v-shindan" hidden>
+<div class="sd" id="sd"></div>
+</section>
+
+<section id="v-gacha" hidden>
 <div class="panel stage">
   <div class="stack" id="stack"></div>
   <div class="ctrl">
@@ -131,12 +159,13 @@
 <section id="v-apply" hidden>
 <div class="apply">
 <form id="af" class="panel" novalidate>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:26px">キャスト掲載申請</h2><button type="button" id="apBack" style="min-height:36px;padding:4px 12px;font-size:13px">ガチャに戻る</button></div>
-  <p class="note" style="margin:0">本人とお店の両方の同意がある場合だけ申請できます。運営が確認して承認すると、ガチャに登場します。</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:26px">キャスト掲載申請</h2><button type="button" id="apBack" style="min-height:36px;padding:4px 12px;font-size:13px">トップに戻る</button></div>
+  <p class="note" style="margin:0">本人とお店の両方の同意がある場合だけ申請できます。運営が確認して承認すると、サイトとガチャに掲載されます。</p>
   <div class="two"><label>源氏名<input name="name" maxlength="16" required></label><label>店名<input name="store" maxlength="30" required></label></div>
   <div class="two"><label>都道府県<select name="pref" id="pref" required></select></label><label>エリア(街)<input name="area" maxlength="20" placeholder="例: 錦" required></label></div>
   <div class="two"><label>Instagram(@なし)<input name="ig" maxlength="30" autocomplete="off"></label><label>TikTok(@なし)<input name="tt" maxlength="30" autocomplete="off"></label></div>
   <label>ひと言(30文字まで)<input name="msg" maxlength="30"></label>
+  <div class="tagpick"><div class="ptl">あなたのタイプ <span class="note">5つまで(相性診断で使われます)</span></div><div class="chips" id="atags"></div></div>
   <label>メールアドレス(運営からの連絡用・公開されません)<input name="email" type="email" maxlength="100" autocomplete="email" inputmode="email" placeholder="example@mail.com"></label>
   <div class="ptbox"><div class="ptl">写真を2枚 <span class="note">普段の写真と、とっておきの1枚(ドレス・イベントなど)。写真1はノーマルのカードに、写真2のレア度は管理人が決めます。</span></div>
   <div class="ptiers two" id="ptiers"></div></div>
@@ -153,7 +182,7 @@
 </section>
 <section id="v-appeal" hidden>
 <form id="apform" class="panel" novalidate style="display:grid;gap:12px;max-width:620px">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:26px">レア度への異議申し立て</h2><button type="button" id="apBack2" style="min-height:36px;padding:4px 12px;font-size:13px">ガチャに戻る</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:26px">レア度への異議申し立て</h2><button type="button" id="apBack2" style="min-height:36px;padding:4px 12px;font-size:13px">トップに戻る</button></div>
   <p class="note" style="margin:0">2枚目のカードのレア度は管理人の独断と偏見で決めています。納得できない場合は、ここから見直しを申し立てられます。運営が確認して、必要があれば変更します。</p>
   <label style="display:grid;gap:4px;font-size:14px">対象のキャスト<select name="cast" id="apcast"></select></label>
   <label style="display:grid;gap:4px;font-size:14px">希望するレア度(任意)<select name="want"><option value="">特になし</option><option value="SILVER">シルバー</option><option value="GOLD">ゴールド</option><option value="KIRA">キラ</option><option value="HOLO">ホロ</option><option value="PRISM">プリズム</option><option value="SECRET">シークレット</option></select></label>

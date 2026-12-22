@@ -21,14 +21,17 @@ const SUR='桜井,月城,白石,星野,水瀬,紅,天音,九条,黒瀬,夏目,�
 const STORE='Club Lumière,Lounge Étoile,Club Velvet,Club Aurora,Lounge Muse,Club Celeste,Club Opal,Lounge Lilac,Club Sirius,Club Ciel'.split(',');
 const MSG='今夜もかんぱいしよ!,お酒よりおしゃべりが好き,この街の夜景が自慢です,ダーツなら負けません,カラオケのデュエット募集中,地元のおいしいお店知ってます,ゆっくり飲むのが好き,笑顔で待ってます,ネイルは毎週チェンジ派,出張で来たらぜひ寄ってね'.split(',');
 const STIER=['SECRET','PRISM','PRISM','HOLO','HOLO','HOLO','KIRA','KIRA','KIRA','KIRA','GOLD','GOLD','GOLD','GOLD','GOLD','GOLD','SILVER','SILVER','SILVER','SILVER','SILVER','SILVER','SILVER','SILVER'];
-const SAMPLE=NAMES.map((nm,n)=>{const [pref,area]=SAREA[n%SAREA.length];const r=regionOf(pref);const r0=STIER[(n*7)%NAMES.length]||'N';return{rar:r0,tiers:r0=='N'?['N','SILVER']:['N',r0],id:'s'+n,name:SUR[(n*7)%SUR.length]+' '+nm,pref,area,store:STORE[(n*3)%STORE.length],msg:MSG[(n*5)%MSG.length],r:r.id,i:n,ig:'',tt:'',photo:''}});
+/* キャストのタイプ(本人が申請時に選ぶ・最大5つ) */
+const TAGS=['癒し系','元気系','大人っぽい','かわいい系','クール','天然','聞き上手','話し上手','盛り上げ上手','お酒好き','お酒は控えめ','グルメ','旅行','アニメ・ゲーム','スポーツ','美容・ファッション'];
+const okTags=v=>Array.isArray(v)?[...new Set(v.filter(t=>TAGS.includes(t)))].slice(0,5):[];
+const SAMPLE=NAMES.map((nm,n)=>{const [pref,area]=SAREA[n%SAREA.length];const r=regionOf(pref);const r0=STIER[(n*7)%NAMES.length]||'N';return{rar:r0,tiers:r0=='N'?['N','SILVER']:['N',r0],id:'s'+n,name:SUR[(n*7)%SUR.length]+' '+nm,pref,area,store:STORE[(n*3)%STORE.length],msg:MSG[(n*5)%MSG.length],r:r.id,i:n,ig:'',tt:'',photo:'',tags:[TAGS[n%6],TAGS[6+n%3],TAGS[9+(n*5)%7]]}});
 let REAL=[],ALL=[],CASTS=[],CAST=[],byId={};
 /* 1人のキャストにレア度ごとのカードがある。写真がないレア度は、ひとつ下のレア度の写真を使う */
 const tierPhoto=(c,t)=>{if(c.photos&&okPhoto(c.photos[t]))return c.photos[t];return okPhoto(c.photo)?c.photo:''};
 const tiersOf=c=>{if(Array.isArray(c.tiers)&&c.tiers.length)return c.tiers;const k=FORD.filter(t=>c.photos&&okPhoto(c.photos[t]));return k.length?k:[FORD.includes(c.rar)?c.rar:'N']};
 const expand=list=>list.flatMap(c=>tiersOf(c).map(t=>({...c,id:c.id+':'+t,castId:c.id,rar:t,photo:tierPhoto(c,t)})));
 function migrateOwn(list){let ch=false;for(const c of list){const o=S.own[c.id];if(o){const k=c.id+':'+(c.rar||'N');if(!S.own[k])S.own[k]=o;delete S.own[c.id];ch=true}}if(ch)save()}
-function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);const noMap=new Map(CASTS.map((c,i)=>[c.id,i+1]));CAST.forEach(x=>x.no=noMap.get(x.castId)||0);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(!$('#v-dex').hidden)renderDex()}
+function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);const noMap=new Map(CASTS.map((c,i)=>[c.id,i+1]));CAST.forEach(x=>x.no=noMap.get(x.castId)||0);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(!$('#v-dex').hidden)renderDex();if(typeof renderSite=='function')renderSite()}
 
 const FIN=[['SECRET',.15,'シークレット','#ffe9a8'],['PRISM',.55,'プリズム','#ff7ab6'],['HOLO',1.8,'ホロ','#7bf0d9'],['KIRA',3.5,'キラ','#ff9ac8'],['GOLD',8,'ゴールド','#e8c46a'],['SILVER',16,'シルバー','#d4dbe6'],['N',70,'ノーマル','#7f7a85']];
 const FORD=['N','SILVER','GOLD','KIRA','HOLO','PRISM','SECRET'];
@@ -59,13 +62,13 @@ function card(c,f,o={}){
   <div class="foot"><div class="nm">${esc(c.name)}</div><div class="st">${esc(c.store)} ・ ${esc(c.area)}</div>${c.no?`<span class="cno">No.${String(c.no).padStart(3,'0')}</span>`:''}</div></${tag}>`;
 }
 const best=id=>byId[id]&&byId[id].rar||'N';
-function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set('#sCast',CASTS.length+'人');set('#sDex',`${own}/${CAST.length}`);set('#sPull',S.pulls.toLocaleString()+'回');const sm=$('#sSample');if(sm)sm.hidden=!!REAL.length}
+function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set('#sCast',CASTS.length+'人');set('#sDex',`${own}/${CAST.length}`);set('#sPull',S.pulls.toLocaleString()+'回');set('#sStore',new Set(CASTS.map(c=>c.store)).size+'店');set('#sArea',new Set(CASTS.map(c=>c.pref+c.area)).size+'エリア');const sm=$('#sSample');if(sm)sm.hidden=!!REAL.length}
 
 /* tabs */
 function show(v){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==v));
-  document.body.classList.toggle('inbattle',v=='battle'&&!!$('#bplay')&&!$('#bplay').hidden);['gacha','dex','battle','apply','appeal','admin'].forEach(x=>{const e=$('#v-'+x);if(e)e.hidden=x!=v});const ft=$('#foot');if(ft)ft.hidden=v=='apply'||v=='appeal'||v=='admin';
-  if(v=='dex')renderDex();if(v=='battle'&&typeof renderLobby=='function')renderLobby();if(v=='apply')renderPrev();if(v=='admin')renderAdmin();
+  document.body.classList.toggle('inbattle',v=='battle'&&!!$('#bplay')&&!$('#bplay').hidden);['home','cast','shindan','gacha','dex','battle','apply','appeal','admin'].forEach(x=>{const e=$('#v-'+x);if(e)e.hidden=x!=v});const ft=$('#foot');if(ft)ft.hidden=v=='apply'||v=='appeal'||v=='admin';
+  if(v=='dex')renderDex();if(v=='home'&&typeof renderHome=='function')renderHome();if(v=='cast'&&typeof renderCast=='function')renderCast();if(v=='shindan'&&typeof renderShindan=='function')renderShindan();if(v=='battle'&&typeof renderLobby=='function')renderLobby();if(v=='apply')renderPrev();if(v=='admin')renderAdmin();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
@@ -352,7 +355,7 @@ async function shareImage(c,f){
 }
 const cardNo=c=>{const i=REAL.findIndex(x=>x.id==c.castId);return i>=0?i+1:0};
 const cardUrl=c=>c._id?`${location.origin}/card/${encodeURIComponent(c._id)}?r=${c.rar}`:`${location.origin}/`;
-function shareText(c,f){const n=cardNo(c);return `キャストガチャで【${fname(f)}】${c.name}（${c.store}・${c.pref}${c.area}）のカードを開封！\n${n?`No.${n} `:''}#キャストガチャ`}
+function shareText(c,f){const n=cardNo(c);return `NIGHT MUSEのキャストガチャで【${fname(f)}】${c.name}（${c.store}・${c.pref}${c.area}）のカードを開封！\n${n?`No.${n} `:''}#キャストガチャ`}
 async function prepShare(c,f){
   if(SHARE&&SHARE.url)URL.revokeObjectURL(SHARE.url);
   const me=SHARE={c,f,ready:false};
@@ -397,7 +400,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');i
 const IS_ADMIN_PAGE=document.body.dataset.page==='admin';
 $('#pref').innerHTML='<option value="">選択</option>'+PREFS.map(p=>`<option>${p}</option>`).join('');
 let aphotos={},FB=null,MINE=[],PEND=[],renderAdmin=()=>{},adminAuth=()=>{},mineUnsub=null;
-function formData(){const f=new FormData($('#af'));const g=k=>String(f.get(k)||'').trim();return{name:g('name'),store:g('store'),pref:g('pref'),area:g('area'),ig:g('ig').replace(/^@/,''),tt:g('tt').replace(/^@/,''),msg:g('msg'),email:g('email')}}
+function formData(){const f=new FormData($('#af'));const g=k=>String(f.get(k)||'').trim();return{name:g('name'),store:g('store'),pref:g('pref'),area:g('area'),ig:g('ig').replace(/^@/,''),tt:g('tt').replace(/^@/,''),msg:g('msg'),email:g('email'),tags:okTags(f.getAll('tags'))}}
 const SLOTS=[['p1','写真1','普段の写真'],['p2','写真2','とっておきの1枚']];
 let pvTier='p1';
 function renderPrev(){const d=formData();$('#apv').innerHTML=card({id:'pv',i:7,name:d.name||'源氏名',store:d.store||'店名',pref:d.pref||'都道府県',area:d.area||'エリア',photo:aphotos[pvTier]||aphotos.p1||aphotos.p2||''},'N');
@@ -421,8 +424,9 @@ $('#af').onsubmit=async e=>{
     const uid=auth.currentUser.uid,id=F.doc(F.collection(fs,'applications')).id;
     const photoPaths={};
     for(const [t,l] of SLOTS){if(!aphotos[t])continue;amsg(`写真を送信中…(${l})`);const blob=await (await fetch(aphotos[t])).blob();const path=`photos/${id}_${t.slice(1)}.jpg`;await F.uploadBytes(F.sref(st,path),blob,{contentType:'image/jpeg'});photoPaths[t]=path}
-    await F.setDoc(F.doc(fs,'applications',id),{...d,photoPaths,uid,status:'pending',at:Date.now(),consent:true});
-    $('#af').reset();aphotos={};pvTier='p1';renderPrev();amsg('申請しました。運営が確認して承認するとガチャに登場します。');
+    const base={...d,photoPaths,uid,status:'pending',at:Date.now(),consent:true};if(!base.tags.length)delete base.tags;
+    try{await F.setDoc(F.doc(fs,'applications',id),base)}catch(err){if(base.tags&&err.code=='permission-denied'){delete base.tags;await F.setDoc(F.doc(fs,'applications',id),base)}else throw err}
+    $('#af').reset();aphotos={};pvTier='p1';renderPrev();amsg('申請しました。運営が確認して承認すると掲載されます。');
     watchMine();
   }catch(err){console.error(err);amsg('申請できませんでした。時間をおいてもう一度お試しください。',1)}
   $('#asub').disabled=false;
@@ -461,9 +465,9 @@ const okP=v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v);
 function parseCast(d){
   const x=d.data();if(!x)return null;
   const pref=str(x.pref,5),r=regionOf(pref);if(!r||!str(x.name,16))return null;
-  return{id:'g_'+d.id,_id:d.id,name:str(x.name,16),store:str(x.store,30),pref,area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photo:okPhoto(x.photo)?x.photo:'',photos:pmap(x.photos,okPhoto),photoPaths:pmap(x.photoPaths,v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v)),photoPath:str(x.photoPath,100),appId:str(x.appId,64),rar:FORD.includes(x.rar)?x.rar:'N',r:r.id,i:hashI(d.id),at:Number(x.at)||0,hidden:x.hidden===true};
+  return{id:'g_'+d.id,_id:d.id,name:str(x.name,16),store:str(x.store,30),pref,area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photo:okPhoto(x.photo)?x.photo:'',photos:pmap(x.photos,okPhoto),photoPaths:pmap(x.photoPaths,v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v)),photoPath:str(x.photoPath,100),appId:str(x.appId,64),tags:okTags(x.tags),rar:FORD.includes(x.rar)?x.rar:'N',r:r.id,i:hashI(d.id),at:Number(x.at)||0,hidden:x.hidden===true};
 }
-function parseApp(d){const x=d.data()||{};return{_id:d.id,name:str(x.name,16),store:str(x.store,30),pref:str(x.pref,5),area:str(x.area,20),msg:str(x.msg,30),email:okEmail(x.email)?x.email:'',ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photoPaths:pmap(x.photoPaths,okP,['p1','p2',...FORD]),photoPath:str(x.photoPath,100),photo:'',status:str(x.status,12),at:Number(x.at)||0}}
+function parseApp(d){const x=d.data()||{};return{_id:d.id,name:str(x.name,16),store:str(x.store,30),pref:str(x.pref,5),area:str(x.area,20),msg:str(x.msg,30),email:okEmail(x.email)?x.email:'',ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photoPaths:pmap(x.photoPaths,okP,['p1','p2',...FORD]),photoPath:str(x.photoPath,100),photo:'',status:str(x.status,12),at:Number(x.at)||0,tags:okTags(x.tags)}}
 
 /* ---------- 運営ページ ---------- */
 if(IS_ADMIN_PAGE){
@@ -508,7 +512,7 @@ if(IS_ADMIN_PAGE){
       t.disabled=true;
       try{const photos={},photoPaths={};
         for(const [p,path] of Object.entries(paths)){const tier=p=='p1'?'N':(pick[p]||'GOLD');const u=(PH[ok]&&PH[ok][p])||await F.getDownloadURL(F.sref(st,path)).catch(()=>'');if(u){photos[tier]=u;photoPaths[tier]=path}}
-        await F.setDoc(F.doc(fs,'casts',ok),{name:a.name,store:a.store,pref:a.pref,area:a.area,ig:a.ig||'',tt:a.tt||'',msg:a.msg||'',photos,photoPaths,appId:ok,at:Date.now()});
+        await F.setDoc(F.doc(fs,'casts',ok),{name:a.name,store:a.store,pref:a.pref,area:a.area,ig:a.ig||'',tt:a.tt||'',msg:a.msg||'',tags:a.tags||[],photos,photoPaths,appId:ok,at:Date.now()});
         await F.updateDoc(F.doc(fs,'applications',ok),{status:'approved'});
       }catch(err){console.error(err);t.disabled=false;alertBox('承認できませんでした。もう一度お試しください。')}
       return}
@@ -545,6 +549,7 @@ if(IS_ADMIN_PAGE){
       <div class="two"><label>都道府県<select name="pref">${PREFS.map(p=>`<option ${p==c.pref?'selected':''}>${p}</option>`).join('')}</select></label><label>エリア(街)<input name="area" maxlength="20" value="${esc(c.area)}"></label></div>
       <div class="two"><label>Instagram(@なし)<input name="ig" maxlength="30" value="${esc(c.ig||'')}"></label><label>TikTok(@なし)<input name="tt" maxlength="30" value="${esc(c.tt||'')}"></label></div>
       <label>ひと言(30文字まで)<input name="msg" maxlength="30" value="${esc(c.msg||'')}"></label>
+      <div class="tagpick"><div class="ptl">タイプ <span class="note">5つまで</span></div><div class="chips">${TAGS.map(t=>`<label class="tchip"><input type="checkbox" name="tags" value="${esc(t)}" ${(c.tags||[]).includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div></div>
       <p class="note" id="edmail" style="margin:0"></p>
       <p id="edmsg" role="status" style="margin:0;min-height:1.4em"></p>
       <div class="btns"><button class="main" type="submit" id="edsave">保存する</button><button type="button" id="mx">閉じる</button></div>
@@ -562,7 +567,8 @@ if(IS_ADMIN_PAGE){
   async function saveEdit(e){
     e.preventDefault();if(!ED||!FB)return;
     const f=new FormData($('#edform')),g=k=>String(f.get(k)||'').trim(),msg=t=>{$('#edmsg').textContent=t};
-    const d={name:g('name'),store:g('store'),pref:g('pref'),area:g('area'),ig:g('ig').replace(/^@/,''),tt:g('tt').replace(/^@/,''),msg:g('msg')};
+    const d={name:g('name'),store:g('store'),pref:g('pref'),area:g('area'),ig:g('ig').replace(/^@/,''),tt:g('tt').replace(/^@/,''),msg:g('msg'),tags:okTags(f.getAll('tags'))};
+    if(f.getAll('tags').length>5)return msg('タイプは5つまでです');
     if(!d.name||!d.store||!d.area||!PREFS.includes(d.pref))return msg('源氏名・店名・都道府県・エリアは必須です');
     if(d.ig&&!okHandle(d.ig))return msg('Instagramは英数字・ピリオド・アンダーバーで入力してください');
     if(d.tt&&!okHandle(d.tt))return msg('TikTokは英数字・ピリオド・アンダーバーで入力してください');
@@ -617,7 +623,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
   const showErr=m=>{const t=$('#tot');if(t&&!REAL.length){t.classList.add('err');t.textContent='キャストを読み込めませんでした('+m+')。再読み込みしてください'}};
   /* SDKを待たずに、公開データをREST APIで先に読み込む(SDKが動かない環境でも表示できるように) */
   (async()=>{try{
-    const val=v=>{if(v==null)return '';if('booleanValue' in v)return v.booleanValue;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return Number(v.integerValue);if('doubleValue' in v)return v.doubleValue;if('mapValue' in v){const o={};for(const [k,x] of Object.entries(v.mapValue.fields||{}))o[k]=val(x);return o}return ''};
+    const val=v=>{if(v==null)return '';if('booleanValue' in v)return v.booleanValue;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return Number(v.integerValue);if('doubleValue' in v)return v.doubleValue;if('arrayValue' in v)return (v.arrayValue.values||[]).map(val);if('mapValue' in v){const o={};for(const [k,x] of Object.entries(v.mapValue.fields||{}))o[k]=val(x);return o}return ''};
     const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/casts?pageSize=300&key=${encodeURIComponent(cfg.apiKey)}`);
     if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();if(live)return;
@@ -640,8 +646,8 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
 /* ---------- 画面切り替え・年齢確認 ---------- */
 $('#toApply').onclick=()=>{show('apply');scrollTo(0,0)};
 $('#toAppeal').onclick=()=>{show('appeal');scrollTo(0,0)};
-$('#apBack2').onclick=()=>{show('gacha');scrollTo(0,0)};
-$('#apBack').onclick=()=>{show('gacha');scrollTo(0,0)};
+$('#apBack2').onclick=()=>{show('home');scrollTo(0,0)};
+$('#apBack').onclick=()=>{show('home');scrollTo(0,0)};
 if(CONFIG&&CONFIG.contact){const c=$('#contact');if(c){c.textContent=`掲載停止・お問い合わせ: ${CONFIG.contact}`;c.hidden=false}}
 if(IS_ADMIN_PAGE){document.querySelector('nav').hidden=true;show('admin')}
 else{
@@ -956,4 +962,95 @@ function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length
   const e=$('#bend');e.hidden=!R.over;$('#bff').hidden=R.over;$('#bclock').classList.toggle('done',R.over);
   if(R.over&&!BG.ended){BG.ended=true;clearInterval(btimer);const w=R.res;$('#bsec').textContent=w=='win'?'WIN':w=='lose'?'LOSE':'DRAW';e.innerHTML=`<div class="bfin ${w}">${w=='win'?'あなたの勝ち!':w=='lose'?'あなたの負け…':'引き分け'}</div><p class="note">${R.ff=='me'?'あなたが降参しました':R.ff=='op'?'相手が降参しました':`残りHP ${me.hp} 対 ${op.hp}(${n}ターン)${Math.max(0,me.hp)==Math.max(0,op.hp)&&w!='draw'?` ・ 同点のため与えたダメージで判定(${me.dealt} 対 ${op.dealt})`:''}`}</p><button type="button" class="bbig on" id="bagain">デッキに戻る</button>`;
     if(w=='win'){fanfare(6);burst(120,['#ffe9a8','#ff7ab6','#fff'])}$('#bagain').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}}
+/* ===================== 総合サイト: タイプ・ホーム・キャスト検索・相性診断 ===================== */
+function castTile(c,extra=''){const ph=tierPhoto(c,'N');return `<button type="button" class="ctl" data-cast="${esc(c.id)}"><div class="ctl-ph">${okPhoto(ph)?`<img alt="" loading="lazy" src="${esc(ph)}">`:portrait(c)}${extra}</div><div class="ctl-b"><b>${esc(c.name)}</b><small>${esc(c.store)}・${esc(c.area)}</small>${(c.tags||[]).length?`<div class="ctl-t">${c.tags.slice(0,3).map(t=>`<i>${esc(t)}</i>`).join('')}</div>`:''}</div></button>`}
+function openProfile(id){const c=CASTS.find(x=>x.id==id);if(!c)return;const ph=tierPhoto(c,'N');
+  $('#mbox').innerHTML=`<div class="prof"><div class="prof-ph">${okPhoto(ph)?`<img alt="" src="${esc(ph)}">`:portrait(c)}</div><div>
+  <div class="mh"><h3>${esc(c.name)}</h3>${snsIcons(c).replace('class="dsns"','class="msns"')}</div>
+  <div class="cp">「${esc(c.msg||'よろしくお願いします')}」</div>
+  <dl><dt>お店</dt><dd>${esc(c.store)}</dd><dt>エリア</dt><dd>${esc(c.pref)}・${esc(c.area)}</dd></dl>
+  ${(c.tags||[]).length?`<div class="ptags">${c.tags.map(t=>`<button type="button" class="ptag" data-tagq="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
+  <div class="btns"><button class="main" type="button" id="pgacha">このエリアのガチャを引く</button><button type="button" id="mx">閉じる</button></div>
+  ${REAL.length?'':'<p class="note">架空のサンプルキャストです。</p>'}</div></div>`;
+  $('#modal').hidden=false;$('#mx').onclick=()=>{$('#modal').hidden=true};
+  $('#pgacha').onclick=()=>{$('#modal').hidden=true;region=c.r;drawChips();show('gacha');scrollTo(0,0)};
+  $('#mbox').querySelectorAll('[data-tagq]').forEach(b=>b.onclick=()=>{$('#modal').hidden=true;CF={...CF,tag:b.dataset.tagq,q:''};show('cast');scrollTo(0,0)})}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-cast]');if(t&&!t.closest('#mbox')){e.preventDefault();openProfile(t.dataset.cast)}
+  const g=e.target.closest('[data-go]');if(g){show(g.dataset.go);scrollTo(0,0)}});
+
+/* ホーム */
+function renderHome(){if(!$('#v-home'))return;
+  const list=CASTS.slice().sort((a,b)=>(b.at||0)-(a.at||0)||b.i-a.i).slice(0,10);
+  $('#hnew').innerHTML=list.map(c=>castTile(c)).join('')||'<p class="note">まだ掲載キャストがいません</p>';
+  const rc={};CASTS.forEach(c=>rc[c.r]=(rc[c.r]||0)+1);
+  $('#hareas').innerHTML=REGIONS.filter(r=>rc[r.id]).map(r=>`<button type="button" data-hr="${r.id}">${r.n}<i>${rc[r.id]}</i></button>`).join('');
+  const sc={};CASTS.forEach(c=>{const k=c.store+'\t'+c.pref+'・'+c.area;sc[k]=(sc[k]||0)+1});
+  $('#hstores').innerHTML=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,n])=>{const [st,ar]=k.split('\t');return `<button type="button" class="hst" data-hs="${esc(st)}"><b>${esc(st)}</b><small>${esc(ar)} ・ ${n}人</small></button>`}).join('');
+  const tc={};CASTS.forEach(c=>(c.tags||[]).forEach(t=>tc[t]=(tc[t]||0)+1));
+  $('#htags').innerHTML=TAGS.filter(t=>tc[t]).map(t=>`<button type="button" data-ht="${esc(t)}">${esc(t)}<i>${tc[t]}</i></button>`).join('')||'<p class="note">タイプが登録されると表示されます</p>'}
+if($('#v-home')){
+  $('#hareas').onclick=e=>{const b=e.target.closest('[data-hr]');if(b){CF={q:'',reg:b.dataset.hr,tag:''};show('cast');scrollTo(0,0)}};
+  $('#hstores').onclick=e=>{const b=e.target.closest('[data-hs]');if(b){CF={q:b.dataset.hs,reg:'all',tag:''};show('cast');scrollTo(0,0)}};
+  $('#htags').onclick=e=>{const b=e.target.closest('[data-ht]');if(b){CF={q:'',reg:'all',tag:b.dataset.ht};show('cast');scrollTo(0,0)}};
+}
+
+/* キャストを探す */
+let CF={q:'',reg:'all',tag:''};
+function renderCast(){if(!$('#v-cast'))return;$('#cq').value=CF.q;
+  const rc={};CASTS.forEach(c=>rc[c.r]=(rc[c.r]||0)+1);
+  $('#cregions').innerHTML=[['all','すべて'],...REGIONS.filter(r=>rc[r.id]).map(r=>[r.id,r.n])].map(([id,n])=>`<button type="button" data-cr="${id}" aria-pressed="${CF.reg==id}">${n}</button>`).join('');
+  $('#ctags').innerHTML=[['','すべて'],...TAGS.map(t=>[t,t])].map(([k,n])=>`<button type="button" data-ct="${esc(k)}" aria-pressed="${CF.tag==k}">${esc(n)}</button>`).join('');
+  const q=CF.q.trim().toLowerCase(),srt=$('#csort').value;
+  const list=CASTS.filter(c=>(CF.reg=='all'||c.r==CF.reg)&&(!CF.tag||(c.tags||[]).includes(CF.tag))&&(!q||(c.name+c.store+c.pref+c.area+(c.tags||[]).join('')).toLowerCase().includes(q)))
+    .sort(srt=='name'?(a,b)=>a.name.localeCompare(b.name,'ja'):(a,b)=>(b.at||0)-(a.at||0)||b.i-a.i);
+  const sum=[CF.reg!='all'&&(REGIONS.find(r=>r.id==CF.reg)||{}).n,CF.tag].filter(Boolean);$('#cfsum').textContent=sum.join('・')||'すべて表示';if(sum.length)$('#cfilt').open=true;
+  $('#ccount').textContent=`${list.length}人`+(REAL.length?'':'(架空のサンプル)');
+  if(!list.length){$('#clist').innerHTML='<div class="empty" style="grid-column:1/-1">条件に合うキャストがいません</div>';return}
+  chunked($('#clist'),list,c=>castTile(c),24)}
+if($('#v-cast')){
+  $('#cq').oninput=debounce(()=>{CF.q=$('#cq').value;renderCast()});$('#csort').onchange=renderCast;
+  $('#cregions').onclick=e=>{const b=e.target.closest('[data-cr]');if(b){CF.reg=b.dataset.cr;renderCast()}};
+  $('#ctags').onclick=e=>{const b=e.target.closest('[data-ct]');if(b){CF.tag=b.dataset.ct;renderCast()}};
+  $('#creset').onclick=()=>{CF={q:'',reg:'all',tag:''};renderCast()};
+}
+
+/* キャスト相性診断: 好みの答えをタイプに置きかえて、キャストのタイプと照らし合わせる */
+const SDQ=[
+  {q:'お店ではどんな時間を過ごしたい?',a:[['ワイワイ盛り上がりたい',{'盛り上げ上手':3,'元気系':2,'お酒好き':1}],['ゆっくり落ち着いて飲みたい',{'癒し系':3,'聞き上手':2,'大人っぽい':1}],['会話をじっくり楽しみたい',{'話し上手':3,'大人っぽい':2,'聞き上手':1}],['とにかく癒されたい',{'癒し系':3,'天然':2,'かわいい系':1}]]},
+  {q:'好きな雰囲気は?',a:[['かわいい系',{'かわいい系':3,'元気系':1}],['大人っぽい・綺麗系',{'大人っぽい':3,'クール':1}],['クールでかっこいい',{'クール':3,'大人っぽい':1}],['ふんわり天然',{'天然':3,'癒し系':1}]]},
+  {q:'会話はどっちが好き?',a:[['話を聞いてほしい',{'聞き上手':3,'癒し系':1}],['話をしてほしい',{'話し上手':3,'盛り上げ上手':1}],['一緒にはしゃぎたい',{'盛り上げ上手':3,'元気系':2}]]},
+  {q:'お酒はどれくらい飲む?',a:[['がっつり飲みたい',{'お酒好き':3,'盛り上げ上手':1}],['ほどほどに',{'お酒好き':1}],['あまり飲まない',{'お酒は控えめ':3}]]},
+  {q:'共通の話題があると嬉しいのは?',a:[['グルメ',{'グルメ':3}],['旅行',{'旅行':3}],['アニメ・ゲーム',{'アニメ・ゲーム':3}],['スポーツ',{'スポーツ':3}],['美容・ファッション',{'美容・ファッション':3}],['特にない',{}]]},
+  {q:'どのエリアで探す?',area:true}];
+const SDTYPE=[[['癒し系','聞き上手'],'癒やされたい派','ゆったり話を聞いてもらうと元気が出るタイプ'],[['盛り上げ上手','元気系'],'ワイワイ楽しみたい派','明るい席でテンションを上げたいタイプ'],[['話し上手','大人っぽい'],'大人の会話派','落ち着いた会話を楽しみたいタイプ'],[['かわいい系','天然'],'ほっこり派','かわいらしさに癒されたいタイプ'],[['クール'],'クールビューティー派','凛とした雰囲気にひかれるタイプ']];
+let SD={step:-1,ans:[],area:'all'};
+function sdPref(){const p={};SD.ans.forEach((ai,qi)=>{const w=SDQ[qi].a&&SDQ[qi].a[ai];if(w)for(const [t,v] of Object.entries(w[1]))p[t]=(p[t]||0)+v});return p}
+function renderShindan(){const el=$('#sd');if(!el)return;
+  if(SD.step<0){el.innerHTML=`<div class="sd-intro"><div class="sd-badge">✦</div><h2>キャスト相性診断</h2><p>いくつかの質問に答えると、あなたの好みに合うキャストを探します。</p><button type="button" class="main sd-go" id="sdstart">診断をはじめる</button><p class="note">所要時間 約30秒・無料</p></div>`;$('#sdstart').onclick=()=>{SD={step:0,ans:[],area:'all'};renderShindan()};return}
+  if(SD.step<SDQ.length){const Q=SDQ[SD.step];
+    const opts=Q.area?[['all','どこでも'],...REGIONS.filter(r=>CASTS.some(c=>c.r==r.id)).map(r=>[r.id,r.n])].map(([id,n])=>`<button type="button" class="sd-o" data-area="${id}">${n}</button>`).join(''):Q.a.map(([t],i)=>`<button type="button" class="sd-o" data-i="${i}">${esc(t)}</button>`).join('');
+    el.innerHTML=`<div class="sd-q"><div class="sd-prog"><i style="width:${SD.step/SDQ.length*100}%"></i></div><p class="sd-n">Q${SD.step+1} / ${SDQ.length}</p><h2>${esc(Q.q)}</h2><div class="sd-opts">${opts}</div>${SD.step?'<button type="button" class="sd-back" id="sdback">← ひとつ戻る</button>':''}</div>`;
+    el.querySelectorAll('.sd-o').forEach(b=>b.onclick=()=>{if(b.dataset.area){SD.area=b.dataset.area}else SD.ans[SD.step]=+b.dataset.i;SD.step++;renderShindan();el.scrollIntoView({block:'start'})});
+    const bk=$('#sdback');if(bk)bk.onclick=()=>{SD.step--;renderShindan()};return}
+  const p=sdPref(),max=Math.max(1,...Object.values(p));
+  const ty=SDTYPE.map(([ts,n,d])=>[ts.reduce((s,t)=>s+(p[t]||0),0)/ts.length,n,d]).sort((a,b)=>b[0]-a[0])[0];
+  const pool=CASTS.filter(c=>SD.area=='all'||c.r==SD.area);
+  const sc=pool.map(c=>{const tg=c.tags||[];const hit=tg.filter(t=>p[t]).sort((a,b)=>p[b]-p[a]);const raw=hit.reduce((s,t)=>s+p[t],0);
+    const top=Object.values(p).sort((a,b)=>b-a).slice(0,Math.max(1,Math.min(5,tg.length||3))).reduce((s,v)=>s+v,0)||1;
+    return{c,hit,pct:Math.round(55+44*Math.min(1,raw/top)),raw:raw+(hashI(c.id+SD.ans.join(''))%10)/100}}).sort((a,b)=>b.raw-a.raw);
+  const top3=sc.slice(0,3),more=sc.slice(3,9);
+  el.innerHTML=`<div class="sd-res"><p class="sd-n">診断結果</p><div class="sd-type"><small>あなたは</small><b>${esc(ty[1])}</b><span>${esc(ty[2])}</span></div>
+  <h3>相性のいいキャスト</h3>${top3.length?`<div class="pgrid sd-top">${top3.map((x,i)=>castTile(x.c,`<span class="sd-pct">相性 ${x.pct}%</span>${i==0?'<span class="sd-best">BEST</span>':''}`)).join('')}</div>
+  <div class="sd-why">${top3.map(x=>x.hit.length?`<p><b>${esc(x.c.name)}</b>:${x.hit.slice(0,3).map(esc).join('・')}がぴったり</p>`:'').join('')}</div>`:'<p class="note">このエリアにはまだ掲載キャストがいません</p>'}
+  ${more.length?`<h3>ほかにもおすすめ</h3><div class="pgrid">${more.map(x=>castTile(x.c,`<span class="sd-pct">相性 ${x.pct}%</span>`)).join('')}</div>`:''}
+  <div class="btns sd-btns"><button type="button" class="main" id="sdshare">結果をシェア</button><button type="button" id="sdagain">もう一度診断する</button></div>
+  <p class="note">※キャスト本人が選んだタイプと、あなたの回答の近さで計算しています。${REAL.length?'':'(架空のサンプルキャストです)'}</p></div>`;
+  $('#sdagain').onclick=()=>{SD={step:0,ans:[],area:'all'};renderShindan()};
+  $('#sdshare').onclick=()=>{const t=`キャスト相性診断の結果は「${ty[1]}」でした!あなたは何派?`,u=location.origin+'/?v=shindan';open('https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(u)+'&hashtags='+encodeURIComponent('NIGHTMUSE'),'_blank','noopener')}}
+function renderSite(){try{renderHome()}catch(e){console.error(e)}const v=document.querySelector('nav button[aria-selected=true]');const cur=v&&v.dataset.v;if(cur=='cast')renderCast();if(cur=='shindan'&&SD.step>=SDQ.length)renderShindan()}
+/* 申請フォーム: タイプ選択 */
+if($('#atags')){$('#atags').innerHTML=TAGS.map(t=>`<label class="tchip"><input type="checkbox" name="tags" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('');
+  $('#atags').addEventListener('change',e=>{const on=$('#atags').querySelectorAll('input:checked');if(on.length>5){e.target.checked=false;amsg('タイプは5つまで選べます',1)}})}
+{const v=new URLSearchParams(location.search).get('v');if(v&&['home','cast','shindan','gacha','dex'].includes(v)&&$('#v-'+v))setTimeout(()=>show(v),0)}
+
 }
