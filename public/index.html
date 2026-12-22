@@ -26,7 +26,7 @@
 </header>
 <nav role="tablist">
   <button role="tab" data-v="gacha" aria-selected="true">ガチャ</button>
-  <button role="tab" data-v="cast" aria-selected="false">探す</button>
+  <button role="tab" data-v="cast" aria-selected="false" hidden>探す</button>
   <button role="tab" data-v="shindan" aria-selected="false">診断</button>
   <button role="tab" data-v="dex" aria-selected="false">図鑑</button>
   <button role="tab" data-v="battle" hidden>対戦</button>
@@ -69,13 +69,9 @@
 </div>
 <div class="ghome" id="ghome">
 <div class="hentry">
-  <button type="button" class="he he-sd" data-go="shindan"><i>✦</i><b>キャスト相性診断</b><small>いくつかの質問に答えるだけで、好みに合うキャストがわかる</small></button>
-  <button type="button" class="he" data-go="cast"><i>⌕</i><b>キャストを探す</b><small>エリア・お店・タイプで検索</small></button>
+  <button type="button" class="he he-sd" data-go="shindan"><i>✦</i><b>夜タイプ診断</b><small>2択に答えるだけで、あなたの夜タイプと「今日の運命の1枚」がわかる</small></button>
 </div>
-<div class="hsec"><div class="hsh"><h2>新着キャスト</h2><button type="button" class="hmore" data-go="cast">すべて見る</button></div><div class="hscroll" id="hnew"></div></div>
-<div class="hsec"><div class="hsh"><h2>エリアから探す</h2></div><div class="chips" id="hareas"></div></div>
-<div class="hsec"><div class="hsh"><h2>お店から探す</h2></div><div class="hstores" id="hstores"></div></div>
-<div class="hsec"><div class="hsh"><h2>タイプから探す</h2></div><div class="chips" id="htags"></div></div>
+<div id="hnew" hidden></div><div id="hareas" hidden></div><div id="hstores" hidden></div><div id="htags" hidden></div>
 </div>
 </section>
 

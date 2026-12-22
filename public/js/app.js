@@ -977,7 +977,7 @@ function openProfile(id){const c=CASTS.find(x=>x.id==id);if(!c)return;const ph=t
   <div class="mh"><h3>${esc(c.name)}</h3>${snsIcons(c).replace('class="dsns"','class="msns"')}</div>
   <div class="cp">「${esc(c.msg||'よろしくお願いします')}」</div>
   <dl><dt>お店</dt><dd>${esc(c.store)}</dd><dt>エリア</dt><dd>${esc(c.pref)}・${esc(c.area)}</dd>${c.style?`<dt>系統</dt><dd>${esc(c.style)}</dd>`:''}${c.drink?`<dt>お酒</dt><dd>${esc(c.drink)}</dd>`:''}${c.fav?`<dt>好きなドリンク</dt><dd>${esc(c.fav)}</dd>`:''}</dl>
-  ${(c.tags||[]).length?`<div class="ptags">${c.tags.map(t=>`<button type="button" class="ptag" data-tagq="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
+  ${(c.tags||[]).length?`<div class="ptags">${c.tags.map(t=>`<span class="ptag">${esc(t)}</span>`).join('')}</div>`:''}
   <div class="btns"><button class="main" type="button" id="pgacha">このエリアのガチャを引く</button><button type="button" id="mx">閉じる</button></div>
   ${REAL.length?'':'<p class="note">架空のサンプルキャストです。</p>'}</div></div>`;
   $('#modal').hidden=false;$('#mx').onclick=()=>{$('#modal').hidden=true};
@@ -1024,65 +1024,88 @@ if($('#v-cast')){
   $('#creset').onclick=()=>{CF={q:'',reg:'all',tag:'',style:''};renderCast()};
 }
 
-/* キャスト相性診断: 回答を「タイプ・系統・お酒」の好みに置きかえて、キャスト本人が登録した情報と照らし合わせる */
-const SDQ=[
-  {q:'お店ではどんな時間を過ごしたい?',a:[['ワイワイ盛り上がりたい',{'盛り上げ上手':3,'元気系':2}],['ゆっくり落ち着いて飲みたい',{'癒し系':2,'ゆっくり話す':3,'聞き上手':1}],['会話をじっくり楽しみたい',{'話し上手':3,'大人っぽい':1,'聞き上手':1}],['とにかく癒されたい',{'癒し系':3,'天然':1,'聞き上手':1}]]},
-  {q:'好きな系統は?',a:STYLES.map(x=>[x,{['S:'+x]:4}]).concat([['こだわらない',{}]])},
-  {q:'惹かれる性格は?(2つまで)',multi:2,a:TAG_GROUPS[0][1].map(t=>[t,{[t]:3}])},
-  {q:'会話はどっちが好き?',a:[['話を聞いてほしい',{'聞き上手':3,'癒し系':1}],['話をしてほしい',{'話し上手':3}],['一緒にはしゃぎたい',{'盛り上げ上手':3,'元気系':1}],['ゆっくり静かに話したい',{'ゆっくり話す':3,'大人っぽい':1}]]},
-  {q:'お酒はどれくらい飲む?',a:[['がっつり飲みたい',{'D:お酒は強め':3,'D:ほどほど':1,'お酒・ワイン':1}],['ほどほどに',{'D:ほどほど':2,'D:お酒は強め':1,'D:お酒は控えめ':1}],['あまり飲まない',{'D:お酒は控えめ':3,'D:ほどほど':1}]]},
-  {q:'接客でうれしいのは?',a:[['甘えてくれる',{'甘えん坊':3,'妹系':1}],['しっかりリードしてくれる',{'しっかり者':3,'お姉さん系':0,'S:お姉さん系':1}],['笑わせてくれる',{'盛り上げ上手':2,'元気系':2}],['そっと寄り添ってくれる',{'癒し系':2,'聞き上手':2}]]},
-  {q:'好きな雰囲気は?',a:[['落ち着いている',{'大人っぽい':2,'クール':1,'ゆっくり話す':1}],['明るく元気',{'元気系':3}],['ふんわりやさしい',{'癒し系':1,'天然':2}],['その日の気分で',{}]]},
-  {q:'年上っぽい?年下っぽい?',a:[['年上・お姉さん',{'S:お姉さん系':2,'大人っぽい':1,'しっかり者':1}],['同い年くらいの感じ',{'S:ナチュラル系':2}],['年下・妹っぽい',{'S:妹系':2,'かわいい系':1,'甘えん坊':1}],['気にしない',{}]]},
-  {q:'共通の話題があると嬉しいのは?(3つまで)',multi:3,a:TAG_GROUPS[2][1].map(t=>[t,{[t]:3}])},
-  {q:'どのエリアで探す?',area:true}];
-const SDTYPE=[[['癒し系','聞き上手'],'癒やされたい派','ゆったり話を聞いてもらうと元気が出るタイプ'],[['盛り上げ上手','元気系'],'ワイワイ楽しみたい派','明るい席でテンションを上げたいタイプ'],[['話し上手','大人っぽい'],'大人の会話派','落ち着いた会話を楽しみたいタイプ'],[['かわいい系','天然'],'ほっこり派','かわいらしさに癒されたいタイプ'],[['クール','ゆっくり話す'],'しっとり派','静かな時間を大事にしたいタイプ'],[['甘えん坊','S:妹系'],'甘えられたい派','頼られるとうれしいタイプ'],[['しっかり者','S:お姉さん系'],'頼りたい派','リードしてもらうと安心するタイプ']];
-const SDKEY='nm-shindan';
-let SD={step:-1,ans:[],area:'all'};
-try{const v=JSON.parse(localStorage.getItem(SDKEY));if(v&&Array.isArray(v.ans)&&v.ans.length>=SDQ.length-1)SD={step:SDQ.length,ans:v.ans,area:v.area||'all',saved:v.at||0}}catch(e){}
-function sdPref(){const p={};SD.ans.forEach((ai,qi)=>{const Q=SDQ[qi];if(!Q||Q.area)return;(Array.isArray(ai)?ai:[ai]).forEach(i=>{const w=Q.a[i];if(w)for(const [t,v] of Object.entries(w[1]))p[t]=(p[t]||0)+v})});return p}
-function sdScore(c,p){const hit=[];let s=0;for(const t of (c.tags||[]))if(p[t]){s+=p[t];hit.push([t,p[t]])}
-  if(c.style&&p['S:'+c.style]){s+=p['S:'+c.style];hit.push([c.style,p['S:'+c.style]])}
-  if(c.drink&&p['D:'+c.drink]){s+=p['D:'+c.drink];if(p['D:'+c.drink]>=2)hit.push([c.drink,p['D:'+c.drink]])}
-  return{s,hit:hit.sort((a,b)=>b[1]-a[1]).map(x=>x[0])}}
-function sdSave(){try{localStorage.setItem(SDKEY,JSON.stringify({ans:SD.ans,area:SD.area,at:Date.now()}))}catch(e){}}
-function sdRestart(){SD={step:0,ans:[],area:'all'};renderShindan();$('#sd').scrollIntoView({block:'start'})}
+/* ===== 夜タイプ診断 × 今日の運命の1枚 =====
+   2択に答えると「夜タイプ」(8種)がわかり、結果画像をシェアできる。
+   1日1回、タイプに合うキャストから「運命の1枚」をガチャ演出つきで引ける */
+const NT=[
+  {id:'hidamari',n:'ひだまり癒され派',k:'癒',c:['#ff9ec0','#ffcf8f'],d:'あったかい空気でゆるっと過ごしたい。話を聞いてくれる人の前で、つい本音が出ちゃうタイプ。',night:'気づけば閉店まで居心地よく過ごしている',like:['癒し系','聞き上手','天然'],best:'banchou'},
+  {id:'banchou',n:'盛り上げ番長',k:'盛',c:['#ff7a8a','#ffc25e'],d:'乾杯の音頭はおまかせ。場がワッと盛り上がる瞬間がいちばん好き。',night:'となりの席まで笑顔にしてしまう',like:['盛り上げ上手','元気系','お酒・ワイン'],best:'hidamari'},
+  {id:'talk',n:'トーク職人',k:'話',c:['#8fa8ff','#c7a2ff'],d:'会話のキャッチボールがなにより楽しい。言葉のセンスがある人にひかれる。',night:'話が弾みすぎて時間を忘れる',like:['話し上手','聞き上手','大人っぽい'],best:'bouken'},
+  {id:'shittori',n:'しっとり大人派',k:'艶',c:['#a98ad6','#f1a2c0'],d:'落ち着いた照明と静かな会話。大人の余裕を感じる時間が好き。',night:'グラスを傾けて、ゆっくり深い話をする',like:['大人っぽい','ゆっくり話す','クール'],best:'roman'},
+  {id:'amae',n:'甘え上手',k:'甘',c:['#ff8fb8','#ffc7dc'],d:'ちょっと甘えられる相手がいると元気が出る。包容力のある人が好き。',night:'いつの間にか悩み相談をしている',like:['しっかり者','癒し系','S:お姉さん系'],best:'tayore'},
+  {id:'tayore',n:'頼られ上手',k:'頼',c:['#5fcfb5','#9fdcff'],d:'頼られるとつい張り切っちゃう。素直で明るい子と相性バツグン。',night:'相談に乗っていたら朝になっていた',like:['甘えん坊','かわいい系','元気系'],best:'amae'},
+  {id:'bouken',n:'好奇心の冒険家',k:'冒',c:['#5cc2ff','#ffd56b'],d:'新しいお店、新しい話題、新しい出会いが大好き。',night:'行ったことのない街へふらっと出かける',like:['旅行','グルメ','カフェ巡り'],best:'talk'},
+  {id:'roman',n:'ロマンチスト',k:'恋',c:['#ff7fb0','#b99cff'],d:'特別な夜の雰囲気を大事にしたい。記念日やサプライズにときめく。',night:'思い出の一杯を大切にとっておく',like:['かわいい系','映画・ドラマ','音楽'],best:'shittori'}];
+const NQ=[
+  {q:'最初の一杯は?',a:[['とりあえず乾杯で\n盛り上がる',{banchou:2,bouken:1},{'盛り上げ上手':2,'D:お酒は強め':2}],['好きな一杯を\nゆっくり味わう',{shittori:2,hidamari:1},{'ゆっくり話す':2,'D:ほどほど':1}]]},
+  {q:'話すのと聞くの、どっちが好き?',a:[['話を聞いてほしい',{hidamari:1,amae:1},{'聞き上手':3}],['話を聞きたい',{talk:2},{'話し上手':3}]]},
+  {q:'となりにいてほしいのは?',a:[['明るく\n笑わせてくれる子',{banchou:2,tayore:1},{'元気系':2,'盛り上げ上手':2}],['そっと\n寄り添ってくれる子',{hidamari:2,amae:1},{'癒し系':2,'聞き上手':1}]]},
+  {q:'ひかれるのは?',a:[['かわいい系',{tayore:1,roman:1},{'かわいい系':2,'S:妹系':2}],['綺麗系',{shittori:1,amae:1},{'大人っぽい':2,'S:綺麗系':2,'S:お姉さん系':1}]]},
+  {q:'甘えたい? 甘えられたい?',a:[['甘えたい',{amae:3},{'しっかり者':3,'S:お姉さん系':1}],['甘えられたい',{tayore:3},{'甘えん坊':3,'S:妹系':1}]]},
+  {q:'盛り上がる話題は?',a:[['趣味・推し・\n旅の話',{bouken:2,roman:1},{'旅行':2,'アニメ・ゲーム':2,'カフェ巡り':1,'グルメ':1}],['仕事や人生の\n深い話',{talk:2,shittori:1},{'話し上手':2,'大人っぽい':1}]]},
+  {q:'理想の夜は?',a:[['みんなで\nワイワイ',{banchou:2,bouken:1},{'盛り上げ上手':1,'元気系':1}],['2人で\nしっとり',{roman:2,shittori:1},{'ゆっくり話す':2}]]},
+  {q:'サプライズは?',a:[['するのが好き',{roman:2,tayore:1},{'かわいい系':1}],['されたらうれしい',{amae:1,hidamari:1,roman:1},{'しっかり者':1,'癒し系':1}]]}];
+const NKEY='nm-yorutype',DKEY='nm-destiny';
+let NS={step:-1,ans:[]};
+try{const v=JSON.parse(localStorage.getItem(NKEY));if(v&&Array.isArray(v.ans)&&v.ans.length==NQ.length)NS={step:NQ.length,ans:v.ans}}catch(e){}
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+function ntCalc(){const sc={},p={};NT.forEach(t=>sc[t.id]=0);NS.ans.forEach((ai,qi)=>{const a=NQ[qi]&&NQ[qi].a[ai];if(!a)return;for(const [k,v] of Object.entries(a[1]))sc[k]+=v;for(const [k,v] of Object.entries(a[2]))p[k]=(p[k]||0)+v});
+  const order=NT.slice().sort((x,y)=>sc[y.id]-sc[x.id]);const t=order[0],sub=order[1];t.like.forEach(k=>p[k]=(p[k]||0)+2);
+  const mx=Math.max(1,...Object.values(sc));const g=ids=>Math.round(30+70*Math.min(1,ids.reduce((s,i)=>s+sc[i],0)/(mx*1.6)));
+  const params=[['盛り上がり',g(['banchou','bouken'])],['癒され',g(['hidamari','amae'])],['トーク',g(['talk','shittori'])],['ロマン',g(['roman','tayore'])]];
+  return{t,sub,p,params}}
+function ntScore(c,p){let s=0;const hit=[];for(const tg of (c.tags||[]))if(p[tg]){s+=p[tg];hit.push(tg)}if(c.style&&p['S:'+c.style]){s+=p['S:'+c.style];hit.push(c.style)}if(c.drink&&p['D:'+c.drink])s+=p['D:'+c.drink];return{s,hit}}
+function destiny(){try{const v=JSON.parse(localStorage.getItem(DKEY));if(v&&v.day==today()&&byId[v.id])return v}catch(e){}return null}
+async function drawDestiny(R){if(destiny())return;if(!CASTS.length)return;
+  /* タイプに合う上位5人から、日付で決まる1人(同じ日は同じ相手) */
+  const ranked=CASTS.map(c=>({c,...ntScore(c,R.p)})).sort((a,b)=>b.s-a.s||a.c.i-b.c.i).slice(0,5);
+  const pick=ranked[hashI(today()+R.t.id)%ranked.length].c;
+  const ts=tiersOf(pick),hi=ts.filter(t=>t!='N');const f=hi.length&&Math.random()<.35?hi[0]:'N';const id=pick.id+':'+f;const cd=byId[id]||byId[pick.id+':N'];if(!cd)return;
+  const o=S.own[cd.id];if(!o)S.own[cd.id]={n:1,t:Date.now(),seen:false};else o.n++;S.pulls++;save();total();
+  try{localStorage.setItem(DKEY,JSON.stringify({day:today(),id:cd.id,f:cd.rar,type:R.t.id}))}catch(e){}
+  if(!RM.matches)await cinematic(cd,cd.rar);renderShindan();openCard(cd.id)}
+async function ntImage(R,dv){const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const M='"Shippori Mincho",serif',G='"Zen Kaku Gothic New",sans-serif';
+  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,R.t.c[0]);bg.addColorStop(1,R.t.c[1]);x.fillStyle=bg;x.fillRect(0,0,W,H);
+  for(let i=0;i<40;i++){x.fillStyle=`rgba(255,255,255,${.15+Math.random()*.35})`;x.beginPath();x.arc(Math.random()*W,Math.random()*H,2+Math.random()*5,0,7);x.fill()}
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect(X,Y,w,h,r)};x.fillStyle='#ffffffee';rr(70,90,W-140,H-180,48);x.fill();
+  x.textAlign='center';x.fillStyle='#8d7380';x.font=`700 34px ${G}`;x.fillText('夜タイプ診断',W/2,170);
+  x.fillStyle=R.t.c[0];x.beginPath();x.arc(W/2,330,120,0,7);x.fill();x.fillStyle='#fff';x.font=`800 130px ${M}`;x.fillText(R.t.k,W/2,375);
+  x.fillStyle='#3d2a34';x.font=`700 34px ${G}`;x.fillText('あなたは',W/2,520);
+  const tg=x.createLinearGradient(200,0,880,0);tg.addColorStop(0,'#ff5f9e');tg.addColorStop(1,'#ff8f6b');x.fillStyle=tg;x.font=`800 ${R.t.n.length>7?78:92}px ${M}`;x.fillText(R.t.n,W/2,625);
+  x.fillStyle='#6d5562';x.font=`400 32px ${G}`;const words=[...R.t.d];let line='',y=700;for(const ch of words){if(x.measureText(line+ch).width>780){x.fillText(line,W/2,y);line='';y+=48}line+=ch}x.fillText(line,W/2,y);
+  y+=70;R.params.forEach(([n,v],i)=>{const Y=y+i*62;x.textAlign='left';x.fillStyle='#3d2a34';x.font=`700 30px ${G}`;x.fillText(n,200,Y+10);x.fillStyle='#f5e3ea';rr(380,Y-14,420,26,13);x.fill();const bg2=x.createLinearGradient(380,0,800,0);bg2.addColorStop(0,'#ff7fae');bg2.addColorStop(1,'#ff9f7a');x.fillStyle=bg2;rr(380,Y-14,420*v/100,26,13);x.fill();x.fillStyle='#e2568d';x.fillText(v+'%',820,Y+10)});
+  x.textAlign='center';y+=4*62+30;const bt=NT.find(t=>t.id==R.t.best);x.fillStyle='#8d7380';x.font=`700 30px ${G}`;x.fillText(`相性◎の夜タイプ: ${bt.n}`,W/2,y);
+  if(dv){const c=byId[dv.id];if(c){y+=56;x.fillStyle='#e2568d';x.font=`800 36px ${G}`;x.fillText(`今日の運命の1枚: ${c.name}`,W/2,y)}}
+  x.fillStyle='#ffffff';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#夜タイプ診断 #NIGHTMUSE`,W/2,H-40);
+  return new Promise(r=>cv.toBlob(r,'image/jpeg',.9))}
+function ntRestart(){NS={step:0,ans:[]};renderShindan();$('#sd').scrollIntoView({block:'start'})}
 function renderShindan(){const el=$('#sd');if(!el)return;
-  if(SD.step<0){el.innerHTML=`<div class="sd-intro"><div class="sd-badge">✦</div><h2>キャスト相性診断</h2><p>${SDQ.length}個の質問に答えると、あなたの好みに合うキャストを探します。</p><button type="button" class="main sd-go" id="sdstart">診断をはじめる</button><p class="note">所要時間 約1分・無料・何度でもやり直せます</p></div>`;$('#sdstart').onclick=sdRestart;return}
-  if(SD.step<SDQ.length){const Q=SDQ[SD.step],cur=SD.ans[SD.step];
-    let opts;
-    if(Q.area)opts=[['all','どこでも'],...REGIONS.filter(r=>CASTS.some(c=>c.r==r.id)).map(r=>[r.id,r.n])].map(([id,n])=>`<button type="button" class="sd-o${SD.area==id&&SD.ans.length>SD.step?' on':''}" data-area="${id}">${n}</button>`).join('');
-    else if(Q.multi){const sel=Array.isArray(cur)?cur:[];opts=`<div class="sd-multi">${Q.a.map(([t],i)=>`<button type="button" class="sd-m${sel.includes(i)?' on':''}" data-m="${i}" aria-pressed="${sel.includes(i)}">${esc(t)}</button>`).join('')}</div><button type="button" class="main sd-next" id="sdnext">${sel.length?'次へ':'特にないので次へ'}</button>`}
-    else opts=Q.a.map(([t],i)=>`<button type="button" class="sd-o${cur===i?' on':''}" data-i="${i}">${esc(t)}</button>`).join('');
-    el.innerHTML=`<div class="sd-q"><div class="sd-prog"><i style="width:${SD.step/SDQ.length*100}%"></i></div><p class="sd-n">Q${SD.step+1} / ${SDQ.length}</p><h2>${esc(Q.q)}</h2><div class="sd-opts">${opts}</div>
-      <div class="sd-nav">${SD.step?'<button type="button" class="sd-back" id="sdback">← ひとつ戻る</button>':'<span></span>'}<button type="button" class="sd-back" id="sdreset">最初からやり直す</button></div></div>`;
-    const go=()=>{SD.step++;if(SD.step>=SDQ.length)sdSave();renderShindan();el.scrollIntoView({block:'start'})};
-    el.querySelectorAll('.sd-o').forEach(b=>b.onclick=()=>{if(b.dataset.area){SD.area=b.dataset.area;SD.ans[SD.step]='area'}else SD.ans[SD.step]=+b.dataset.i;go()});
-    el.querySelectorAll('.sd-m').forEach(b=>b.onclick=()=>{let sel=Array.isArray(SD.ans[SD.step])?SD.ans[SD.step]:[];const i=+b.dataset.m;sel=sel.includes(i)?sel.filter(x=>x!=i):sel.length>=Q.multi?[...sel.slice(1),i]:[...sel,i];SD.ans[SD.step]=sel;renderShindan()});
-    const nx=$('#sdnext');if(nx)nx.onclick=()=>{if(!Array.isArray(SD.ans[SD.step]))SD.ans[SD.step]=[];go()};
-    const bk=$('#sdback');if(bk)bk.onclick=()=>{SD.step--;renderShindan()};$('#sdreset').onclick=sdRestart;return}
-  const p=sdPref();
-  const ty=SDTYPE.map(([ts,n,d])=>[ts.reduce((s,t)=>s+(p[t]||0),0)/ts.length,n,d]).sort((a,b)=>b[0]-a[0])[0];
-  const pool=CASTS.filter(c=>SD.area=='all'||c.r==SD.area);
-  const sc=pool.map(c=>{const r=sdScore(c,p);return{c,hit:r.hit,s:r.s+(hashI(c.id+JSON.stringify(SD.ans))%10)/100}}).sort((a,b)=>b.s-a.s);
-  const top=Math.max(1,sc.length?sc[0].s:1);sc.forEach(x=>x.pct=Math.max(50,Math.round(60+39*Math.min(1,x.s/top))));
-  const top3=sc.slice(0,3),more=sc.slice(3,9);
-  const likes=Object.entries(p).filter(([k])=>!k.includes(':')).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);
-  const st=Object.entries(p).filter(([k])=>k.startsWith('S:')).sort((a,b)=>b[1]-a[1])[0];
-  el.innerHTML=`<div class="sd-res"><p class="sd-n">診断結果${SD.saved?'(前回)':''}</p><div class="sd-type"><small>あなたは</small><b>${esc(ty[1])}</b><span>${esc(ty[2])}</span>
-  <div class="sd-likes">${[st?st[0].slice(2):'',...likes].filter(Boolean).map(t=>`<i>${esc(t)}</i>`).join('')}</div></div>
-  <div class="btns sd-btns sd-top-btns"><button type="button" id="sdagain2">やり直す</button><button type="button" class="main" id="sdshare">結果をシェア</button></div>
-  <h3>相性のいいキャスト</h3>${top3.length?`<div class="pgrid sd-top">${top3.map((x,i)=>castTile(x.c,`<span class="sd-pct">相性 ${x.pct}%</span>${i==0?'<span class="sd-best">BEST</span>':''}`)).join('')}</div>
-  <div class="sd-why">${top3.map(x=>x.hit.length?`<p><b>${esc(x.c.name)}</b>:${x.hit.slice(0,3).map(esc).join('・')}がぴったり</p>`:'').join('')}</div>`:'<p class="note">このエリアにはまだ掲載キャストがいません</p>'}
-  ${more.length?`<h3>ほかにもおすすめ</h3><div class="pgrid">${more.map(x=>castTile(x.c,`<span class="sd-pct">相性 ${x.pct}%</span>`)).join('')}</div>`:''}
-  <div class="btns sd-btns"><button type="button" class="main" id="sdagain">もう一度診断する</button><button type="button" id="sdarea">エリアだけ変える</button></div>
-  <p class="note">※キャスト本人が登録したタイプ・系統・お酒と、あなたの回答の近さで計算しています。${REAL.length?'':'(架空のサンプルキャストです)'}</p></div>`;
-  $('#sdagain').onclick=sdRestart;$('#sdagain2').onclick=sdRestart;
-  $('#sdarea').onclick=()=>{SD.step=SDQ.length-1;SD.saved=0;renderShindan();el.scrollIntoView({block:'start'})};
-  $('#sdshare').onclick=()=>{const t=`キャスト相性診断の結果は「${ty[1]}」でした!あなたは何派?`,u=location.origin+'/?v=shindan';open('https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(u)+'&hashtags='+encodeURIComponent('NIGHTMUSE'),'_blank','noopener')}}
-function renderSite(){try{renderHome()}catch(e){console.error(e)}const v=document.querySelector('nav button[aria-selected=true]');const cur=v&&v.dataset.v;if(cur=='cast')renderCast();if(cur=='shindan'&&SD.step>=SDQ.length)renderShindan()}
+  if(NS.step<0){el.innerHTML=`<div class="sd-intro"><div class="sd-badge">✦</div><h2>夜タイプ診断</h2><p>2択に${NQ.length}問答えるだけ。<br>あなたの「夜タイプ」と、<b>今日の運命の1枚</b>がわかる。</p><button type="button" class="main sd-go" id="sdstart">診断スタート</button><p class="note">約30秒・無料・何度でもやり直せます</p><div class="nt-peek">${NT.map(t=>`<i style="--c1:${t.c[0]};--c2:${t.c[1]}">${t.k}</i>`).join('')}</div><p class="note">全8タイプ。あなたはどれ?</p></div>`;$('#sdstart').onclick=ntRestart;return}
+  if(NS.step<NQ.length){const Q=NQ[NS.step];
+    el.innerHTML=`<div class="nt-q"><div class="nt-dots">${NQ.map((_,i)=>`<i class="${i<NS.step?'d':i==NS.step?'c':''}"></i>`).join('')}</div><p class="sd-n">Q${NS.step+1} / ${NQ.length}</p><h2>${esc(Q.q)}</h2>
+      <div class="nt-ab"><button type="button" class="nt-o a" data-i="0">${esc(Q.a[0][0]).replace(/\n/g,'<br>')}</button><span class="nt-vs">or</span><button type="button" class="nt-o b" data-i="1">${esc(Q.a[1][0]).replace(/\n/g,'<br>')}</button></div>
+      <div class="sd-nav">${NS.step?'<button type="button" class="sd-back" id="sdback">← ひとつ戻る</button>':'<span></span>'}<button type="button" class="sd-back" id="sdreset">最初からやり直す</button></div></div>`;
+    el.querySelectorAll('.nt-o').forEach(b=>b.onclick=()=>{b.classList.add('pick');NS.ans[NS.step]=+b.dataset.i;setTimeout(()=>{NS.step++;if(NS.step>=NQ.length){try{localStorage.setItem(NKEY,JSON.stringify({ans:NS.ans,at:Date.now()}))}catch(e){}}renderShindan()},RM.matches?0:220)});
+    const bk=$('#sdback');if(bk)bk.onclick=()=>{NS.step--;renderShindan()};$('#sdreset').onclick=ntRestart;return}
+  const R=ntCalc(),dv=destiny(),bt=NT.find(t=>t.id==R.t.best),dc=dv&&byId[dv.id];
+  el.innerHTML=`<div class="nt-res"><div class="nt-card" style="--c1:${R.t.c[0]};--c2:${R.t.c[1]}"><p class="nt-lb">あなたの夜タイプ</p><div class="nt-k">${R.t.k}</div><h2>${esc(R.t.n)}</h2><p class="nt-d">${esc(R.t.d)}</p>
+    <div class="nt-par">${R.params.map(([n,v])=>`<div><span>${n}</span><b><i style="width:${v}%"></i></b><em>${v}%</em></div>`).join('')}</div>
+    <p class="nt-night">夜のあるある:「${esc(R.t.night)}」</p>
+    <div class="nt-like"><small>相性のいいキャストのタイプ</small>${R.t.like.map(k=>`<i>${esc(k.replace(/^S:/,''))}</i>`).join('')}</div>
+    <p class="nt-pair">相性◎の夜タイプ <b>${esc(bt.n)}</b> ・ サブタイプ <b>${esc(R.sub.n)}</b></p></div>
+  <div class="nt-dest">${dc?`<p class="nt-dl">今日の運命の1枚</p><button type="button" class="nt-dcard" data-open="${esc(dc.id)}">${card(dc,dc.rar)}</button><p class="note">運命の1枚は1日1回。また明日引けます</p>`:`<p class="nt-dl">あなたのタイプに合うキャストから</p><button type="button" class="main nt-draw" id="ntdraw">今日の運命の1枚を引く</button><p class="note">1日1回・引いたカードは図鑑に入ります</p>`}</div>
+  <div class="btns sd-btns"><button type="button" class="main" id="ntshare">結果を画像でシェア</button><button type="button" id="sdagain">やり直す</button></div>
+  <p class="note">友だちにも診断してもらって、夜タイプの相性を見てみよう。</p></div>`;
+  const db=$('#ntdraw');if(db)db.onclick=async()=>{db.disabled=true;await drawDestiny(R)};
+  const dcb=el.querySelector('.nt-dcard');if(dcb)dcb.onclick=()=>openCard(dcb.dataset.open);
+  $('#sdagain').onclick=ntRestart;
+  $('#ntshare').onclick=async()=>{const b=$('#ntshare');b.disabled=true;try{const blob=await ntImage(R,destiny());const file=new File([blob],'yoru-type.jpg',{type:'image/jpeg'});const text=`私の夜タイプは「${R.t.n}」でした!あなたは何タイプ?`,url=location.origin+'/?v=shindan';
+      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+' '+url})}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yoru-type.jpg';a.click();open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(url)+'&hashtags='+encodeURIComponent('夜タイプ診断,NIGHTMUSE'),'_blank','noopener')}}catch(e){}b.disabled=false}}
+function renderSite(){try{renderHome()}catch(e){console.error(e)}const v=document.querySelector('nav button[aria-selected=true]');const cur=v&&v.dataset.v;if(cur=='cast')renderCast();if(cur=='shindan'&&NS.step>=NQ.length)renderShindan()}
 /* 申請フォーム: タイプ選択 */
 if($('#atags')){$('#atags').outerHTML=profileFields({});document.addEventListener('change',e=>{const box=e.target.closest('.pfx');if(!box||e.target.name!='tags')return;if(box.querySelectorAll('input[name=tags]:checked').length>TAGMAX){e.target.checked=false;const m=$('#amsg')||$('#edmsg');if(m)m.textContent=`タイプは${TAGMAX}つまで選べます`}})}
-{const v=new URLSearchParams(location.search).get('v');if(v&&['cast','shindan','dex'].includes(v)&&$('#v-'+v))setTimeout(()=>show(v),0)}
+{const v=new URLSearchParams(location.search).get('v');if(v&&['shindan','dex'].includes(v)&&$('#v-'+v))setTimeout(()=>show(v),0)}
 
 }
