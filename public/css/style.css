@@ -964,3 +964,94 @@ nav[role=tablist] button{font-size:15px;padding-left:4px;padding-right:4px;white
 .ctl-b b,.hst b{color:#fff}.ctl-b{justify-items:start}
 .ctl-t{justify-content:flex-start}
 .ctl{align-content:start;grid-template-rows:auto 1fr}
+
+/* ===================== やさしい色のテーマ(ライト) =====================
+   ページは明るいピンク系、カード・ガチャ演出の中は今まで通り */
+:root{color-scheme:light;--bg:#fff6f4;--bg2:#ffffff;--ink:#3d2a34;--mute:#8d7380;--gold:#e9a84f;--gold2:#d98a2b;--pink:#ff5f9e;--line:#f2d9e1;--soft:#fff0f4}
+body{background:radial-gradient(120% 50% at 50% 0,#ffe3ee 0,#fff6f4 55%) fixed,#fff6f4;color:var(--ink)}
+.card,#fx,.bsheet,.binfo,#bplay,.sheet{--gold2:#f6dc9c;--ink:#f6ecdf;--mute:#bba9ab}
+button,a.btn{background:#fff;border:1px solid var(--line);color:var(--ink)}
+button.main{background:linear-gradient(135deg,#ff7fae,#ff9f7a);color:#fff;text-shadow:0 1px 0 #d4507a55;box-shadow:0 6px 16px #ff7fae44}
+input,select,textarea{background:#fff;border:1px solid var(--line);color:var(--ink)}
+input::placeholder{color:#c2aab5}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:var(--pink)}
+/* ヘッダー */
+.hero h1{background:linear-gradient(90deg,#ff5f9e,#ff8f6b 55%,#f2a93b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo .spk{color:#ff8fb8}.logo::after{background:linear-gradient(90deg,transparent,#ff8fb8,#ffc27a,transparent)}
+.tagline{color:#7a6170}
+.stat{background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px #f4b6c933}
+.stat b{color:#e2568d}.stat i{background:var(--soft);color:#c46a8f}
+/* タブ */
+nav{background:#ffffffd9;border:1px solid var(--line);box-shadow:0 6px 18px #f0b7c833}
+nav button{color:#9c8290}
+nav button[aria-selected=true]{background:linear-gradient(135deg,#ff7fae,#ff9f7a);color:#fff;box-shadow:0 4px 12px #ff7fae55}
+/* パネル・チップ・細かい部品 */
+.panel{background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px #f2b8ca33}
+.chips button{background:#fff;border-color:var(--line);color:var(--ink)}
+.chips button[aria-pressed=true]{background:linear-gradient(135deg,#ff7fae,#ff9f7a);border-color:transparent;color:#fff}
+.rd summary,.note{color:var(--mute)}
+.rate{color:var(--ink)}.rate b{box-shadow:0 1px 3px #0002}
+.dfilt{background:#fff;border:1px solid var(--line)}
+.rcell{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.rcell.done{box-shadow:inset 0 0 0 1.5px #f2a93b,0 0 10px #f2a93b33}.rcell.done::after{background:#f2a93b;color:#fff}
+.prog div{background:#fff;border:1px solid var(--line)}.prog b{background:var(--soft)}
+.ring b{color:#e2568d}
+.empty{color:var(--mute)}
+.reshead h3,h2,h3{color:var(--ink)}
+.pbtn{box-shadow:0 5px 0 #0001,0 10px 22px #f2b8ca66}
+.pbtn.p1{background:linear-gradient(180deg,#fff,#ffe9d2);color:#b5622a;border:1px solid #ffd1ad}
+.pbtn.p10{background:linear-gradient(180deg,#ff8fb8,#ff6a9a);color:#fff}
+.pbtn:active{box-shadow:0 2px 0 #0001,0 4px 12px #f2b8ca66}
+/* モーダル(カード詳細・プロフィール) */
+.modal{background:#3d2a3480;backdrop-filter:blur(4px)}
+.mbox{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:0 20px 60px #3d2a3433}
+.mbox .cp{color:#d9578b}.mbox dt{color:var(--mute)}
+.vchip{background:#fff}.vchip.cur{box-shadow:0 0 0 2px #ff7fae}
+/* ホーム部分(ガチャの下) */
+.ghome{margin-top:34px;padding-top:6px}
+.he{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:0 6px 18px #f2b8ca2e}
+.he i{background:var(--soft);border-color:#ffd0df;color:#ff6a9a}.he small{color:var(--mute)}
+.he-sd{background:linear-gradient(135deg,#ffe1ec,#fff1e6);border-color:#ffc2d6}
+.he-sd i{background:linear-gradient(135deg,#ff7fae,#ff9f7a);color:#fff}
+.hmore{color:#e2568d;background:none;border:0}
+#hareas button i,#htags button i{color:#e2568d}
+.hst{background:#fff;border:1px solid var(--line);color:var(--ink)}.hst b{color:var(--ink)}.hst small{color:var(--mute)}
+/* キャストのタイル・プロフィール */
+.ctl{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:0 6px 16px #f2b8ca2e}
+@media(hover:hover){.ctl:hover{border-color:#ff9fc0}}
+.ctl-b b{color:var(--ink)}.ctl-b small{color:var(--mute)}
+.ctl-t i,.ptag{background:var(--soft);color:#d9578b;border-color:#ffd0df}
+.tchip span{background:#fff;border-color:var(--line);color:var(--ink)}
+.tchip input:checked+span{background:linear-gradient(135deg,#ff7fae,#ff9f7a);color:#fff}
+.tgrp{margin:6px 0}.tgrp small{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+.pfx{display:grid;gap:10px}
+/* 診断 */
+.sd-intro{background:linear-gradient(160deg,#ffe1ec,#fff1e6);border-color:#ffc2d6}
+.sd-intro p{color:#6d5562}
+.sd-badge{background:linear-gradient(135deg,#ff7fae,#ff9f7a);color:#fff;box-shadow:0 8px 24px #ff7fae55}
+.sd-prog{background:var(--soft)}.sd-prog i{background:linear-gradient(90deg,#ff7fae,#ff9f7a)}
+.sd-n{color:#e2568d}
+.sd-o{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:0 4px 12px #f2b8ca22}
+.sd-o.on{border-color:#ff7fae;background:#fff0f5}
+@media(hover:hover){.sd-o:hover{border-color:#ff9fc0;background:#fff7fa}}
+.sd-multi{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.sd-m{min-height:42px;border-radius:99px;padding:6px 16px;background:#fff;border:1px solid var(--line);color:var(--ink)}
+.sd-m.on{background:linear-gradient(135deg,#ff7fae,#ff9f7a);color:#fff;border-color:transparent}
+.sd-next{margin-top:6px;justify-self:start}
+.sd-nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.sd-back{color:var(--mute);background:none;border:0}
+.sd-type{background:linear-gradient(160deg,#ffe1ec,#fff1e6);border-color:#ffc2d6}
+.sd-type small,.sd-type span{color:#6d5562}
+.sd-type b{background:linear-gradient(90deg,#ff5f9e,#ff8f6b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sd-likes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.sd-likes i{font-style:normal;font-size:12px;padding:3px 10px;border-radius:99px;background:#fff;color:#d9578b;border:1px solid #ffd0df}
+.sd-top-btns{justify-content:center;margin:-6px 0 6px}
+.sd-why{color:#6d5562}
+.sd-pct{background:#ffffffe6;color:#e2568d;border-color:#ffc2d6}
+.sd-best{background:linear-gradient(90deg,#ff7fae,#ff9f7a);color:#fff}
+/* フッター・申請 */
+footer{border-top-color:var(--line)!important}
+.ptbox,.pt{border-color:var(--line)}
+.chk span{color:var(--ink)}
+/* 図鑑のSNSアイコンなどはそのまま */
+nav[role=tablist]{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.ring svg circle:first-of-type{stroke:#f2d9e1}
