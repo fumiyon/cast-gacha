@@ -1085,3 +1085,26 @@ nav[role=tablist]{grid-template-columns:none;grid-auto-flow:column;grid-auto-col
 .nt-dl{margin:0 0 10px;font-weight:700;color:#e2568d}
 .nt-draw{font-size:17px;min-width:240px;min-height:56px;animation:glow 2.4s ease-in-out infinite}
 .nt-dcard{display:block;width:min(220px,60vw);margin:0 auto 8px;padding:0;border:0;background:none;box-shadow:none}
+/* ===== 対戦: 対戦中の画面・シートは夜っぽい暗い配色、ロビーは明るい配色 ===== */
+#bplay,.bsheet,.binfo,.sheet{--bg:#140a14;--bg2:#22121f;--ink:#f6ecdf;--mute:#bba9ab;color:var(--ink)}
+#bplay .binfoB,#bplay .bff,.bsheet .mini,.binfo .mini{background:#ffffff14;border-color:#ffffff30;color:#f6ecdf}
+#bplay .bff.arm{background:#ff6b6b33;border-color:#ff6b6b}
+.bsh-in,.bin-in{color:#f6ecdf}
+@media(min-width:900px){#bplay{background:radial-gradient(120% 55% at 50% 0,#3a1631 0,#140a14 62%);border-radius:20px;padding:16px}}
+/* ロビー */
+#blobby h2{color:var(--ink)}
+.bslot{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:0 6px 16px #f2b8ca2e}
+.bslot.sel{border-color:#ff7fae;box-shadow:0 0 0 2px #ff9fc0,0 6px 16px #f2b8ca55}
+.bsl{color:#e2568d}.bslot:first-child .bsl,.bslot[data-s="0"] .bsl{color:#ff5f9e}
+.bslot[data-s="0"]{background:linear-gradient(180deg,#ffe8f0,#fff);border-color:#ffb3cc}
+.bslot[data-s="0"] .bsk b{color:#e2568d}
+.bslot[data-s="0"]::after{color:#f2a93b;text-shadow:0 0 8px #ffd27a}
+.bsk b{color:var(--ink)}.bsk small{color:var(--mute)}
+.brent{background:#3d2a34cc;color:#fff}
+.bbig{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:0 6px 16px #f2b8ca2e}
+.bbig.on{background:linear-gradient(135deg,#ff7fae,#ff9f7a);color:#fff;border:0}
+.bjoin input{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.bjoin button{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btbl td,.btbl th{border-bottom-color:var(--line)}.btbl td:nth-child(2){color:#e2568d}
+#bwait h2{color:var(--ink)}.broom{background:linear-gradient(90deg,#ff5f9e,#ff8f6b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bseek i{background:linear-gradient(135deg,#ff7fae,#ff9f7a)}

@@ -1106,6 +1106,6 @@ function renderShindan(){const el=$('#sd');if(!el)return;
 function renderSite(){try{renderHome()}catch(e){console.error(e)}const v=document.querySelector('nav button[aria-selected=true]');const cur=v&&v.dataset.v;if(cur=='cast')renderCast();if(cur=='shindan'&&NS.step>=NQ.length)renderShindan()}
 /* 申請フォーム: タイプ選択 */
 if($('#atags')){$('#atags').outerHTML=profileFields({});document.addEventListener('change',e=>{const box=e.target.closest('.pfx');if(!box||e.target.name!='tags')return;if(box.querySelectorAll('input[name=tags]:checked').length>TAGMAX){e.target.checked=false;const m=$('#amsg')||$('#edmsg');if(m)m.textContent=`タイプは${TAGMAX}つまで選べます`}})}
-{const v=new URLSearchParams(location.search).get('v');if(v&&['shindan','dex'].includes(v)&&$('#v-'+v))setTimeout(()=>show(v),0)}
+{const v=new URLSearchParams(location.search).get('v');if(v&&['shindan','dex','battle'].includes(v)&&$('#v-'+v))setTimeout(()=>show(v),0)}
 
 }
