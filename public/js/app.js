@@ -43,7 +43,18 @@ const MINR=Number(CONFIG.minRegionCasts)||10;
 const KEY='cast-gacha-web-v1';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.own)S={own:{},pulls:0,adult:false};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof cloudSave=='function')cloudSave()};
+/* 図鑑のクラウド保存: Firebaseの匿名ログインで自動保存し、Googleで引き継げるようにする。
+   Firestoreのusersコレクションのルールが反映されるまでは、これまでどおりこの端末だけに保存する */
+let CLOUD={state:'local',timer:0,uid:''};
+function mergeInto(dst,src){if(!src||typeof src!='object')return dst;const so=src.own&&typeof src.own=='object'?src.own:{};for(const [k,v] of Object.entries(so)){if(!v||typeof v!='object')continue;const n=Math.max(0,Math.min(1e6,Number(v.n)||0)),t=Number(v.t)||Date.now();const o=dst.own[k];if(!o)dst.own[k]={n,t,seen:!!v.seen};else{o.n=Math.max(o.n||0,n);o.t=Math.min(o.t||t,t);o.seen=o.seen||!!v.seen}}dst.pulls=Math.max(dst.pulls||0,Number(src.pulls)||0);return dst}
+function cloudSave(){try{if(typeof FB=='undefined')return}catch(e){return}if(!FB||!CLOUD.uid||CLOUD.state=='local'||CLOUD.state=='off')return;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(()=>{const {fs,F}=FB;F.setDoc(F.doc(fs,'users',CLOUD.uid),{own:S.own,pulls:S.pulls||0,at:Date.now()}).catch(e=>{console.warn('クラウド保存できませんでした',e&&e.code);if(e&&e.code=='permission-denied'){CLOUD.state='off';drawSync()}})},1500)}
+async function cloudLoad(u){if(!FB||!u)return;const {fs,F}=FB;CLOUD.uid=u.uid;try{const d=await F.getDoc(F.doc(fs,'users',u.uid));if(d.exists())mergeInto(S,d.data());try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}CLOUD.state=u.isAnonymous?'anon':'linked';if(typeof rebuild=='function'&&CASTS)rebuild();cloudSave()}catch(e){console.warn('クラウド読み込みできませんでした',e&&e.code);CLOUD.state='off'}drawSync()}
+function drawSync(){const b=$('#sync');if(!b)return;const st=CLOUD.state;b.querySelector('.sy-t').textContent=st=='linked'?'Googleアカウントに保存中。機種変更しても続きから遊べます':st=='anon'?'この端末で自動保存中。Googleで引き継ぎ設定すると、機種変更やキャッシュ削除でも消えません':'この端末だけに保存しています(引き継ぎ機能は準備中)';const btn=$('#syncgo');btn.hidden=st=='linked'||st=='off'||st=='local';const nb=$('#syncnudge');if(nb)nb.hidden=!(st=='anon'&&Object.keys(S.own).length>=5)}
+async function linkGoogle(){if(!FB)return;const {auth,F}=FB;const pv=new F.GoogleAuthProvider();const before=JSON.parse(JSON.stringify(S));
+  try{if(auth.currentUser&&auth.currentUser.isAnonymous){await F.linkWithPopup(auth.currentUser,pv)}else{await F.signInWithPopup(auth,pv)}await cloudLoad(auth.currentUser);alertBox('引き継ぎ設定ができました。別の端末でも「Googleで引き継ぎ設定」を押すと、同じ図鑑で遊べます。')}
+  catch(e){if(e&&e.code=='auth/credential-already-in-use'){try{const cr=F.GoogleAuthProvider.credentialFromError(e);await F.signInWithCredential(auth,cr);mergeInto(S,before);await cloudLoad(auth.currentUser);alertBox('保存済みの図鑑を読み込み、この端末のカードとまとめました。');return}catch(e2){console.error(e2)}}
+    if(e&&(e.code=='auth/popup-closed-by-user'||e.code=='auth/cancelled-popup-request'))return;console.error(e);alertBox('引き継ぎ設定ができませんでした(エラー: '+((e&&e.code)||'unknown')+')')}}
 let region='all',dregion='all';
 
 const okPhoto=p=>typeof p=='string'&&(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p)&&p.length<1600000||/^https:\/\/firebasestorage\.googleapis\.com\/[^\s"'<>]+$/.test(p));
@@ -236,6 +247,7 @@ async function pull(cnt){
   $('#gres').innerHTML=got.map(({c,f},i)=>card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.08}s`})).join('');
   const top=got.slice().sort((a,b)=>FORD.indexOf(b.f)-FORD.indexOf(a.f))[0];
   prepShare(top.c,top.f);
+  drawSync();
   $('#res').hidden=false;
   $('#res').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});
 }
@@ -648,7 +660,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
     FB={fs,st,auth,F};
     F.onSnapshot(F.collection(fs,'casts'),s=>{live=true;ALL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden);rebuild();renderAdmin()},e=>{console.error(e);showErr(e.code||'エラー')});
     if(IS_ADMIN_PAGE)F.getRedirectResult(auth).catch(e=>{const m=$('#lgmsg');if(m)m.textContent='ログインできませんでした(エラー: '+((e&&e.code)||'unknown')+')'});
-    F.onAuthStateChanged(auth,u=>{if(IS_ADMIN_PAGE)adminAuth(u);else if(u)watchMine()});
+    F.onAuthStateChanged(auth,u=>{if(IS_ADMIN_PAGE){adminAuth(u);return}if(u){watchMine();if(CLOUD.uid!=u.uid)cloudLoad(u)}else F.signInAnonymously(auth).catch(e=>{console.warn('匿名ログインできませんでした',e&&e.code);CLOUD.state='off';drawSync()})});
   }catch(e){console.error('Firebaseの初期化に失敗',e);setTimeout(()=>showErr('初期化失敗'),3000)}
 })();
 
@@ -660,6 +672,7 @@ $('#apBack').onclick=()=>{show('gacha');scrollTo(0,0)};
 if(CONFIG&&CONFIG.contact){const c=$('#contact');if(c){c.textContent=`掲載停止・お問い合わせ: ${CONFIG.contact}`;c.hidden=false}}
 if(IS_ADMIN_PAGE){document.querySelector('nav').hidden=true;show('admin')}
 else{
+  {const g=$('#syncgo'),g2=$('#syncgo2');if(g)g.onclick=linkGoogle;if(g2)g2.onclick=linkGoogle;drawSync()}
   if(!S.adult)$('#gate').hidden=false;
   $('#g-yes').onclick=()=>{S.adult=true;save();$('#gate').hidden=true};
   $('#g-no').onclick=()=>{$('#g-msg').textContent='申し訳ありません。18歳未満の方はご利用いただけません。'};

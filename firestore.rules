@@ -12,6 +12,16 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 図鑑のクラウド保存: 本人(匿名ログインまたはGoogle)だけが自分のデータを読み書きできる
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['own','pulls','at'])
+        && request.resource.data.own is map
+        && request.resource.data.pulls is number
+        && request.resource.data.at is number;
+    }
+
     // 運営リスト: 本人が自分の登録を確認できるだけ。追加はコンソールから手動で
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

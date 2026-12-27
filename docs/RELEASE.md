@@ -19,6 +19,10 @@
 - [ ] サイト名「オシヒメ」の商標(J-PlatPatでの事前確認を含む)
 
 ## 本番に出す前の作業
+- [ ] 図鑑のクラウド保存: Firestoreのルール更新(下と同じ作業で users コレクションも入る)。反映前は今までどおり端末だけに保存される
+- [ ] Authentication → 承認済みドメインに、確認用URL(cast-gacha-git-oshihime-release-fumiyons-projects.vercel.app)と独自ドメインを追加(Googleで引き継ぎ設定のポップアップに必要)
+- [ ] (後で)LINEで引き継ぎ: Firebase Authentication を Identity Platform にアップグレードしてLINEのOpenID Connectを設定(料金プランの確認が必要)
+- [ ] (後で)メールで引き継ぎ: Authentication でメールリンク(パスワードなし)を有効にする
 - [ ] Firebaseコンソールで、Firestoreのルールをこのブランチの `firestore.rules` に更新する(写真の種類と店舗の連絡先を保存できるようになる。今のサイトはそのまま動く)
 - [ ] 独自ドメインを使う場合は、Firebase Authenticationの承認済みドメインに追加
 - [ ] いたずら申請対策として Firebase App Check(reCAPTCHA)を入れる

@@ -66,6 +66,7 @@
 <div class="res" id="res" hidden>
   <div class="reshead"><h3 id="restitle"></h3><button class="main sharebtn" data-share>結果をシェア</button></div>
   <div class="grid" id="gres"></div>
+  <p class="note" id="syncnudge" hidden style="text-align:center;margin:8px 0">集めたカードを失くさないように <button type="button" id="syncgo2" style="min-height:34px;padding:4px 12px;font-size:13px">Googleで引き継ぎ設定</button></p>
   <div class="again"><button class="pbtn p1" id="r1"><b>もう1回</b></button><button class="pbtn p10" id="r10"><b>もう10連</b></button></div>
 </div>
 <div class="ghome" id="ghome">
@@ -81,6 +82,7 @@
   <div><h2 style="margin:0;font-size:28px">図鑑</h2><p class="note" style="margin:2px 0 0">集めたカードはこのブラウザ内に保存されます</p></div>
   <div class="ring" id="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#ffffff1c" stroke-width="3.5"/><circle id="ringv" cx="18" cy="18" r="15.5" fill="none" stroke="url(#rg)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)" pathLength="100"/><defs><linearGradient id="rg"><stop offset="0" stop-color="#ff5fa2"/><stop offset="1" stop-color="#f6dc9c"/></linearGradient></defs></svg><div><b id="ringp">0%</b><span id="dexn"></span></div></div>
 </div>
+<div class="panel" id="sync" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;margin:0 0 12px"><span class="note sy-t" style="flex:1;min-width:200px">この端末だけに保存しています</span><button type="button" id="syncgo" class="main" hidden style="min-height:40px;padding:6px 14px;font-size:14px">Googleで引き継ぎ設定</button></div>
 <div class="rarbar" id="rarbar"></div>
 <div class="dxctl">
   <input id="q" type="search" placeholder="源氏名・店名・エリアで検索" aria-label="検索">
