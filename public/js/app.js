@@ -40,6 +40,13 @@ const FORD=['N','SILVER','GOLD','KIRA','HOLO','PRISM','SECRET'];
 const fname=f=>FIN.find(a=>a[0]==f)[2];
 const KIND2={shifuku:['私服・おでかけ','SILVER'],dress:['ドレス','GOLD'],season:['季節イベント衣装','KIRA'],cos:['コスプレ・テーマ衣装','HOLO'],bday:['バースデー・周年','PRISM']};
 const MINR=Number(CONFIG.minRegionCasts)||10;
+/* 飽きさせない仕組み: 1日の無料回数・毎週金曜20時の新キャスト追加・誕生日カード(すべて日本時間) */
+const DAY=864e5,JST=9*36e5,DAILY_FIRST=Number(CONFIG.dailyFirst)||30,DAILY=Number(CONFIG.daily)||10;
+const jstDay=t=>new Date(t+JST).toISOString().slice(0,10);
+function nextDrop(){const now=Date.now(),j=new Date(now+JST);let w=Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate(),20)+((5-j.getUTCDay()+7)%7)*DAY;if(w-JST<=now)w+=7*DAY;return w-JST}
+const isNew=c=>(c.pub||c.at||0)>Date.now()-7*DAY;
+function isBday(c){if(!c||!c.bday)return false;const [m,d]=c.bday.split('-').map(Number);const j=new Date(Date.now()+JST),now=Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate());for(const y of [j.getUTCFullYear()-1,j.getUTCFullYear(),j.getUTCFullYear()+1]){if(Math.abs(now-Date.UTC(y,m-1,d))<=3*DAY)return true}return false}
+function pullsLeft(){const today=jstDay(Date.now());if(!S.first)S.first=today;if(!S.used||S.used.d!=today)S.used={d:today,n:0};return Math.max(0,(today==S.first?DAILY_FIRST:DAILY)-S.used.n)}
 const KEY='cast-gacha-web-v1';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.own)S={own:{},pulls:0,adult:false};
@@ -73,11 +80,11 @@ function card(c,f,o={}){
   const tag=o.btn?'button':'div';
   return `<${tag} class="card f-${f} ${o.cls||''}" data-id="${esc(c.id)}" ${o.style?`style="${o.style}"`:''} aria-label="${esc(c.name)}">
   <div class="art">${okPhoto(c.photo)?`<img alt="" loading="lazy" src="${esc(c.photo)}">`:portrait(c)}</div>
-  <span class="rb">${fname(f)}</span><span class="gm">${FORD.map((k,i)=>`<i class="${i<=FORD.indexOf(f)?'on':''}"></i>`).join('')}</span>
+  <span class="rb">${fname(f)}</span>${isBday(c)?'<span class="xb xb-bd">BIRTHDAY</span>':isNew(c)?'<span class="xb">NEW</span>':''}<span class="gm">${FORD.map((k,i)=>`<i class="${i<=FORD.indexOf(f)?'on':''}"></i>`).join('')}</span>
   <div class="foot"><div class="nm">${esc(c.name)}</div><div class="st">${esc(c.store)} ・ ${esc(c.area)}</div>${c.no?`<span class="cno">No.${String(c.no).padStart(3,'0')}</span>`:''}</div></${tag}>`;
 }
 const best=id=>byId[id]&&byId[id].rar||'N';
-function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set('#sCast',CASTS.length+'人');set('#sDex',`${own}/${CAST.length}`);set('#sPull',S.pulls.toLocaleString()+'回');set('#sStore',new Set(CASTS.map(c=>c.store)).size+'店');set('#sArea',new Set(CASTS.map(c=>c.pref+c.area)).size+'エリア');const sm=$('#sSample');if(sm)sm.hidden=!!REAL.length}
+function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set('#sCast',CASTS.length+'人');set('#sDex',`${own}/${CAST.length}`);set('#sPull',S.pulls.toLocaleString()+'回');set('#sStore',new Set(CASTS.map(c=>c.store)).size+'店');set('#sArea',new Set(CASTS.map(c=>c.pref+c.area)).size+'エリア');const sm=$('#sSample');if(sm)sm.hidden=!!REAL.length;const fl=$('#freeN');if(fl)fl.textContent=`無料・登録なし。今日はあと${pullsLeft()}回引けます`;if(typeof drawDrop=='function')drawDrop()}
 
 /* tabs */
 function show(v){
@@ -99,7 +106,7 @@ $('#rates').innerHTML=FIN.map(([f,w,j])=>`<span class="rate"><b style="backgroun
 function roll(pool,min=0){
   const fs=FIN.filter(([k])=>FORD.indexOf(k)>=min&&pool.some(c=>c.rar==k));if(!fs.length)return null;
   const sum=fs.reduce((s,a)=>s+a[1],0);let x=Math.random()*sum,f=fs[fs.length-1][0];for(const [k,w] of fs){if(x<w){f=k;break}x-=w}
-  const t=pool.filter(c=>c.rar==f);const c=t[Math.floor(Math.random()*t.length)];return{c,f};
+  const t=pool.filter(c=>c.rar==f);const ws=t.map(c=>isBday(c)?3:1),tw=ws.reduce((a,b)=>a+b,0);let y=Math.random()*tw,c=t[t.length-1];for(let i=0;i<t.length;i++){if(y<ws[i]){c=t[i];break}y-=ws[i]}return{c,f};
 }
 /* ---------- レア演出 ---------- */
 const FX=$('#fx'),FXC=FX.querySelector('canvas'),RM=matchMedia('(prefers-reduced-motion: reduce)');
@@ -234,12 +241,14 @@ function cinematic(c,f,force){
 }
 async function pull(cnt){
   if(!regOpen(region))region='all';
+  const left=pullsLeft();
+  if(left<cnt){$('#res').hidden=false;$('#restitle').textContent=left?`今日の無料回数はあと${left}回です。1回ずつ引けます`:'今日の無料回数を使い切りました';$('#gres').innerHTML=`<p class="note" style="grid-column:1/-1">明日の0時(日本時間)に${DAILY}回分もどります。新しいキャストは毎週金曜20時に追加されます。</p>`;save();return}
   const pool=region=='all'?CAST:CAST.filter(c=>c.r==region);
   const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;
   if(!pool.length){$('#res').hidden=false;$('#restitle').textContent=`${rn}にはまだ掲載キャストがいません`;$('#gres').innerHTML='';return}
   const got=Array.from({length:cnt},()=>roll(pool));if(cnt==10&&!got.some(g=>FORD.indexOf(g.f)>=2)){const g=roll(pool,2);if(g)got[9]=g}
   got.forEach(({c})=>{const o=S.own[c.id];if(!o)S.own[c.id]={n:1,t:Date.now(),seen:false};else o.n++});
-  S.pulls+=cnt;save();total();
+  S.pulls+=cnt;S.used.n+=cnt;save();total();
   const topI=Math.max(...got.map(g=>FORD.indexOf(g.f)));
   if(!RM.matches){const t=got.find(g=>FORD.indexOf(g.f)==topI);const bs=['#p1','#p10','#r1','#r10'].map(x=>$(x));bs.forEach(b=>b.disabled=true);await cinematic(t.c,t.f);bs.forEach(b=>b.disabled=false)}
   const tp=FORD[Math.max(...got.map(g=>FORD.indexOf(g.f)))];
@@ -486,7 +495,7 @@ const okP=v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v);
 function parseCast(d){
   const x=d.data();if(!x)return null;
   const pref=str(x.pref,5),r=regionOf(pref);if(!r||!str(x.name,16))return null;
-  return{id:'g_'+d.id,_id:d.id,name:str(x.name,16),store:str(x.store,30),pref,area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photo:okPhoto(x.photo)?x.photo:'',photos:pmap(x.photos,okPhoto),photoPaths:pmap(x.photoPaths,v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v)),photoPath:str(x.photoPath,100),appId:str(x.appId,64),tags:okTags(x.tags),style:STYLES.includes(x.style)?x.style:'',drink:DRINKS.includes(x.drink)?x.drink:'',fav:str(x.fav,20),rar:FORD.includes(x.rar)?x.rar:'N',r:r.id,i:hashI(d.id),at:Number(x.at)||0,hidden:x.hidden===true};
+  return{id:'g_'+d.id,_id:d.id,name:str(x.name,16),store:str(x.store,30),pref,area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photo:okPhoto(x.photo)?x.photo:'',photos:pmap(x.photos,okPhoto),photoPaths:pmap(x.photoPaths,v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v)),photoPath:str(x.photoPath,100),appId:str(x.appId,64),tags:okTags(x.tags),style:STYLES.includes(x.style)?x.style:'',drink:DRINKS.includes(x.drink)?x.drink:'',fav:str(x.fav,20),rar:FORD.includes(x.rar)?x.rar:'N',r:r.id,i:hashI(d.id),at:Number(x.at)||0,hidden:x.hidden===true,pub:Number(x.pub)||0,bday:/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/.test(x.bday||'')?x.bday:''};
 }
 function parseApp(d){const x=d.data()||{};return{_id:d.id,name:str(x.name,16),store:str(x.store,30),pref:str(x.pref,5),area:str(x.area,20),msg:str(x.msg,30),email:okEmail(x.email)?x.email:'',ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photoPaths:pmap(x.photoPaths,okP,['p1','p2',...FORD]),photoPath:str(x.photoPath,100),photo:'',status:str(x.status,12),at:Number(x.at)||0,tags:okTags(x.tags),style:STYLES.includes(x.style)?x.style:'',drink:DRINKS.includes(x.drink)?x.drink:'',fav:str(x.fav,20),kind2:KIND2[x.kind2]?x.kind2:'',storeContact:str(x.storeContact,60)}}
 
@@ -507,7 +516,7 @@ if(IS_ADMIN_PAGE){
     $('#pn').textContent=`${PEND.length}件`;
     $('#pend').innerHTML=PEND.length?PEND.map(a=>{needPhotos(a);const ph=PH[a._id]||{},k=esc(a._id),ps=Object.keys(appPaths(a));
       return `<div class="arow">${appRow({...a,photo:ph.p1||''},`<button class="main" data-ok="${k}">承認</button><button data-ng="${k}">見送り</button>`)}
-      <div class="prow">${ps.map((p,i)=>pcell(ph[p],p=='p1'?'<span class="fixn">ノーマル(固定)</span>':sel(a.kind2?KIND2[a.kind2][1]:'GOLD',`data-asel="${k}" data-slot="${p}"`)+`<span class="note" style="display:block">${a.kind2?'申請者の選んだ種類: '+esc(KIND2[a.kind2][0]):'写真の種類: 未選択(写真を見て種類で決める)'}</span>`)).join('')}</div>${a.storeContact?`<div class="note">店舗の連絡先: ${esc(a.storeContact)}(掲載前に店舗へ同意を確認)</div>`:'<div class="note">店舗の連絡先: なし(掲載前に店舗の同意を確認)</div>'}</div>`}).join(''):'<p class="note">審査待ちはありません</p>';
+      <div class="prow">${ps.map((p,i)=>pcell(ph[p],p=='p1'?'<span class="fixn">ノーマル(固定)</span>':sel(a.kind2?KIND2[a.kind2][1]:'GOLD',`data-asel="${k}" data-slot="${p}"`)+`<span class="note" style="display:block">${a.kind2?'申請者の選んだ種類: '+esc(KIND2[a.kind2][0]):'写真の種類: 未選択(写真を見て種類で決める)'}</span>`)).join('')}</div><label class="note" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" data-pubnext="${k}" checked style="width:18px;min-height:18px;height:18px">次の金曜20時に公開する(外すとすぐ公開)</label>${a.storeContact?`<div class="note">店舗の連絡先: ${esc(a.storeContact)}(掲載前に店舗へ同意を確認)</div>`:'<div class="note">店舗の連絡先: なし(掲載前に店舗の同意を確認)</div>'}</div>`}).join(''):'<p class="note">審査待ちはありません</p>';
     const all=REAL.flatMap(c=>tiersOf(c));
     const cnt=FORD.slice().reverse().map(k=>[k,all.filter(t=>t==k).length]).filter(x=>x[1]).map(([k,n])=>`${fname(k)} ${n}`).join(' / ');
     $('#ln').textContent=`${REAL.length}人・カード${all.length}枚${cnt?'('+cnt+')':''}`;
@@ -533,7 +542,8 @@ if(IS_ADMIN_PAGE){
       t.disabled=true;
       try{const photos={},photoPaths={};
         for(const [p,path] of Object.entries(paths)){const tier=p=='p1'?'N':(pick[p]||'GOLD');const u=(PH[ok]&&PH[ok][p])||await F.getDownloadURL(F.sref(st,path)).catch(()=>'');if(u){photos[tier]=u;photoPaths[tier]=path}}
-        await F.setDoc(F.doc(fs,'casts',ok),{name:a.name,store:a.store,pref:a.pref,area:a.area,ig:a.ig||'',tt:a.tt||'',msg:a.msg||'',tags:a.tags||[],style:a.style||'',drink:a.drink||'',fav:a.fav||'',photos,photoPaths,appId:ok,at:Date.now()});
+        const pn=document.querySelector(`#pend [data-pubnext="${CSS.escape(ok)}"]`);const pub=pn&&pn.checked?nextDrop():Date.now();
+        await F.setDoc(F.doc(fs,'casts',ok),{name:a.name,store:a.store,pref:a.pref,area:a.area,ig:a.ig||'',tt:a.tt||'',msg:a.msg||'',tags:a.tags||[],style:a.style||'',drink:a.drink||'',fav:a.fav||'',photos,photoPaths,appId:ok,at:Date.now(),pub});
         await F.updateDoc(F.doc(fs,'applications',ok),{status:'approved'});
       }catch(err){console.error(err);t.disabled=false;alertBox('承認できませんでした。もう一度お試しください。')}
       return}
@@ -570,6 +580,7 @@ if(IS_ADMIN_PAGE){
       <div class="two"><label>都道府県<select name="pref">${PREFS.map(p=>`<option ${p==c.pref?'selected':''}>${p}</option>`).join('')}</select></label><label>エリア(街)<input name="area" maxlength="20" value="${esc(c.area)}"></label></div>
       <div class="two"><label>Instagram(@なし)<input name="ig" maxlength="30" value="${esc(c.ig||'')}"></label><label>TikTok(@なし)<input name="tt" maxlength="30" value="${esc(c.tt||'')}"></label></div>
       <label>ひと言(30文字まで)<input name="msg" maxlength="30" value="${esc(c.msg||'')}"></label>
+      <label>誕生日(月-日、例: 08-06。誕生日の前後3日はBIRTHDAY表示で出やすくなる)<input name="bday" maxlength="5" inputmode="numeric" placeholder="MM-DD" value="${esc(c.bday||'')}"></label>${c.pub>Date.now()?`<p class="note" style="margin:0">公開予定: ${new Date(c.pub+JST).toISOString().slice(0,16).replace('T',' ')}(日本時間)</p>`:''}
       ${profileFields(c)}
       <p class="note" id="edmail" style="margin:0"></p>
       <p id="edmsg" role="status" style="margin:0;min-height:1.4em"></p>
@@ -602,7 +613,8 @@ if(IS_ADMIN_PAGE){
       const from=ED.second,to=ED.secTier;
       if(ED.newS){const r=await up(ED.newS,to);if(from&&paths[from])old.push(paths[from]);if(from){delete photos[from];delete paths[from]}photos[to]=r.u;paths[to]=r.p}
       else if(from&&from!=to){photos[to]=photos[from];delete photos[from];if(paths[from]){paths[to]=paths[from];delete paths[from]}}
-      await F.updateDoc(F.doc(fs,'casts',id),{...d,photos,photoPaths:paths});
+      const bd=g('bday');if(bd&&!/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/.test(bd)){$('#edsave').disabled=false;return msg('誕生日は 08-06 のように「月-日」で入力してください')}
+      await F.updateDoc(F.doc(fs,'casts',id),{...d,bday:bd,photos,photoPaths:paths});
       for(const p of old)F.deleteObject(F.sref(st,p)).catch(()=>{});
       $('#modal').hidden=true;ED=null;
     }catch(err){console.error(err);msg('保存できませんでした。もう一度お試しください。');$('#edsave').disabled=false}
@@ -649,7 +661,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
     if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();if(live)return;
     const docs=(j.documents||[]).map(d=>{const o={};for(const [k,v] of Object.entries(d.fields||{}))o[k]=val(v);return{id:d.name.split('/').pop(),data:()=>o}});
-    ALL=docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden);rebuild();renderAdmin();
+    ALL=docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden&&!(c.pub>Date.now()));rebuild();renderAdmin();
   }catch(e){console.error('REST読み込み失敗',e);setTimeout(()=>{if(!live)showErr(String(e.message||e).slice(0,40))},8000)}})();
   try{
     const B='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -658,7 +670,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
     const fs=FSm.getFirestore(app),st=STm.getStorage(app),auth=AU.getAuth(app);
     const F={...FSm,...AU,sref:STm.ref,uploadBytes:STm.uploadBytes,getDownloadURL:STm.getDownloadURL,deleteObject:STm.deleteObject};
     FB={fs,st,auth,F};
-    F.onSnapshot(F.collection(fs,'casts'),s=>{live=true;ALL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden);rebuild();renderAdmin()},e=>{console.error(e);showErr(e.code||'エラー')});
+    F.onSnapshot(F.collection(fs,'casts'),s=>{live=true;ALL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden&&!(c.pub>Date.now()));rebuild();renderAdmin()},e=>{console.error(e);showErr(e.code||'エラー')});
     if(IS_ADMIN_PAGE)F.getRedirectResult(auth).catch(e=>{const m=$('#lgmsg');if(m)m.textContent='ログインできませんでした(エラー: '+((e&&e.code)||'unknown')+')'});
     F.onAuthStateChanged(auth,u=>{if(IS_ADMIN_PAGE){adminAuth(u);return}if(u){watchMine();if(CLOUD.uid!=u.uid)cloudLoad(u)}else F.signInAnonymously(auth).catch(e=>{console.warn('匿名ログインできませんでした',e&&e.code);CLOUD.state='off';drawSync()})});
   }catch(e){console.error('Firebaseの初期化に失敗',e);setTimeout(()=>showErr('初期化失敗'),3000)}
@@ -1007,7 +1019,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-cast]');if
   const g=e.target.closest('[data-go]');if(g){show(g.dataset.go);scrollTo(0,0)}});
 
 /* ホーム */
-function renderHome(){if(!$('#ghome'))return;
+function drawDrop(){const e=$('#hdrop');if(!e)return;const ms=nextDrop()-Date.now(),d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);const nw=CASTS.filter(c=>REAL.length&&isNew(c)),bd=CASTS.filter(c=>REAL.length&&isBday(c));
+  e.innerHTML=`<div class="dropbar"><b>毎週金曜20時 新キャスト追加</b><span>次の追加まで あと${d?d+'日':''}${h}時間${d?'':m+'分'}</span></div>${bd.length?`<h3 class="hh">誕生日週のキャスト <small class="note">今週だけ出やすくなっています</small></h3><div class="hgrid">${bd.map(c=>castTile(c)).join('')}</div>`:''}${nw.length?`<h3 class="hh">今週の新キャスト</h3><div class="hgrid">${nw.slice(0,12).map(c=>castTile(c)).join('')}</div>`:''}`}
+setInterval(()=>{try{drawDrop()}catch(e){}},60000);
+function renderHome(){if(!$('#ghome'))return;try{drawDrop()}catch(e){}
   const list=CASTS.slice().sort((a,b)=>(b.at||0)-(a.at||0)||b.i-a.i).slice(0,10);
   $('#hnew').innerHTML=list.map(c=>castTile(c)).join('')||'<p class="note">まだ掲載キャストがいません</p>';
   const rc={};CASTS.forEach(c=>rc[c.r]=(rc[c.r]||0)+1);

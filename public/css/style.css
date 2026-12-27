@@ -1108,3 +1108,11 @@ nav[role=tablist]{grid-template-columns:none;grid-auto-flow:column;grid-auto-col
 .btbl td,.btbl th{border-bottom-color:var(--line)}.btbl td:nth-child(2){color:#e2568d}
 #bwait h2{color:var(--ink)}.broom{background:linear-gradient(90deg,#ff5f9e,#ff8f6b);-webkit-background-clip:text;background-clip:text;color:transparent}
 .bseek i{background:linear-gradient(135deg,#ff7fae,#ff9f7a)}
+
+/* オシヒメ: NEW・BIRTHDAY表示と毎週の追加 */
+.card .xb{position:absolute;top:8px;right:8px;z-index:3;padding:2px 8px;border-radius:8px;font:800 11px/1.4 "Zen Kaku Gothic New",sans-serif;letter-spacing:.06em;background:#ff5fa2;color:#fff;box-shadow:0 2px 6px #0006}
+.card .xb-bd{background:linear-gradient(90deg,#ffb347,#ff5fa2)}
+.dropbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:16px;background:linear-gradient(90deg,#ff8ac0,#ffb38a);color:#fff;margin:0 0 14px}
+.dropbar span{font-weight:700}
+#hdrop .hh{font-size:20px;margin:6px 0 8px}
+#hdrop .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:14px}

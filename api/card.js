@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/casts/${id}`);
     if (r.ok) { const j = await r.json(); c = {}; for (const [k, v] of Object.entries(j.fields || {})) c[k] = val(v); }
   } catch (e) {}
-  if (!c || !c.name || c.hidden === true) { res.statusCode = 302; res.setHeader('Location', '/'); res.end(); return; }
+  if (!c || !c.name || c.hidden === true || (Number(c.pub) > Date.now())) { res.statusCode = 302; res.setHeader('Location', '/'); res.end(); return; }
   const q = String((req.query && req.query.r) || '');
   const own = c.photos && typeof c.photos === 'object' ? ORD.filter(k => okPhoto(c.photos[k])) : [];
   const tier = own.length ? (own.includes(q) ? q : own[0]) : (RAR[q] ? q : (RAR[c.rar] ? c.rar : 'N'));
