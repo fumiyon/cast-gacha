@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NIGHT MUSE 運営</title>
+<title>オシヒメ 運営</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <meta name="description" content="全国の夜の街から、まだ知らないキャストに出会えるガチャ。無料・登録なしで遊べます。">
-<meta property="og:title" content="NIGHT MUSE">
+<meta property="og:title" content="オシヒメ">
 <meta property="og:description" content="全国の夜の街から、まだ知らないキャストに出会えるガチャ。">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
@@ -17,7 +17,7 @@
 <body data-page="admin">
 <div class="wrap">
 <header class="hero">
-  <div class="logo"><span class="spk" aria-hidden="true">✦</span><h1>NIGHT MUSE</h1><span class="spk s2" aria-hidden="true">✦</span></div>
+  <div class="logo"><span class="spk" aria-hidden="true">✦</span><h1>オシヒメ</h1><span class="spk s2" aria-hidden="true">✦</span></div>
   <p class="tagline">全国の夜の街から、<wbr>まだ知らないキャストに<wbr>出会える</p>
   <div class="stats" id="tot">
     <div class="stat"><b id="sCast">-</b><span>収録キャスト<i id="sSample" hidden>サンプル</i></span></div>
@@ -42,7 +42,7 @@
     </div>
     <p class="note free">無料・登録なしで何回でも引けます</p>
     <details class="rd"><summary>排出率を見る</summary><div class="rates" id="rates"></div>
-    <p class="note" style="margin:8px 0 0">どのキャストも1枚目はノーマル、2枚目のレア度は管理人の独断と偏見で決めています(売上・指名とは関係ありません)。異議申し立てはページ下から。</p></details>
+    <p class="note" style="margin:8px 0 0">1枚目は普段の写真でノーマル、2枚目のレア度は写真の種類(私服・ドレス・季節イベント衣装・コスプレ・バースデーなど)で決まります。人気・売上・見た目の評価ではありません。種類の判定に異議がある場合はページ下から。</p></details>
   </div>
 </div>
 <div class="res" id="res" hidden>
@@ -100,7 +100,7 @@
 <section id="v-appeal" hidden>
 <form id="apform" class="panel" novalidate style="display:grid;gap:12px;max-width:620px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:26px">レア度への異議申し立て</h2><button type="button" id="apBack2" style="min-height:36px;padding:4px 12px;font-size:13px">ガチャに戻る</button></div>
-  <p class="note" style="margin:0">2枚目のカードのレア度は管理人の独断と偏見で決めています。納得できない場合は、ここから見直しを申し立てられます。運営が確認して、必要があれば変更します。</p>
+  <p class="note" style="margin:0">2枚目のカードのレア度は、写真の種類で決まります(人の評価ではありません)。写真の種類の判定が違うと思う場合は、ここから見直しを申し立てられます。運営が確認して、必要があれば変更します。</p>
   <label style="display:grid;gap:4px;font-size:14px">対象のキャスト<select name="cast" id="apcast"></select></label>
   <label style="display:grid;gap:4px;font-size:14px">希望するレア度(任意)<select name="want"><option value="">特になし</option><option value="SILVER">シルバー</option><option value="GOLD">ゴールド</option><option value="KIRA">キラ</option><option value="HOLO">ホロ</option><option value="PRISM">プリズム</option><option value="SECRET">シークレット</option></select></label>
   <label style="display:grid;gap:4px;font-size:14px">理由(300文字まで)<textarea name="reason" maxlength="300" rows="4" style="min-height:110px;resize:vertical"></textarea></label>

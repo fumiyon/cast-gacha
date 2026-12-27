@@ -1,4 +1,4 @@
-// /card/:id … キャスト1人のカードページ。Xなどでシェアされたときにカード情報と写真が表示されるよう、OGPタグ付きのHTMLを返す
+// /card/:id … キャスト1人のカードページ(年齢確認の前に誰でも見られるので、店名は出さない)。Xなどでシェアされたときにカード情報と写真が表示されるよう、OGPタグ付きのHTMLを返す
 const PROJECT = 'cast-gacha';
 const RAR = { N: ['ノーマル', '#c9c4cf'], SILVER: ['シルバー', '#dfe5ee'], GOLD: ['ゴールド', '#e8c46a'], KIRA: ['キラ', '#ff9ac8'], HOLO: ['ホロ', '#7bf0d9'], PRISM: ['プリズム', '#ff7ab6'], SECRET: ['シークレット', '#ffe9a8'] };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -22,8 +22,8 @@ module.exports = async (req, res) => {
   const own = c.photos && typeof c.photos === 'object' ? ORD.filter(k => okPhoto(c.photos[k])) : [];
   const tier = own.length ? (own.includes(q) ? q : own[0]) : (RAR[q] ? q : (RAR[c.rar] ? c.rar : 'N'));
   const [rname, rcol] = RAR[tier];
-  const title = `【${rname}】${c.name}（${c.store}・${c.pref}${c.area}）| NIGHT MUSE`;
-  const desc = c.msg ? `「${c.msg}」 全国の夜の街から、まだ知らないキャストに出会えるガチャ。` : '全国の夜の街から、まだ知らないキャストに出会えるガチャ。無料・登録なしで遊べます。';
+  const title = `【${rname}】${c.name}（${c.pref}${c.area}）| オシヒメ`;
+  const desc = c.msg ? `「${c.msg}」 全国のキャストから推しを引く、推し探しガチャ。` : '全国のキャストから推しを引く、推し探しガチャ。無料・登録なしで遊べます。';
   let img = '';
   const ph = c.photos && typeof c.photos === 'object' ? c.photos : {};
   for (let k = ORD.indexOf(tier); k >= 0 && !img; k--) if (okPhoto(ph[ORD[k]])) img = ph[ORD[k]];
@@ -32,7 +32,7 @@ module.exports = async (req, res) => {
   const sns = (okHandle(c.ig) ? `<a class="b" href="https://www.instagram.com/${c.ig}/" target="_blank" rel="noopener">Instagram</a>` : '') + (okHandle(c.tt) ? `<a class="b" href="https://www.tiktok.com/@${c.tt}" target="_blank" rel="noopener">TikTok</a>` : '');
   const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
-<meta property="og:type" content="article"><meta property="og:site_name" content="NIGHT MUSE"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(origin + '/card/' + id + '?r=' + tier)}">
+<meta property="og:type" content="article"><meta property="og:site_name" content="オシヒメ"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(origin + '/card/' + id + '?r=' + tier)}">
 ${img ? `<meta property="og:image" content="${esc(img)}"><meta name="twitter:image" content="${esc(img)}">` : ''}<meta name="twitter:card" content="${img ? 'summary_large_image' : 'summary'}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -48,12 +48,12 @@ ${img ? `<meta property="og:image" content="${esc(img)}"><meta name="twitter:ima
 .cta{display:block;margin-top:22px;padding:16px;border-radius:16px;background:linear-gradient(#ff8ac0,#e0457b);color:#fff;font:800 20px "Shippori Mincho",serif;text-decoration:none;box-shadow:0 6px 0 #7a1f45}
 .n{margin-top:18px;font-size:12px;color:#bba9ab}
 </style></head><body><main class="w">
-<h1>NIGHT MUSE</h1>
-<div class="card">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}">` : '<div class="ph">✦</div>'}<span class="rb">${esc(rname)}</span><div class="ft"><div class="nm">${esc(c.name)}</div><div class="st">${esc(c.store)} ・ ${esc(c.pref)}・${esc(c.area)}</div></div></div>
+<h1>オシヒメ</h1>
+<div class="card">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}">` : '<div class="ph">✦</div>'}<span class="rb">${esc(rname)}</span><div class="ft"><div class="nm">${esc(c.name)}</div><div class="st">${esc(c.pref)}・${esc(c.area)}</div></div></div>
 ${c.msg ? `<p class="msg">「${esc(c.msg)}」</p>` : ''}
 ${sns ? `<div class="bs">${sns}</div>` : ''}
-<a class="cta" href="/">NIGHT MUSEでキャストを探す</a>
-<p class="n">18歳未満の方はご利用いただけません。レア度は管理人の独断と偏見で、売上・指名とは関係ありません。</p>
+<a class="cta" href="/">オシヒメで推しを探す</a>
+<p class="n">18歳未満の方はご利用いただけません。レア度は写真の種類で決まり、人気・売上・見た目の評価ではありません。</p>
 </main></body></html>`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');

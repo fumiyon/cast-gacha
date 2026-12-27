@@ -33,11 +33,13 @@ const tierPhoto=(c,t)=>{if(c.photos&&okPhoto(c.photos[t]))return c.photos[t];ret
 const tiersOf=c=>{if(Array.isArray(c.tiers)&&c.tiers.length)return c.tiers;const k=FORD.filter(t=>c.photos&&okPhoto(c.photos[t]));return k.length?k:[FORD.includes(c.rar)?c.rar:'N']};
 const expand=list=>list.flatMap(c=>tiersOf(c).map(t=>({...c,id:c.id+':'+t,castId:c.id,rar:t,photo:tierPhoto(c,t)})));
 function migrateOwn(list){let ch=false;for(const c of list){const o=S.own[c.id];if(o){const k=c.id+':'+(c.rar||'N');if(!S.own[k])S.own[k]=o;delete S.own[c.id];ch=true}}if(ch)save()}
-function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);const noMap=new Map(CASTS.map((c,i)=>[c.id,i+1]));CAST.forEach(x=>x.no=noMap.get(x.castId)||0);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(!$('#v-dex').hidden)renderDex();if(typeof renderSite=='function')renderSite()}
+function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);const noMap=new Map(CASTS.map((c,i)=>[c.id,i+1]));CAST.forEach(x=>x.no=noMap.get(x.castId)||0);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(typeof drawChips=='function')try{drawChips()}catch(e){}if(!$('#v-dex').hidden)renderDex();if(typeof renderSite=='function')renderSite()}
 
 const FIN=[['SECRET',.15,'シークレット','#ffe9a8'],['PRISM',.55,'プリズム','#ff7ab6'],['HOLO',1.8,'ホロ','#7bf0d9'],['KIRA',3.5,'キラ','#ff9ac8'],['GOLD',8,'ゴールド','#e8c46a'],['SILVER',16,'シルバー','#d4dbe6'],['N',70,'ノーマル','#7f7a85']];
 const FORD=['N','SILVER','GOLD','KIRA','HOLO','PRISM','SECRET'];
 const fname=f=>FIN.find(a=>a[0]==f)[2];
+const KIND2={shifuku:['私服・おでかけ','SILVER'],dress:['ドレス','GOLD'],season:['季節イベント衣装','KIRA'],cos:['コスプレ・テーマ衣装','HOLO'],bday:['バースデー・周年','PRISM']};
+const MINR=Number(CONFIG.minRegionCasts)||10;
 const KEY='cast-gacha-web-v1';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.own)S={own:{},pulls:0,adult:false};
@@ -75,9 +77,11 @@ function show(v){
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 /* gacha */
-const chipList=sel=>[['all','全国'],...REGIONS.map(r=>[r.id,r.n])].map(([id,nm])=>`<button data-r="${id}" aria-pressed="${id==sel}">${nm}</button>`).join('');
-function drawChips(){$('#regions').innerHTML=chipList(region);const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;const s=$('#p1s');if(s)s.textContent=`${rn}から1枚`}
-$('#regions').onclick=e=>{const b=e.target.closest('[data-r]');if(b){region=b.dataset.r;drawChips()}};
+const regCount=id=>CASTS.filter(c=>c.r==id).length;
+const regOpen=id=>id=='all'||!REAL.length||regCount(id)>=MINR;
+const chipList=sel=>[['all','全国'],...REGIONS.map(r=>[r.id,r.n])].map(([id,nm])=>regOpen(id)?`<button data-r="${id}" aria-pressed="${id==sel}">${nm}</button>`:`<button data-r="${id}" aria-pressed="false" disabled title="掲載キャストが${MINR}人そろったら引けるようになります">${nm}<small style="display:block;font-size:11px;opacity:.8">準備中 ${regCount(id)}人</small></button>`).join('');
+function drawChips(){if(!regOpen(region))region='all';$('#regions').innerHTML=chipList(region);const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;const s=$('#p1s');if(s)s.textContent=`${rn}から1枚`}
+$('#regions').onclick=e=>{const b=e.target.closest('[data-r]');if(b&&!b.disabled){region=b.dataset.r;drawChips()}};
 function drawStack(){const cs=CASTS.slice(0,3);while(cs.length<3)cs.push(cs[0]||SAMPLE[0]);const p=cs.map(c=>{const ts=tiersOf(c),k=c.id+':'+ts[ts.length-1];return byId[k]||expand([c]).pop()}).reverse();$('#stack').innerHTML=[[p[0],-14,-58],[p[1],10,-46],[p[2],0,-50]].map(([c,r,x])=>card(c,c.rar,{style:`transform:translate(${x}%,-50%) rotate(${r}deg)`})).join('')}
 const LG={N:'#c9c4cf',SILVER:'linear-gradient(180deg,#fff,#cfd7e2)',GOLD:'linear-gradient(180deg,#fff1c2,#e0b655)',KIRA:'linear-gradient(90deg,#ffb3d6,#ffe3f0)',HOLO:'linear-gradient(90deg,#9ff5e4,#b4c3ff,#ffc2dd)',PRISM:'linear-gradient(90deg,#ffa3cb,#ffe08f,#9ff5e4,#b4c3ff)',SECRET:'#000;color:#ffe9a8;outline:1px solid #ffe9a8'};
 $('#rates').innerHTML=FIN.map(([f,w,j])=>`<span class="rate"><b style="background:${LG[f]}">${j}</b>${w}%</span>`).join('');
@@ -218,6 +222,7 @@ function cinematic(c,f,force){
   });
 }
 async function pull(cnt){
+  if(!regOpen(region))region='all';
   const pool=region=='all'?CAST:CAST.filter(c=>c.r==region);
   const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;
   if(!pool.length){$('#res').hidden=false;$('#restitle').textContent=`${rn}にはまだ掲載キャストがいません`;$('#gres').innerHTML='';return}
@@ -332,7 +337,7 @@ async function shareImage(c,f){
   try{await document.fonts.ready}catch(e){}
   const M='"Shippori Mincho", serif',G='"Zen Kaku Gothic New", sans-serif';
   x.textAlign='center';
-  const tg=x.createLinearGradient(0,60,0,130);tg.addColorStop(0,'#fff6d8');tg.addColorStop(1,'#c9973f');x.fillStyle=tg;x.font=`800 70px ${M}`;x.fillText('キャストガチャ',W/2,122);
+  const tg=x.createLinearGradient(0,60,0,130);tg.addColorStop(0,'#fff6d8');tg.addColorStop(1,'#c9973f');x.fillStyle=tg;x.font=`800 70px ${M}`;x.fillText('オシヒメ',W/2,122);
   x.fillStyle='#d9c9cc';x.font=`700 30px ${G}`;x.fillText(`${c.pref}・${c.area}で出会った`,W/2,176);
   const cw=600,ch=840,cx=(W-cw)/2,cy=215;
   x.save();x.shadowColor=col;x.shadowBlur=70;rr(x,cx,cy,cw,ch,38);x.fillStyle='#000';x.fill();x.restore();
@@ -346,22 +351,22 @@ async function shareImage(c,f){
   const bg=x.createLinearGradient(0,iy+ih-330,0,iy+ih);bg.addColorStop(0,'rgba(0,0,0,0)');bg.addColorStop(.45,'rgba(0,0,0,.85)');bg.addColorStop(1,'rgba(0,0,0,.95)');x.fillStyle=bg;x.fillRect(ix,iy+ih-330,iw,330);
   x.fillStyle=col;x.fillRect(ix,iy+ih-190,iw,5);
   x.textAlign='left';x.fillStyle='#fff';x.font=`800 64px ${M}`;x.fillText(c.name,ix+34,iy+ih-100,iw-68);
-  x.fillStyle='#f6dc9c';x.font=`700 30px ${G}`;x.fillText(`${c.store} ・ ${c.area}`,ix+36,iy+ih-48,iw-72);
+  x.fillStyle='#f6dc9c';x.font=`700 30px ${G}`;x.fillText(`${c.pref} ・ ${c.area}`,ix+36,iy+ih-48,iw-72);
   x.restore();
   x.font=`800 34px ${G}`;const label=fname(f),bw=x.measureText(label).width+44;
   rr(x,cx+34,cy+34,bw,58,14);x.fillStyle=f=='SECRET'?'#000':col;x.fill();if(f=='SECRET'){x.strokeStyle='#ffe9a8';x.lineWidth=3;x.stroke()}
   x.fillStyle=f=='SECRET'?'#ffe9a8':'#1a0f18';x.textAlign='left';x.fillText(label,cx+56,cy+75);
   x.textAlign='center';x.fillStyle='#fff';x.font=`800 46px ${G}`;x.fillText(`【${fname(f)}】を引いた!`,W/2,1145);
-  x.fillStyle='#bba9ab';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#キャストガチャ`,W/2,1290);
+  x.fillStyle='#bba9ab';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#オシヒメ`,W/2,1290);
   return await new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(new Error('blob')),'image/jpeg',.9));
 }
 const cardNo=c=>{const i=REAL.findIndex(x=>x.id==c.castId);return i>=0?i+1:0};
 const cardUrl=c=>c._id?`${location.origin}/card/${encodeURIComponent(c._id)}?r=${c.rar}`:`${location.origin}/`;
-function shareText(c,f){const n=cardNo(c);return `NIGHT MUSEのキャストガチャで【${fname(f)}】${c.name}（${c.store}・${c.pref}${c.area}）のカードを開封！\n${n?`No.${n} `:''}#キャストガチャ`}
+function shareText(c,f){const n=cardNo(c);return `オシヒメで【${fname(f)}】${c.name}（${c.pref}${c.area}）のカードを引いた！\n${n?`No.${n} `:''}#オシヒメ #推し探しガチャ`}
 async function prepShare(c,f){
   if(SHARE&&SHARE.url)URL.revokeObjectURL(SHARE.url);
   const me=SHARE={c,f,ready:false};
-  try{const b=await shareImage(c,f);if(SHARE!==me)return;me.file=new File([b],'cast-gacha.jpg',{type:'image/jpeg'});me.url=URL.createObjectURL(b);me.ready=true}catch(e){console.error('シェア画像の作成に失敗',e);me.failed=true}
+  try{const b=await shareImage(c,f);if(SHARE!==me)return;me.file=new File([b],'oshihime.jpg',{type:'image/jpeg'});me.url=URL.createObjectURL(b);me.ready=true}catch(e){console.error('シェア画像の作成に失敗',e);me.failed=true}
   updSheet();
 }
 document.body.insertAdjacentHTML('beforeend',`<div class="sheetbg" id="sheetbg" hidden><div class="sheet" role="dialog" aria-label="開封結果をシェア">
@@ -413,7 +418,7 @@ $('#ptiers').addEventListener('click',e=>{const x=e.target.closest('[data-x]');i
 function amsg(t,bad){$('#amsg').textContent=t;$('#amsg').style.color=bad?'var(--pink)':'var(--gold2)'}
 $('#af').onsubmit=async e=>{
   e.preventDefault();const d=formData(),f=new FormData($('#af'));
-  const miss=[!d.name&&'源氏名',!aphotos.p1&&'写真1',!d.email&&'メールアドレス',!aphotos.p2&&'写真2',!d.store&&'店名',!d.pref&&'都道府県',!d.area&&'エリア',!f.get('c1')&&'本人の同意',!f.get('c2')&&'店舗の同意',!f.get('c3')&&'18歳以上の確認'].filter(Boolean);
+  const miss=[!d.name&&'源氏名',!aphotos.p1&&'写真1',!d.email&&'メールアドレス',!aphotos.p2&&'写真2',!d.store&&'店名',!d.pref&&'都道府県',!d.area&&'エリア',!f.get('c1')&&'本人の同意',!f.get('c2')&&'店舗の同意',!f.get('c3')&&'18歳以上の確認',!String(f.get('kind2')||'')&&'写真2の種類',!f.get('c4')&&'利用規約への同意'].filter(Boolean);
   if(miss.length)return amsg(`未入力: ${miss.join('、')}`,1);
   if(!okEmail(d.email))return amsg('メールアドレスの形式が正しくありません',1);
   if(d.ig&&!okHandle(d.ig))return amsg('Instagramは英数字・ピリオド・アンダーバーで入力してください',1);
@@ -426,8 +431,10 @@ $('#af').onsubmit=async e=>{
     const uid=auth.currentUser.uid,id=F.doc(F.collection(fs,'applications')).id;
     const photoPaths={};
     for(const [t,l] of SLOTS){if(!aphotos[t])continue;amsg(`写真を送信中…(${l})`);const blob=await (await fetch(aphotos[t])).blob();const path=`photos/${id}_${t.slice(1)}.jpg`;await F.uploadBytes(F.sref(st,path),blob,{contentType:'image/jpeg'});photoPaths[t]=path}
-    const base={...d,photoPaths,uid,status:'pending',at:Date.now(),consent:true};for(const k of ['tags','style','drink','fav'])if(!base[k]||!base[k].length)delete base[k];
-    try{await F.setDoc(F.doc(fs,'applications',id),base)}catch(err){if(err.code=='permission-denied'&&(base.tags||base.style||base.drink||base.fav)){for(const k of ['tags','style','drink','fav'])delete base[k];await F.setDoc(F.doc(fs,'applications',id),base)}else throw err}
+    const k2=String(f.get('kind2')||''),sc=String(f.get('storeContact')||'').trim().slice(0,60);
+    const base={...d,photoPaths,uid,status:'pending',at:Date.now(),consent:true};if(KIND2[k2])base.kind2=k2;if(sc)base.storeContact=sc;for(const k of ['tags','style','drink','fav'])if(!base[k]||!base[k].length)delete base[k];
+    // 新しい項目(kind2・storeContact)は、Firebaseのルールを新しいfirestore.rulesに更新するまで拒否されるので、そのときは外して送る
+    try{await F.setDoc(F.doc(fs,'applications',id),base)}catch(err){if(err.code!='permission-denied')throw err;delete base.kind2;delete base.storeContact;try{await F.setDoc(F.doc(fs,'applications',id),base)}catch(err2){if(err2.code=='permission-denied'&&(base.tags||base.style||base.drink||base.fav)){for(const k of ['tags','style','drink','fav'])delete base[k];await F.setDoc(F.doc(fs,'applications',id),base)}else throw err2}}
     $('#af').reset();aphotos={};pvTier='p1';renderPrev();amsg('申請しました。運営が確認して承認すると掲載されます。');
     watchMine();
   }catch(err){console.error(err);amsg('申請できませんでした。時間をおいてもう一度お試しください。',1)}
@@ -469,7 +476,7 @@ function parseCast(d){
   const pref=str(x.pref,5),r=regionOf(pref);if(!r||!str(x.name,16))return null;
   return{id:'g_'+d.id,_id:d.id,name:str(x.name,16),store:str(x.store,30),pref,area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photo:okPhoto(x.photo)?x.photo:'',photos:pmap(x.photos,okPhoto),photoPaths:pmap(x.photoPaths,v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v)),photoPath:str(x.photoPath,100),appId:str(x.appId,64),tags:okTags(x.tags),style:STYLES.includes(x.style)?x.style:'',drink:DRINKS.includes(x.drink)?x.drink:'',fav:str(x.fav,20),rar:FORD.includes(x.rar)?x.rar:'N',r:r.id,i:hashI(d.id),at:Number(x.at)||0,hidden:x.hidden===true};
 }
-function parseApp(d){const x=d.data()||{};return{_id:d.id,name:str(x.name,16),store:str(x.store,30),pref:str(x.pref,5),area:str(x.area,20),msg:str(x.msg,30),email:okEmail(x.email)?x.email:'',ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photoPaths:pmap(x.photoPaths,okP,['p1','p2',...FORD]),photoPath:str(x.photoPath,100),photo:'',status:str(x.status,12),at:Number(x.at)||0,tags:okTags(x.tags),style:STYLES.includes(x.style)?x.style:'',drink:DRINKS.includes(x.drink)?x.drink:'',fav:str(x.fav,20)}}
+function parseApp(d){const x=d.data()||{};return{_id:d.id,name:str(x.name,16),store:str(x.store,30),pref:str(x.pref,5),area:str(x.area,20),msg:str(x.msg,30),email:okEmail(x.email)?x.email:'',ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photoPaths:pmap(x.photoPaths,okP,['p1','p2',...FORD]),photoPath:str(x.photoPath,100),photo:'',status:str(x.status,12),at:Number(x.at)||0,tags:okTags(x.tags),style:STYLES.includes(x.style)?x.style:'',drink:DRINKS.includes(x.drink)?x.drink:'',fav:str(x.fav,20),kind2:KIND2[x.kind2]?x.kind2:'',storeContact:str(x.storeContact,60)}}
 
 /* ---------- 運営ページ ---------- */
 if(IS_ADMIN_PAGE){
@@ -488,7 +495,7 @@ if(IS_ADMIN_PAGE){
     $('#pn').textContent=`${PEND.length}件`;
     $('#pend').innerHTML=PEND.length?PEND.map(a=>{needPhotos(a);const ph=PH[a._id]||{},k=esc(a._id),ps=Object.keys(appPaths(a));
       return `<div class="arow">${appRow({...a,photo:ph.p1||''},`<button class="main" data-ok="${k}">承認</button><button data-ng="${k}">見送り</button>`)}
-      <div class="prow">${ps.map((p,i)=>pcell(ph[p],p=='p1'?'<span class="fixn">ノーマル(固定)</span>':sel('GOLD',`data-asel="${k}" data-slot="${p}"`))).join('')}</div></div>`}).join(''):'<p class="note">審査待ちはありません</p>';
+      <div class="prow">${ps.map((p,i)=>pcell(ph[p],p=='p1'?'<span class="fixn">ノーマル(固定)</span>':sel(a.kind2?KIND2[a.kind2][1]:'GOLD',`data-asel="${k}" data-slot="${p}"`)+`<span class="note" style="display:block">${a.kind2?'申請者の選んだ種類: '+esc(KIND2[a.kind2][0]):'写真の種類: 未選択(写真を見て種類で決める)'}</span>`)).join('')}</div>${a.storeContact?`<div class="note">店舗の連絡先: ${esc(a.storeContact)}(掲載前に店舗へ同意を確認)</div>`:'<div class="note">店舗の連絡先: なし(掲載前に店舗の同意を確認)</div>'}</div>`}).join(''):'<p class="note">審査待ちはありません</p>';
     const all=REAL.flatMap(c=>tiersOf(c));
     const cnt=FORD.slice().reverse().map(k=>[k,all.filter(t=>t==k).length]).filter(x=>x[1]).map(([k,n])=>`${fname(k)} ${n}`).join(' / ');
     $('#ln').textContent=`${REAL.length}人・カード${all.length}枚${cnt?'('+cnt+')':''}`;
@@ -825,13 +832,13 @@ if($('#v-battle')){
       try{await F.setDoc(F.doc(fs,'rooms',code),{h:me,g:'',hd:BDECK,gd:[],m:{},at:Date.now(),pub:true,hb:Date.now()})}catch(e){throw Object.assign(e,{code:(e.code||'')+'(部屋作成)'})}bmsg('');watchRoom(code,'h',true);
       const ref=F.doc(fs,'rooms',code);QM={code,iv:setInterval(()=>{F.updateDoc(ref,{hb:Date.now()}).catch(()=>{})},10000)}}
     catch(e){console.error(e);bmsg('マッチングできませんでした: '+(e.code||e.message))}finally{$('#bquick').disabled=false}};
-  $('#bshare').onclick=async()=>{const url=location.origin+'/?room='+$('#broom').textContent,t='キャストガチャで対戦しよう!部屋番号 '+$('#broom').textContent;
+  $('#bshare').onclick=async()=>{const url=location.origin+'/?room='+$('#broom').textContent,t='オシヒメで対戦しよう!部屋番号 '+$('#broom').textContent;
     try{if(navigator.share){await navigator.share({text:t,url});return}}catch(e){return}try{await navigator.clipboard.writeText(t+'\n'+url);$('#bshare').textContent='コピーしました'}catch(e){}};
   $('#bff').onclick=surrender;
   $('#binfoB').onclick=()=>openInfo();$('#binfo').onclick=e=>{if(e.target.id=='binfo'||e.target.closest('.bin-x'))$('#binfo').hidden=true};
   $('#bplay').addEventListener('click',e=>{const c=e.target.closest('[data-info]');if(c)openInfo(c.dataset.info)});
   $('#bacts').onclick=e=>{const hb=e.target.closest('button[data-h]');if(hb&&!hb.disabled&&BG){BG.selHelp=BG.selHelp==hb.dataset.h?'':hb.dataset.h;drawMatch();return}const b=e.target.closest('button[data-a]');if(b&&!b.disabled)bchoose(b.dataset.a)};
-  const qr=new URLSearchParams(location.search).get('room');if(qr&&/^\d{4}$/.test(qr)){$('#bcode').value=qr;setTimeout(()=>{show('battle');bmsg('「部屋に入る」を押すと対戦が始まります')},300)}
+  const qr=new URLSearchParams(location.search).get('room'),bnav=document.querySelector('nav [data-v="battle"]');if(qr&&/^\d{4}$/.test(qr)&&bnav&&!bnav.hidden){$('#bcode').value=qr;setTimeout(()=>{show('battle');bmsg('「部屋に入る」を押すと対戦が始まります')},300)}
 }
 
 /* ----- オンライン: 選んだ行動は暗号化(ハッシュ)して先に送り、両者そろってから公開する ----- */
@@ -1077,7 +1084,7 @@ async function ntImage(R,dv){const W=1080,H=1350,cv=document.createElement('canv
   y+=70;R.params.forEach(([n,v],i)=>{const Y=y+i*62;x.textAlign='left';x.fillStyle='#3d2a34';x.font=`700 30px ${G}`;x.fillText(n,200,Y+10);x.fillStyle='#f5e3ea';rr(380,Y-14,420,26,13);x.fill();const bg2=x.createLinearGradient(380,0,800,0);bg2.addColorStop(0,'#ff7fae');bg2.addColorStop(1,'#ff9f7a');x.fillStyle=bg2;rr(380,Y-14,420*v/100,26,13);x.fill();x.fillStyle='#e2568d';x.fillText(v+'%',820,Y+10)});
   x.textAlign='center';y+=4*62+30;const bt=NT.find(t=>t.id==R.t.best);x.fillStyle='#8d7380';x.font=`700 30px ${G}`;x.fillText(`相性◎の夜タイプ: ${bt.n}`,W/2,y);
   if(dv){const c=byId[dv.id];if(c){y+=56;x.fillStyle='#e2568d';x.font=`800 36px ${G}`;x.fillText(`今日の運命の1枚: ${c.name}`,W/2,y)}}
-  x.fillStyle='#ffffff';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#夜タイプ診断 #NIGHTMUSE`,W/2,H-40);
+  x.fillStyle='#ffffff';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#夜タイプ診断 #オシヒメ`,W/2,H-40);
   return new Promise(r=>cv.toBlob(r,'image/jpeg',.9))}
 function ntRestart(){NS={step:0,ans:[]};renderShindan();$('#sd').scrollIntoView({block:'start'})}
 function renderShindan(){const el=$('#sd');if(!el)return;
@@ -1102,7 +1109,7 @@ function renderShindan(){const el=$('#sd');if(!el)return;
   $('#sdagain').onclick=ntRestart;
   $('#ntshare').onclick=async()=>{const b=$('#ntshare');b.disabled=true;try{const blob=await ntImage(R,destiny());const file=new File([blob],'yoru-type.jpg',{type:'image/jpeg'});const text=`私の夜タイプは「${R.t.n}」でした!あなたは何タイプ?`,url=location.origin+'/?v=shindan';
       if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+' '+url})}
-      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yoru-type.jpg';a.click();open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(url)+'&hashtags='+encodeURIComponent('夜タイプ診断,NIGHTMUSE'),'_blank','noopener')}}catch(e){}b.disabled=false}}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yoru-type.jpg';a.click();open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(url)+'&hashtags='+encodeURIComponent('夜タイプ診断,オシヒメUSE'),'_blank','noopener')}}catch(e){}b.disabled=false}}
 function renderSite(){try{renderHome()}catch(e){console.error(e)}const v=document.querySelector('nav button[aria-selected=true]');const cur=v&&v.dataset.v;if(cur=='cast')renderCast();if(cur=='shindan'&&NS.step>=NQ.length)renderShindan()}
 /* 申請フォーム: タイプ選択 */
 if($('#atags')){$('#atags').outerHTML=profileFields({});document.addEventListener('change',e=>{const box=e.target.closest('.pfx');if(!box||e.target.name!='tags')return;if(box.querySelectorAll('input[name=tags]:checked').length>TAGMAX){e.target.checked=false;const m=$('#amsg')||$('#edmsg');if(m)m.textContent=`タイプは${TAGMAX}つまで選べます`}})}

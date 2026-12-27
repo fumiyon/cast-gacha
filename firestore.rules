@@ -21,7 +21,7 @@ service cloud.firestore {
     // 掲載申請: 本人(匿名ログイン)が作成・確認・審査中の取り下げ / 運営が確認・更新
     match /applications/{id} {
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['name','store','pref','area','ig','tt','msg','email','photoPaths','uid','status','at','consent','tags','style','drink','fav'])
+        && request.resource.data.keys().hasOnly(['name','store','pref','area','ig','tt','msg','email','photoPaths','uid','status','at','consent','tags','style','drink','fav','kind2','storeContact'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.consent == true
@@ -38,6 +38,8 @@ service cloud.firestore {
         && (!('style' in request.resource.data) || s(request.resource.data.style, 10))
         && (!('drink' in request.resource.data) || s(request.resource.data.drink, 10))
         && (!('fav' in request.resource.data) || s(request.resource.data.fav, 20))
+        && (!('kind2' in request.resource.data) || request.resource.data.kind2 in ['shifuku','dress','season','cos','bday'])
+        && (!('storeContact' in request.resource.data) || s(request.resource.data.storeContact, 60))
         && request.resource.data.at is number;
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update: if isAdmin();

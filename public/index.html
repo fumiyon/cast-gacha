@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NIGHT MUSE | 全国のキャストに出会える夜の総合サイト</title>
+<title>オシヒメ | 全国のキャストから推しを引く、推し探しガチャ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
-<meta name="description" content="全国のキャバクラのキャストを探せる総合サイト。相性診断で好みのキャストを見つけたり、ガチャで出会ったり。無料・登録なし。">
-<meta property="og:title" content="NIGHT MUSE">
-<meta property="og:description" content="全国のキャストに出会える夜の総合サイト。相性診断・キャスト検索・ガチャ。">
+<meta name="description" content="全国のキャストを引いて集める推し探しガチャ。相性診断で好みのキャストを見つけたり、図鑑を埋めたり。無料・登録なし。">
+<meta property="og:title" content="オシヒメ">
+<meta property="og:description" content="全国のキャストから推しを引く、推し探しガチャ。相性診断・図鑑・キャスト検索。">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/css/style.css">
@@ -16,8 +16,8 @@
 <body data-page="public">
 <div class="wrap">
 <header class="hero">
-  <div class="logo"><span class="spk" aria-hidden="true">✦</span><h1>NIGHT MUSE</h1><span class="spk s2" aria-hidden="true">✦</span></div>
-  <p class="tagline">全国のキャストに出会える、<wbr>夜の総合サイト</p>
+  <div class="logo"><span class="spk" aria-hidden="true">✦</span><h1>オシヒメ</h1><span class="spk s2" aria-hidden="true">✦</span></div>
+  <p class="tagline">全国のキャストから、<wbr>推しを引こう</p>
   <div class="stats" id="tot">
     <div class="stat"><b id="sCast">-</b><span>収録キャスト<i id="sSample" hidden>サンプル</i></span></div>
     <div class="stat"><b id="sDex">-</b><span>図鑑</span></div>
@@ -26,9 +26,9 @@
 </header>
 <nav role="tablist">
   <button role="tab" data-v="gacha" aria-selected="true">ガチャ</button>
-  <button role="tab" data-v="cast" aria-selected="false" hidden>探す</button>
+  <button role="tab" data-v="cast" aria-selected="false">探す</button>
   <button role="tab" data-v="shindan" aria-selected="false">診断</button>
-  <button role="tab" data-v="battle" aria-selected="false">対戦</button>
+  <button role="tab" data-v="battle" aria-selected="false" hidden>対戦</button>
   <button role="tab" data-v="dex" aria-selected="false">図鑑</button>
 </nav>
 
@@ -59,7 +59,7 @@
     </div>
     <p class="note free">無料・登録なしで何回でも引けます</p>
     <details class="rd"><summary>排出率を見る</summary><div class="rates" id="rates"></div>
-    <p class="note" style="margin:8px 0 0">どのキャストも1枚目はノーマル、2枚目のレア度は管理人の独断と偏見で決めています(売上・指名とは関係ありません)。異議申し立てはページ下から。</p></details>
+    <p class="note" style="margin:8px 0 0">1枚目は普段の写真でノーマル、2枚目のレア度は写真の種類(私服・ドレス・季節イベント衣装・コスプレ・バースデーなど)で決まります。人気・売上・見た目の評価ではありません。種類の判定に異議がある場合はページ下から。</p></details>
   </div>
 </div>
 <div class="res" id="res" hidden>
@@ -163,11 +163,14 @@
   <div class="ptl" style="margin-top:6px">プロフィール <span class="note">任意・相性診断で使われます</span></div>
   <div id="atags"></div>
   <label>メールアドレス(運営からの連絡用・公開されません)<input name="email" type="email" maxlength="100" autocomplete="email" inputmode="email" placeholder="example@mail.com"></label>
-  <div class="ptbox"><div class="ptl">写真を2枚 <span class="note">普段の写真と、とっておきの1枚(ドレス・イベントなど)。写真1はノーマルのカードに、写真2のレア度は管理人が決めます。</span></div>
-  <div class="ptiers two" id="ptiers"></div></div>
+  <div class="ptbox"><div class="ptl">写真を2枚 <span class="note">普段の写真と、とっておきの1枚。写真1はノーマルのカードに、写真2は下で選んだ写真の種類でレア度が決まります。</span></div>
+  <div class="ptiers two" id="ptiers"></div>
+  <label>写真2の種類<select name="kind2" id="kind2" required><option value="">選択してください</option><option value="shifuku">私服・おでかけ(シルバー)</option><option value="dress">ドレス(ゴールド)</option><option value="season">季節イベント衣装・浴衣など(キラ)</option><option value="cos">コスプレ・テーマ衣装(ホロ)</option><option value="bday">バースデー・周年イベント(プリズム)</option></select></label></div>
+  <label>店舗の連絡先(電話番号またはメール・掲載確認用・公開されません)<input name="storeContact" maxlength="60" autocomplete="off"></label>
   <label class="chk"><input type="checkbox" name="c1" required><span>キャスト本人が掲載に同意しています</span></label>
-  <label class="chk"><input type="checkbox" name="c2" required><span>所属店舗が掲載に同意しています</span></label>
+  <label class="chk"><input type="checkbox" name="c2" required><span>所属店舗が掲載に同意しています(運営から店舗に確認することがあります)</span></label>
   <label class="chk"><input type="checkbox" name="c3" required><span>キャストは18歳以上です</span></label>
+  <label class="chk"><input type="checkbox" name="c4" required><span><a href="/terms" target="_blank" rel="noopener">利用規約</a>と<a href="/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意します</span></label>
   <div class="btns"><button class="main" type="submit" id="asub">申請する</button></div>
   <p id="amsg" role="status" style="margin:0;min-height:1.5em"></p>
 </form>
@@ -179,7 +182,7 @@
 <section id="v-appeal" hidden>
 <form id="apform" class="panel" novalidate style="display:grid;gap:12px;max-width:620px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:26px">レア度への異議申し立て</h2><button type="button" id="apBack2" style="min-height:36px;padding:4px 12px;font-size:13px">トップに戻る</button></div>
-  <p class="note" style="margin:0">2枚目のカードのレア度は管理人の独断と偏見で決めています。納得できない場合は、ここから見直しを申し立てられます。運営が確認して、必要があれば変更します。</p>
+  <p class="note" style="margin:0">2枚目のカードのレア度は、写真の種類で決まります(人の評価ではありません)。写真の種類の判定が違うと思う場合は、ここから見直しを申し立てられます。運営が確認して、必要があれば変更します。</p>
   <label style="display:grid;gap:4px;font-size:14px">対象のキャスト<select name="cast" id="apcast"></select></label>
   <label style="display:grid;gap:4px;font-size:14px">希望するレア度(任意)<select name="want"><option value="">特になし</option><option value="SILVER">シルバー</option><option value="GOLD">ゴールド</option><option value="KIRA">キラ</option><option value="HOLO">ホロ</option><option value="PRISM">プリズム</option><option value="SECRET">シークレット</option></select></label>
   <label style="display:grid;gap:4px;font-size:14px">理由(300文字まで)<textarea name="reason" maxlength="300" rows="4" style="min-height:110px;resize:vertical"></textarea></label>
@@ -191,7 +194,7 @@
 </section>
 
 
-<footer id="foot" style="margin-top:40px;padding-top:16px;border-top:1px solid #ffffff14;text-align:center" class="note"><span id="contact" hidden style="display:block;margin-bottom:8px"></span>キャスト・店舗の方へ <button id="toApply" style="min-height:36px;padding:4px 12px;font-size:13px;margin-left:6px">掲載申請はこちら</button><button id="toAppeal" style="min-height:36px;padding:4px 12px;font-size:13px;margin-left:6px">レア度への異議申し立て</button></footer>
+<footer id="foot" style="margin-top:40px;padding-top:16px;border-top:1px solid #ffffff14;text-align:center" class="note"><span id="contact" hidden style="display:block;margin-bottom:8px"></span><span style="display:block;margin-bottom:8px"><a href="/terms">利用規約</a> ・ <a href="/privacy">プライバシーポリシー</a> ・ <a href="/about">運営者情報・掲載停止のご依頼</a></span>キャスト・店舗の方へ <button id="toApply" style="min-height:36px;padding:4px 12px;font-size:13px;margin-left:6px">掲載申請はこちら</button><button id="toAppeal" style="min-height:36px;padding:4px 12px;font-size:13px;margin-left:6px">レア度への異議申し立て</button></footer>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
@@ -206,7 +209,7 @@
 </div>
 <div class="modal" id="gate" hidden><div class="mbox gate">
   <h3 style="color:var(--gold2)">18歳以上ですか?</h3>
-  <p>このサイトには接待飲食店で働くキャストの情報が含まれます。18歳未満の方はご利用いただけません。</p>
+  <p>このサイトには接待飲食店で働くキャストの情報が含まれます。18歳未満の方はご利用いただけません。</p><p class="note"><a href="/terms" target="_blank" rel="noopener">利用規約</a>をお読みのうえご利用ください。</p>
   <div class="btns" style="justify-content:center"><button class="main" id="g-yes">18歳以上です</button><button id="g-no">18歳未満です</button></div>
   <p id="g-msg" class="note"></p>
 </div></div>
