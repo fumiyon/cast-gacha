@@ -1321,3 +1321,4 @@ body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
 .oshi-b{display:flex;flex-direction:column;gap:2px;min-width:0}.oshi-b b{font-size:15px}.oshi-b small{font-size:12px;opacity:.7}.oshi-b em{font-style:normal;font-size:12px;color:#f6dc9c}
 .oshi-pct b{font-family:'Dela Gothic One',sans-serif;font-size:24px;background:var(--holo,linear-gradient(90deg,#ffa3cb,#b4c3ff));-webkit-background-clip:text;background-clip:text;color:transparent}
 .oshi-res .nt-card{padding:16px}
+.oshi-pct small{font-size:11px;opacity:.6}
