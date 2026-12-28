@@ -1365,3 +1365,5 @@ if($('#atags')){$('#atags').outerHTML=profileFields({});document.addEventListene
   document.getElementById('a2hsGo').onclick=async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;bar.hidden=true;st.closed=1;sv()};
   document.getElementById('a2hsX').onclick=()=>{bar.hidden=true;st.closed=1;sv()};
   setTimeout(maybe,4000);setInterval(maybe,30000)})();
+/* TEMP-DEMO: 確認用だけの演出テスト。本番に出す前に消す */
+{const d=new URLSearchParams(location.search).get('pkdemo');if(d)setTimeout(()=>{const go=()=>{if(isLoading()||!CAST.length)return setTimeout(go,500);const pick=r=>{const c=CAST.find(x=>x.rar==r)||CAST[0];return{c,f:r,isNew:true}};reveal(d=='10'?['N','N','SILVER','N','GOLD','N','N','KIRA','N','SECRET'].map(pick):[pick(d)],'演出テスト')};go()},1500)}
