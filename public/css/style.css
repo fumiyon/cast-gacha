@@ -1524,3 +1524,5 @@ body.lux .ycb{font-family:"Shippori Mincho",serif;font-weight:800;letter-spacing
 @media (max-width:720px){body.lux nav[role=tablist]{background:#0d0d10f2!important}}
 body.lux nav button{border:0}
 body.lux .panel.bn{border:1px solid transparent!important}
+body.lux .pk-new{background:var(--goldg);color:#1b160d;letter-spacing:.12em}
+body.lux .pk-dex{border-color:var(--ghair)}
