@@ -1408,3 +1408,4 @@ body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
 .pkc.big{width:min(62vw,270px)}
 .pkc.big .ycb{font-size:clamp(20px,7vw,32px);bottom:14%}
 .pkc.big .pkc-b>span{font-size:clamp(30px,10vw,48px);color:#ffffffb0;text-shadow:0 0 18px var(--rc,#fff)}
+.pk-stage.noname .card.f-SECRET .rb,#gres.noname .card.f-SECRET .rb{font-size:clamp(6px,1.7vw,9px);padding:1px 4px}
