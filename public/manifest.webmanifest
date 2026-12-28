@@ -1,0 +1,16 @@
+{
+  "name": "ヨルコレ",
+  "short_name": "ヨルコレ",
+  "description": "全国のキャストから推しを引く、推し探しガチャ",
+  "start_url": "/?source=homescreen",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d0b1f",
+  "theme_color": "#0d0b1f",
+  "lang": "ja",
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

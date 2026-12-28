@@ -1171,3 +1171,33 @@ footer a,.doc a{color:#ffb6e1}
 .he small{color:var(--mute)!important}
 .ctl{background:#16132fcc;border:1px solid #ffffff1a;color:var(--ink)}
 .ctl-b small{color:var(--mute)}
+
+/* ===================== ヨルコレ 2: 磨き込み ===================== */
+.hero{padding-top:18px}
+.stats{gap:8px}.stat{border-radius:18px}
+.panel{border-radius:26px}
+.stage{position:relative;overflow:hidden}
+.stage::before{content:"";position:absolute;width:420px;height:420px;left:50%;top:40%;transform:translate(-50%,-50%);border-radius:50%;background:conic-gradient(from 0deg,#ff9ad555,#b69cff55,#8ee8ff55,#c8ffd455,#ffd59a55,#ff9ad555);filter:blur(60px);animation:spinG 14s linear infinite;pointer-events:none;z-index:0}
+.stage>*{position:relative;z-index:1}
+@keyframes spinG{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.area h2{font-size:22px}
+.pbtn.p10{position:relative;isolation:isolate}
+.pbtn.p10::after{content:"";position:absolute;inset:-2px;border-radius:24px;padding:2px;background:var(--holo);background-size:200% 100%;animation:holo 4s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;z-index:-1}
+.outbox{margin:14px 0;padding:18px;display:grid;gap:14px}
+.ob-h b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:22px;background:var(--holo);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ob-h span{font-size:14px;color:var(--mute)}.ob-h em{font-style:normal;color:#ffe7b8;font-weight:700}
+.ob-acts{display:grid;gap:10px}
+.ob-b{display:grid!important;justify-items:start;text-align:left;gap:2px;padding:14px 16px;border-radius:20px!important;background:linear-gradient(180deg,#ff9ad5,#b07cff)!important;color:#fff!important;border:0!important;box-shadow:inset 0 3px 0 #ffffff55,0 10px 22px #b07cff44}
+.ob-b.ob-reg{background:linear-gradient(180deg,#ffffff,#e5ddff)!important;color:#4b33c4!important}
+.ob-b small{opacity:.9;font-size:12px}.ob-b b{font-size:16px}
+.ob-links{display:flex;gap:8px;flex-wrap:wrap}.ob-links button{flex:1;min-width:110px}
+.ob-sns .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:8px}
+.a2hs{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:20px;background:#1b1740f2;border:1px solid #ffffff26;box-shadow:0 14px 40px #000a;backdrop-filter:blur(10px)}
+.a2hs>div{flex:1;display:grid;font-size:13px;color:var(--mute)}.a2hs b{color:var(--ink);font-size:15px}
+.a2hs button{min-height:40px}
+/* スマホではタブを画面下に固定して、アプリのように */
+@media (max-width:720px){
+  nav[role=tablist]{position:fixed;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:10px;right:10px;margin:0;z-index:20;border-radius:22px;padding:6px;background:#120f2be6;box-shadow:0 12px 30px #000c}
+  nav[role=tablist] button{min-height:48px;border-radius:16px;font-size:14px}
+  body:not(.inbattle) .wrap{padding-bottom:110px}
+}

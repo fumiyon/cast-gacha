@@ -41,12 +41,13 @@ const fname=f=>FIN.find(a=>a[0]==f)[2];
 const KIND2={shifuku:['私服・おでかけ','SILVER'],dress:['ドレス','GOLD'],season:['季節イベント衣装','KIRA'],cos:['コスプレ・テーマ衣装','HOLO'],bday:['バースデー・周年','PRISM']};
 const MINR=Number(CONFIG.minRegionCasts)||10;
 /* 飽きさせない仕組み: 1日の無料回数・毎週金曜20時の新キャスト追加・誕生日カード(すべて日本時間) */
-const DAY=864e5,JST=9*36e5,DAILY_FIRST=Number(CONFIG.dailyFirst)||30,DAILY=Number(CONFIG.daily)||10;
+const SHARE_BONUS=3,REG_BONUS=5,DAY=864e5,JST=9*36e5,DAILY_FIRST=Number(CONFIG.dailyFirst)||30,DAILY=Number(CONFIG.daily)||10;
 const jstDay=t=>new Date(t+JST).toISOString().slice(0,10);
 function nextDrop(){const now=Date.now(),j=new Date(now+JST);let w=Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate(),20)+((5-j.getUTCDay()+7)%7)*DAY;if(w-JST<=now)w+=7*DAY;return w-JST}
 const isNew=c=>(c.pub||c.at||0)>Date.now()-7*DAY;
 function isBday(c){if(!c||!c.bday)return false;const [m,d]=c.bday.split('-').map(Number);const j=new Date(Date.now()+JST),now=Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate());for(const y of [j.getUTCFullYear()-1,j.getUTCFullYear(),j.getUTCFullYear()+1]){if(Math.abs(now-Date.UTC(y,m-1,d))<=3*DAY)return true}return false}
-function pullsLeft(){const today=jstDay(Date.now());if(!S.first)S.first=today;if(!S.used||S.used.d!=today)S.used={d:today,n:0};return Math.max(0,(today==S.first?DAILY_FIRST:DAILY)-S.used.n)}
+function pullsLeft(){const today=jstDay(Date.now());if(!S.first)S.first=today;if(!S.used||S.used.d!=today)S.used={d:today,n:0};const ex=S.extra&&S.extra.d==today?S.extra.n:0;return Math.max(0,(today==S.first?DAILY_FIRST:DAILY)+ex-S.used.n)}
+function addExtra(n){const today=jstDay(Date.now());if(!S.extra||S.extra.d!=today)S.extra={d:today,n:0};S.extra.n+=n;save();total()}
 const KEY='cast-gacha-web-v1';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.own)S={own:{},pulls:0,adult:false};
@@ -57,9 +58,9 @@ let CLOUD={state:'local',timer:0,uid:''};
 function mergeInto(dst,src){if(!src||typeof src!='object')return dst;const so=src.own&&typeof src.own=='object'?src.own:{};for(const [k,v] of Object.entries(so)){if(!v||typeof v!='object')continue;const n=Math.max(0,Math.min(1e6,Number(v.n)||0)),t=Number(v.t)||Date.now();const o=dst.own[k];if(!o)dst.own[k]={n,t,seen:!!v.seen};else{o.n=Math.max(o.n||0,n);o.t=Math.min(o.t||t,t);o.seen=o.seen||!!v.seen}}dst.pulls=Math.max(dst.pulls||0,Number(src.pulls)||0);return dst}
 function cloudSave(){try{if(typeof FB=='undefined')return}catch(e){return}if(!FB||!CLOUD.uid||CLOUD.state=='local'||CLOUD.state=='off')return;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(()=>{const {fs,F}=FB;F.setDoc(F.doc(fs,'users',CLOUD.uid),{own:S.own,pulls:S.pulls||0,at:Date.now()}).catch(e=>{console.warn('クラウド保存できませんでした',e&&e.code);if(e&&e.code=='permission-denied'){CLOUD.state='off';drawSync()}})},1500)}
 async function cloudLoad(u){if(!FB||!u)return;const {fs,F}=FB;CLOUD.uid=u.uid;try{const d=await F.getDoc(F.doc(fs,'users',u.uid));if(d.exists())mergeInto(S,d.data());try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}CLOUD.state=u.isAnonymous?'anon':'linked';if(typeof rebuild=='function'&&CASTS)rebuild();cloudSave()}catch(e){console.warn('クラウド読み込みできませんでした',e&&e.code);CLOUD.state='off'}drawSync()}
-function drawSync(){const b=$('#sync');if(!b)return;const st=CLOUD.state;b.querySelector('.sy-t').textContent=st=='linked'?'Googleアカウントに保存中。機種変更しても続きから遊べます':st=='anon'?'この端末で自動保存中。Googleで引き継ぎ設定すると、機種変更やキャッシュ削除でも消えません':'この端末だけに保存しています(引き継ぎ機能は準備中)';const btn=$('#syncgo');btn.hidden=st=='linked'||st=='off'||st=='local';const nb=$('#syncnudge');if(nb)nb.hidden=!(st=='anon'&&Object.keys(S.own).length>=5)}
+function drawSync(){const b=$('#sync');if(!b)return;const st=CLOUD.state;b.querySelector('.sy-t').textContent=st=='linked'?'Googleアカウントに保存中。機種変更しても続きから遊べます':st=='anon'?`この端末で自動保存中。Googleで登録すると、機種変更やキャッシュ削除でも消えません${S.regBonus?'':`(登録で+${REG_BONUS}回)`}`:'この端末だけに保存しています(引き継ぎ機能は準備中)';const btn=$('#syncgo');btn.hidden=st=='linked'||st=='off'||st=='local';const nb=$('#syncnudge');if(nb)nb.hidden=!(st=='anon'&&Object.keys(S.own).length>=5)}
 async function linkGoogle(){if(!FB)return;const {auth,F}=FB;const pv=new F.GoogleAuthProvider();const before=JSON.parse(JSON.stringify(S));
-  try{if(auth.currentUser&&auth.currentUser.isAnonymous){await F.linkWithPopup(auth.currentUser,pv)}else{await F.signInWithPopup(auth,pv)}await cloudLoad(auth.currentUser);alertBox('引き継ぎ設定ができました。別の端末でも「Googleで引き継ぎ設定」を押すと、同じ図鑑で遊べます。')}
+  try{if(auth.currentUser&&auth.currentUser.isAnonymous){await F.linkWithPopup(auth.currentUser,pv)}else{await F.signInWithPopup(auth,pv)}await cloudLoad(auth.currentUser);let gift='';if(!S.regBonus){S.regBonus=true;addExtra(REG_BONUS);gift=`登録のお礼に、今日はあと${REG_BONUS}回多く引けます。`}alertBox('登録できました。'+gift+'別の端末でも「Googleで登録・引き継ぎ」を押すと、同じ図鑑で遊べます。');if(typeof drawOut=='function')drawOut()}
   catch(e){if(e&&e.code=='auth/credential-already-in-use'){try{const cr=F.GoogleAuthProvider.credentialFromError(e);await F.signInWithCredential(auth,cr);mergeInto(S,before);await cloudLoad(auth.currentUser);alertBox('保存済みの図鑑を読み込み、この端末のカードとまとめました。');return}catch(e2){console.error(e2)}}
     if(e&&(e.code=='auth/popup-closed-by-user'||e.code=='auth/cancelled-popup-request'))return;console.error(e);alertBox('引き継ぎ設定ができませんでした(エラー: '+((e&&e.code)||'unknown')+')')}}
 let region='all',dregion='all';
@@ -242,7 +243,7 @@ function cinematic(c,f,force){
 async function pull(cnt){
   if(!regOpen(region))region='all';
   const left=pullsLeft();
-  if(left<cnt){$('#res').hidden=false;$('#restitle').textContent=left?`今日の無料回数はあと${left}回です。1回ずつ引けます`:'今日の無料回数を使い切りました';$('#gres').innerHTML=`<p class="note" style="grid-column:1/-1">明日の0時(日本時間)に${DAILY}回分もどります。新しいキャストは毎週金曜20時に追加されます。</p>`;save();return}
+  if(left<cnt){if(left){$('#res').hidden=false;$('#restitle').textContent=`今日はあと${left}回です。1回ずつ引けます`;$('#gres').innerHTML='';save();return}drawOut(true);return}
   const pool=region=='all'?CAST:CAST.filter(c=>c.r==region);
   const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;
   if(!pool.length){$('#res').hidden=false;$('#restitle').textContent=`${rn}にはまだ掲載キャストがいません`;$('#gres').innerHTML='';return}
@@ -257,6 +258,8 @@ async function pull(cnt){
   const top=got.slice().sort((a,b)=>FORD.indexOf(b.f)-FORD.indexOf(a.f))[0];
   prepShare(top.c,top.f);
   drawSync();
+  if(!pullsLeft())setTimeout(()=>drawOut(false),RM.matches?0:900);
+  if(FORD.indexOf(top.f)>=2&&CLOUD.state=='anon'&&!S.regBonus&&!S.regAsked){S.regAsked=true;save();const n=$('#syncnudge');if(n)n.hidden=false}
   $('#res').hidden=false;
   $('#res').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});
 }
@@ -1019,6 +1022,26 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-cast]');if
   const g=e.target.closest('[data-go]');if(g){show(g.dataset.go);scrollTo(0,0)}});
 
 /* ホーム */
+function fmtLeft(ms){const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?`${d}日${h}時間`:h?`${h}時間${m}分`:`${m}分`}
+function nextReset(){const j=new Date(Date.now()+JST);return Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate()+1)-JST}
+/* 回数を使い切ったあと: 待つ理由と、やれることを並べる */
+function drawOut(scroll){const box=$('#outbox');if(!box)return;const left=pullsLeft();if(left){box.hidden=true;return}
+  const today=jstDay(Date.now()),shared=S.shareDay==today,reg=CLOUD.state=='anon'&&!S.regBonus,regOff=(CLOUD.state=='off'||CLOUD.state=='local')&&!S.regBonus;
+  const mine=CASTS.filter(c=>REAL.length&&(okHandle(c.ig)||okHandle(c.tt))&&CAST.some(x=>x.castId==c.id&&S.own[x.id])).slice(0,6);
+  box.innerHTML=`<div class="ob-h"><b>今日の分は引き終わりました</b><span>また引けるまで <em>${fmtLeft(nextReset()-Date.now())}</em> ・ 新キャスト追加まで <em>${fmtLeft(nextDrop()-Date.now())}</em></span></div>
+  <div class="ob-acts">
+  <button type="button" class="ob-b" data-ob="share" ${shared?'disabled':''}><b>${shared?'今日のおまけは受け取り済み':`シェアして +${SHARE_BONUS}回`}</b><small>友だちに送ると、今日もう少し引けます</small></button>
+  ${reg||regOff?`<button type="button" class="ob-b ob-reg" data-ob="reg" ${regOff?'disabled':''}><b>${regOff?'登録は準備中です':`Googleで登録して +${REG_BONUS}回`}</b><small>図鑑が消えなくなり、機種変更しても続きから遊べます(1回だけ)</small></button>`:''}
+  </div>
+  <div class="ob-links"><button type="button" data-go2="dex">図鑑を見る</button><button type="button" data-go2="cast">キャストを探す</button><button type="button" data-go2="shindan">夜タイプ診断</button></div>
+  ${mine.length?`<div class="ob-sns"><div class="note">引いた推しのSNSをフォローして、次の告知を待とう</div><div class="hgrid">${mine.map(c=>castTile(c)).join('')}</div></div>`:''}`;
+  box.hidden=false;if(scroll)box.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'})}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ob],[data-go2]');if(!b)return;
+  if(b.dataset.go2){show(b.dataset.go2);scrollTo(0,0);return}
+  if(b.dataset.ob=='reg'){linkGoogle();return}
+  if(b.dataset.ob=='share'){const today=jstDay(Date.now());if(S.shareDay==today)return;const url=location.origin+'/',text='夜の推しを集めるカードガチャ「ヨルコレ」 #ヨルコレ';let ok=false;
+    try{if(navigator.share){await navigator.share({title:'ヨルコレ',text,url});ok=true}else{await navigator.clipboard.writeText(text+' '+url);ok=true;alertBox('リンクをコピーしました。LINEやSNSに貼って送ってください。')}}catch(err){ok=false}
+    if(ok){S.shareDay=today;addExtra(SHARE_BONUS);drawOut(false);$('#outbox').hidden=true}}});
 function drawDrop(){const e=$('#hdrop');if(!e)return;const ms=nextDrop()-Date.now(),d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);const nw=CASTS.filter(c=>REAL.length&&isNew(c)),bd=CASTS.filter(c=>REAL.length&&isBday(c));
   e.innerHTML=`<div class="dropbar"><b>毎週金曜20時 新キャスト追加</b><span>次の追加まで あと${d?d+'日':''}${h}時間${d?'':m+'分'}</span></div>${bd.length?`<h3 class="hh">誕生日週のキャスト <small class="note">今週だけ出やすくなっています</small></h3><div class="hgrid">${bd.map(c=>castTile(c)).join('')}</div>`:''}${nw.length?`<h3 class="hh">今週の新キャスト</h3><div class="hgrid">${nw.slice(0,12).map(c=>castTile(c)).join('')}</div>`:''}`}
 setInterval(()=>{try{drawDrop()}catch(e){}},60000);
@@ -1144,3 +1167,18 @@ if($('#atags')){$('#atags').outerHTML=profileFields({});document.addEventListene
 {const v=new URLSearchParams(location.search).get('v');if(v&&['shindan','dex','battle'].includes(v)&&$('#v-'+v))setTimeout(()=>show(v),0)}
 
 }
+
+/* ホーム画面に追加: 2回目以降の訪問か、10回以上引いたら一度だけ案内する */
+(()=>{const bar=document.getElementById('a2hs');if(!bar||document.body.dataset.page!=='public')return;
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(standalone)return;
+  let K='yorucolle-a2hs',st={};try{st=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+  st.visits=(st.visits||0)+1;const sv=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};sv();
+  let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;maybe()});
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  function maybe(){if(st.closed)return;let pulls=0;try{pulls=(JSON.parse(localStorage.getItem('cast-gacha-web-v1'))||{}).pulls||0}catch(e){}
+    if(st.visits<2&&pulls<10)return;if(!ev&&!ios)return;
+    if(ios){document.getElementById('a2hsT').textContent='Safariの共有ボタン→「ホーム画面に追加」で、アプリのように開けます';document.getElementById('a2hsGo').hidden=true}
+    bar.hidden=false}
+  document.getElementById('a2hsGo').onclick=async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;bar.hidden=true;st.closed=1;sv()};
+  document.getElementById('a2hsX').onclick=()=>{bar.hidden=true;st.closed=1;sv()};
+  setTimeout(maybe,4000);setInterval(maybe,30000)})();
