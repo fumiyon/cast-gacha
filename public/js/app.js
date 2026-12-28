@@ -678,7 +678,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
 
 /* ---------- 画面切り替え・年齢確認 ---------- */
 {const ta=$('#toApply');if(ta)ta.onclick=()=>{show('apply');scrollTo(0,0)};const tb=$('#toApplyAdmin');if(tb)tb.onclick=()=>{show('apply');scrollTo(0,0)}}
-$('#toAppeal').onclick=()=>{show('appeal');scrollTo(0,0)};
+{const tp=$('#toAppeal');if(tp)tp.onclick=()=>{show('appeal');scrollTo(0,0)}}
 $('#apBack2').onclick=()=>{show('gacha');scrollTo(0,0)};
 $('#apBack').onclick=()=>{show(IS_ADMIN_PAGE?'admin':'gacha');scrollTo(0,0)};
 if(CONFIG&&CONFIG.contact){const c=$('#contact');if(c){c.textContent=`掲載停止・お問い合わせ: ${CONFIG.contact}`;c.hidden=false}}
