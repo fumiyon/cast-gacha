@@ -147,7 +147,7 @@ function reveal(got,title){return new Promise(res=>{
     const pack=stage.querySelector('.pk-pack');pack.classList.add('open');tone(520,0,.12,.07,'triangle');tone(780,.08,.18,.07,'triangle');
     if(hint!='silver'){pkBurst(pack,hint=='rainbow'?90:45,hint=='rainbow'?rcols('PRISM'):rcols('GOLD'),1.1);vib(hint=='rainbow'?[20,30,40]:15)}
     await wait(520);
-    const many=got.length>1;stage.className='pk-stage '+(many?'grid mini':'one');
+    const many=got.length>1;stage.className='pk-stage '+(many?'grid noname':'one');
     stage.innerHTML=got.map((g,i)=>`<div class="pkc r${tops[i]}" data-i="${i}" style="--rc:${tcol(g.f)}"><div class="pkc-in"><div class="pkc-b"><span>✦</span><b class="ycb">ヨルコレ</b></div><div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div>`).join('');
     const els=[...stage.querySelectorAll('.pkc')];els.forEach((el,i)=>{el.style.animationDelay=(i*.04)+'s'});
     await wait(many?420:250);
@@ -314,7 +314,7 @@ async function pull(cnt,opt={}){if(isLoading())return;
   if(!RM.matches){const bs=['#p1','#p10','#r1','#r10','#pf','#bn1','#bn10'].map(x=>$(x)).filter(Boolean);bs.forEach(b=>b.disabled=true);await reveal(got,opt.fortune?'今日の運勢10連':rn);bs.forEach(b=>b.disabled=false);drawFortune()}
   const tp=FORD[Math.max(...got.map(g=>FORD.indexOf(g.f)))];
   $('#restitle').textContent=`${opt.fortune?'今日の運勢10連':rn+'から'+cnt+'枚'} ・ 最高 ${fname(tp)}`;
-  $('#gres').classList.toggle('mini',got.length>1);$('#gres').innerHTML=got.map(({c,f,isNew},i)=>`<div class="gcell">${card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.05}s`})}${isNew?'<span class="pk-new sm">NEW</span>':''}</div>`).join('');
+  $('#gres').classList.toggle('noname',got.length>1);$('#gres').innerHTML=got.map(({c,f,isNew},i)=>`<div class="gcell">${card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.05}s`})}${isNew?'<span class="pk-new sm">NEW</span>':''}</div>`).join('');
   const top=got.slice().sort((a,b)=>FORD.indexOf(b.f)-FORD.indexOf(a.f))[0];
   prepShare(top.c,top.f);
   drawSync();

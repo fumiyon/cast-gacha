@@ -1351,8 +1351,8 @@ body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
 .pkc-b>span{transform:translateY(-12%)}
 #fx .bk .bkq{transform:translateY(-10%)}
 #fx .bk .ycb{font-size:clamp(16px,6vw,30px);bottom:11%}
-.pk-stage.mini .card .foot,.pk-stage.mini .card .gm,.pk-stage.mini .card .cno,.pk-stage.mini .card .xb,
-#gres.mini .card .foot,#gres.mini .card .gm,#gres.mini .card .cno,#gres.mini .card .xb{display:none}
-.pk-stage.mini .card .rb,#gres.mini .card .rb{font-size:clamp(7px,2.1vw,10px);padding:1px 5px;top:4px;left:4px;right:auto;max-width:calc(100% - 8px);overflow:hidden;letter-spacing:0;border-radius:5px}
-.pk-stage.mini .card,#gres.mini .card{border-width:2px}
-.pk-stage.mini .card .art img,#gres.mini .card .art img{filter:none}
+.pk-stage.noname .card .foot,.pk-stage.noname .card .gm,.pk-stage.noname .card .cno,.pk-stage.noname .card .xb,
+#gres.noname .card .foot,#gres.noname .card .gm,#gres.noname .card .cno,#gres.noname .card .xb{display:none}
+.pk-stage.noname .card .rb,#gres.noname .card .rb{font-size:clamp(7px,2.1vw,10px);padding:1px 5px;top:4px;left:4px;right:auto;max-width:calc(100% - 8px);overflow:hidden;letter-spacing:0;border-radius:5px}
+.pk-stage.noname .card,#gres.noname .card{border-width:2px}
+.pk-stage.noname .card .art img,#gres.noname .card .art img{filter:none}
