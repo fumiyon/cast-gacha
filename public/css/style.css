@@ -1522,3 +1522,5 @@ body.lux .pk-pack{background:linear-gradient(160deg,#17161a,#0b0b0d 60%,#17161a)
 body.lux .pkc-b{background:linear-gradient(160deg,#18171b,#0b0b0d);border-color:#d9bd8466;color:#d9bd84aa}
 body.lux .ycb{font-family:"Shippori Mincho",serif;font-weight:800;letter-spacing:.2em;background:var(--goldg);-webkit-background-clip:text;background-clip:text;animation:none}
 @media (max-width:720px){body.lux nav[role=tablist]{background:#0d0d10f2!important}}
+body.lux nav button{border:0}
+body.lux .panel.bn{border:1px solid transparent!important}
