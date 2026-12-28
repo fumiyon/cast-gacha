@@ -300,12 +300,12 @@ function parseBanner(id,x,rest){const v=k=>{const f=x[k];if(!rest)return f;if(!f
   if(!title||!ids.length||!(end>start))return null;return{id:'m_'+id,_id:id,title,sub:str(v('sub'),40)||'今週だけの特別なガチャ',ids,kind,start,end}}
 function drawBanner(){const el=$('#bn');if(!el)return;if(isLoading()||!CASTS.length||!REAL.length){el.hidden=true;return}
   BN=curBanner();const pool=bnPool(BN);if(!pool.length){el.hidden=true;return}el.hidden=false;
-  const top=bnTop(pool),p=bnProb(pool,top),rec=S.bnr&&S.bnr[bnKey(BN)];
+  const top=bnTop(pool),p=bnProb(pool,top);
   $('#bnT').textContent=BN.title;$('#bnS').textContent=`${BN.sub}(${BN.ids.length}人)`;
   $('#bnL').textContent=`${fmtLeft(BN.end-Date.now())}で終了 ・ 次のガチャは金曜20時`;
   const faces=BN.ids.map(id=>CASTS.find(c=>c.id==id)).filter(Boolean).slice(0,8);
   $('#bnF').innerHTML=faces.map(c=>`<span class="bnf" title="${esc(c.name)}">${esc(c.name)}</span>`).join('')+(BN.ids.length>8?`<span class="bnf more">ほか${BN.ids.length-8}人</span>`:'');
-  $('#bnGoS').textContent=p?`【${fname(top)}】は1回あたり約${(p*100).toFixed(p<.01?2:1)}%・平均${Math.round(1/p).toLocaleString()}回${rec?` ・ あなたの最短 ${rec.best.toLocaleString()}回`:''}`:'';
+  $('#bnGoS').textContent=p?`【${fname(top)}】は1回あたり約${(p*100).toFixed(p<.01?2:1)}%・平均${Math.round(1/p).toLocaleString()}回`:'';
   $('#bnGo').querySelector('b').textContent=`【${fname(top)}】が出るまで引く`}
 async function bnGo(){if(BR.run||isLoading()||!BN)return;const pool=bnPool(BN);if(!pool.length)return;const top=bnTop(pool),b=BN;
   BR.run=true;BR.stop=false;$('#bnGo').hidden=true;$('#bnRes').hidden=true;$('#bnRun').hidden=false;const lock=['#p1','#p10','#pf','#r1','#r10','#bn1','#bn10'];lock.forEach(x=>{const e=$(x);if(e)e.disabled=true});
@@ -316,15 +316,14 @@ async function bnGo(){if(BR.run||isLoading()||!BN)return;const pool=bnPool(BN);i
   S.pulls+=n;save();total();BR.run=false;$('#bnRun').hidden=true;$('#bnGo').hidden=false;lock.forEach(x=>{const e=$(x);if(e)e.disabled=false});drawFortune();
   const box=$('#bnRes');
   if(!hit){box.innerHTML=`<p class="os-stop">${n.toLocaleString()}回で止めました。引いたカードは図鑑に入っています。</p>`;box.hidden=false;drawBanner();return}
-  const key=bnKey(b);S.bnr=S.bnr||{};const r=S.bnr[key]||{best:0};const isBest=!r.best||n<r.best;S.bnr[key]={best:isBest?n:r.best,last:n};save();
-  if(!RM.matches)await cinematic(hit.c,hit.f);
+    if(!RM.matches)await cinematic(hit.c,hit.f);
   const c=hit.c,sns=[];if(okHandle(c.ig))sns.push(`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(c.ig)}/" target="_blank" rel="noopener">${IC_IG} Instagram</a>`);if(okHandle(c.tt))sns.push(`<a class="btn" href="https://www.tiktok.com/@${encodeURIComponent(c.tt)}" target="_blank" rel="noopener">${IC_TT} TikTok</a>`);
-  box.innerHTML=`<div class="os-hit"><div class="os-big"><b>${n.toLocaleString()}</b>回目で【${esc(fname(hit.f))}】が出た!</div>${isBest&&r.best?'<div class="os-best">自己ベスト更新</div>':''}
+  box.innerHTML=`<div class="os-hit"><div class="os-big"><span class="os-r">【${esc(fname(hit.f))}】</span><b>${esc(c.name)}</b>を引いた!</div>
   <div class="os-card">${card(c,hit.f,{btn:1})}</div>
-  <div class="os-who"><b>${esc(c.name)}</b><span>${esc(c.store)} ・ ${esc(c.pref)}${esc(c.area)}</span></div>
-  <div class="os-acts"><button class="main" data-share>「${n.toLocaleString()}回目で出た」をシェア</button><button type="button" id="bnProf">プロフィールを見る</button>${sns.join('')}</div>
+  <div class="os-who"><span>${esc(c.store)} ・ ${esc(c.pref)}${esc(c.area)}</span></div>
+  <div class="os-acts"><button class="main" data-share>「${esc(c.name)}を引いた」をシェア</button><button type="button" id="bnProf">プロフィールを見る</button>${sns.join('')}</div>
   <button type="button" class="os-again" id="bnAgain">もう一度挑戦</button></div>`;
-  box.hidden=false;prepShare(c,hit.f,{n,title:b.title});box.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});
+  box.hidden=false;prepShare(c,hit.f,{title:b.title});box.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});
   $('#bnAgain').onclick=()=>{box.hidden=true;bnGo()};$('#bnProf').onclick=()=>openCard(c.id);
   const cd=box.querySelector('.card');if(cd)cd.onclick=()=>openCard(c.id);
   drawBanner();if(CLOUD.state=='anon'&&!S.regAsked){S.regAsked=true;save();const nb=$('#syncnudge');if(nb)nb.hidden=false}
@@ -483,13 +482,13 @@ async function shareImage(c,f,n){
   x.font=`800 34px ${G}`;const label=fname(f),bw=x.measureText(label).width+44;
   rr(x,cx+34,cy+34,bw,58,14);x.fillStyle=f=='SECRET'?'#000':col;x.fill();if(f=='SECRET'){x.strokeStyle='#ffe9a8';x.lineWidth=3;x.stroke()}
   x.fillStyle=f=='SECRET'?'#ffe9a8':'#1a0f18';x.textAlign='left';x.fillText(label,cx+56,cy+75);
-  x.textAlign='center';x.fillStyle='#fff';x.font=`800 46px ${G}`;x.fillText(n?`${n.n.toLocaleString()}回目で【${fname(f)}】が出た!`:`【${fname(f)}】を引いた!`,W/2,1145,W-80);
+  x.textAlign='center';x.fillStyle='#fff';x.font=`800 46px ${G}`;x.fillText(n?`「${n.title}」で【${fname(f)}】を引いた!`:`【${fname(f)}】を引いた!`,W/2,1145,W-80);
   x.fillStyle='#bba9ab';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#ヨルコレ`,W/2,1290);
   return await new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(new Error('blob')),'image/jpeg',.9));
 }
 const cardNo=c=>{const i=REAL.findIndex(x=>x.id==c.castId);return i>=0?i+1:0};
 const cardUrl=c=>c._id?`${location.origin}/card/${encodeURIComponent(c._id)}?r=${c.rar}`:`${location.origin}/`;
-function shareText(c,f,k){const n=cardNo(c);if(k)return `ヨルコレ「${k.title}」で、${k.n.toLocaleString()}回目で【${fname(f)}】${c.name}が出た！\nあなたは何回で出る？ #ヨルコレ #出るまで引く`;return `ヨルコレで【${fname(f)}】${c.name}（${c.pref}${c.area}）のカードを引いた！\n${n?`No.${n} `:''}#ヨルコレ #推し探しガチャ`}
+function shareText(c,f,k){const n=cardNo(c);if(k)return `ヨルコレ「${k.title}」で【${fname(f)}】${c.name}を引いた！\n#ヨルコレ #今週のガチャ`;return `ヨルコレで【${fname(f)}】${c.name}（${c.pref}${c.area}）のカードを引いた！\n${n?`No.${n} `:''}#ヨルコレ #推し探しガチャ`}
 async function prepShare(c,f,k){
   if(SHARE&&SHARE.url)URL.revokeObjectURL(SHARE.url);
   const me=SHARE={c,f,k,ready:false};
