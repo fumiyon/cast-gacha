@@ -358,7 +358,7 @@ async function shareImage(c,f){
   try{await document.fonts.ready}catch(e){}
   const M='"Shippori Mincho", serif',G='"Zen Kaku Gothic New", sans-serif';
   x.textAlign='center';
-  const tg=x.createLinearGradient(0,60,0,130);tg.addColorStop(0,'#fff6d8');tg.addColorStop(1,'#c9973f');x.fillStyle=tg;x.font=`800 70px ${M}`;x.fillText('オシヒメ',W/2,122);
+  const tg=x.createLinearGradient(W*.2,0,W*.8,0);tg.addColorStop(0,'#ff9ad5');tg.addColorStop(.35,'#b69cff');tg.addColorStop(.65,'#8ee8ff');tg.addColorStop(1,'#ffd59a');x.fillStyle=tg;x.font=`800 70px ${M}`;x.fillText('ヨルコレ',W/2,122);
   x.fillStyle='#d9c9cc';x.font=`700 30px ${G}`;x.fillText(`${c.pref}・${c.area}で出会った`,W/2,176);
   const cw=600,ch=840,cx=(W-cw)/2,cy=215;
   x.save();x.shadowColor=col;x.shadowBlur=70;rr(x,cx,cy,cw,ch,38);x.fillStyle='#000';x.fill();x.restore();
@@ -378,16 +378,16 @@ async function shareImage(c,f){
   rr(x,cx+34,cy+34,bw,58,14);x.fillStyle=f=='SECRET'?'#000':col;x.fill();if(f=='SECRET'){x.strokeStyle='#ffe9a8';x.lineWidth=3;x.stroke()}
   x.fillStyle=f=='SECRET'?'#ffe9a8':'#1a0f18';x.textAlign='left';x.fillText(label,cx+56,cy+75);
   x.textAlign='center';x.fillStyle='#fff';x.font=`800 46px ${G}`;x.fillText(`【${fname(f)}】を引いた!`,W/2,1145);
-  x.fillStyle='#bba9ab';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#オシヒメ`,W/2,1290);
+  x.fillStyle='#bba9ab';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#ヨルコレ`,W/2,1290);
   return await new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(new Error('blob')),'image/jpeg',.9));
 }
 const cardNo=c=>{const i=REAL.findIndex(x=>x.id==c.castId);return i>=0?i+1:0};
 const cardUrl=c=>c._id?`${location.origin}/card/${encodeURIComponent(c._id)}?r=${c.rar}`:`${location.origin}/`;
-function shareText(c,f){const n=cardNo(c);return `オシヒメで【${fname(f)}】${c.name}（${c.pref}${c.area}）のカードを引いた！\n${n?`No.${n} `:''}#オシヒメ #推し探しガチャ`}
+function shareText(c,f){const n=cardNo(c);return `ヨルコレで【${fname(f)}】${c.name}（${c.pref}${c.area}）のカードを引いた！\n${n?`No.${n} `:''}#ヨルコレ #推し探しガチャ`}
 async function prepShare(c,f){
   if(SHARE&&SHARE.url)URL.revokeObjectURL(SHARE.url);
   const me=SHARE={c,f,ready:false};
-  try{const b=await shareImage(c,f);if(SHARE!==me)return;me.file=new File([b],'oshihime.jpg',{type:'image/jpeg'});me.url=URL.createObjectURL(b);me.ready=true}catch(e){console.error('シェア画像の作成に失敗',e);me.failed=true}
+  try{const b=await shareImage(c,f);if(SHARE!==me)return;me.file=new File([b],'yorucolle.jpg',{type:'image/jpeg'});me.url=URL.createObjectURL(b);me.ready=true}catch(e){console.error('シェア画像の作成に失敗',e);me.failed=true}
   updSheet();
 }
 document.body.insertAdjacentHTML('beforeend',`<div class="sheetbg" id="sheetbg" hidden><div class="sheet" role="dialog" aria-label="開封結果をシェア">
@@ -857,7 +857,7 @@ if($('#v-battle')){
       try{await F.setDoc(F.doc(fs,'rooms',code),{h:me,g:'',hd:BDECK,gd:[],m:{},at:Date.now(),pub:true,hb:Date.now()})}catch(e){throw Object.assign(e,{code:(e.code||'')+'(部屋作成)'})}bmsg('');watchRoom(code,'h',true);
       const ref=F.doc(fs,'rooms',code);QM={code,iv:setInterval(()=>{F.updateDoc(ref,{hb:Date.now()}).catch(()=>{})},10000)}}
     catch(e){console.error(e);bmsg('マッチングできませんでした: '+(e.code||e.message))}finally{$('#bquick').disabled=false}};
-  $('#bshare').onclick=async()=>{const url=location.origin+'/?room='+$('#broom').textContent,t='オシヒメで対戦しよう!部屋番号 '+$('#broom').textContent;
+  $('#bshare').onclick=async()=>{const url=location.origin+'/?room='+$('#broom').textContent,t='ヨルコレで対戦しよう!部屋番号 '+$('#broom').textContent;
     try{if(navigator.share){await navigator.share({text:t,url});return}}catch(e){return}try{await navigator.clipboard.writeText(t+'\n'+url);$('#bshare').textContent='コピーしました'}catch(e){}};
   $('#bff').onclick=surrender;
   $('#binfoB').onclick=()=>openInfo();$('#binfo').onclick=e=>{if(e.target.id=='binfo'||e.target.closest('.bin-x'))$('#binfo').hidden=true};
@@ -1112,7 +1112,7 @@ async function ntImage(R,dv){const W=1080,H=1350,cv=document.createElement('canv
   y+=70;R.params.forEach(([n,v],i)=>{const Y=y+i*62;x.textAlign='left';x.fillStyle='#3d2a34';x.font=`700 30px ${G}`;x.fillText(n,200,Y+10);x.fillStyle='#f5e3ea';rr(380,Y-14,420,26,13);x.fill();const bg2=x.createLinearGradient(380,0,800,0);bg2.addColorStop(0,'#ff7fae');bg2.addColorStop(1,'#ff9f7a');x.fillStyle=bg2;rr(380,Y-14,420*v/100,26,13);x.fill();x.fillStyle='#e2568d';x.fillText(v+'%',820,Y+10)});
   x.textAlign='center';y+=4*62+30;const bt=NT.find(t=>t.id==R.t.best);x.fillStyle='#8d7380';x.font=`700 30px ${G}`;x.fillText(`相性◎の夜タイプ: ${bt.n}`,W/2,y);
   if(dv){const c=byId[dv.id];if(c){y+=56;x.fillStyle='#e2568d';x.font=`800 36px ${G}`;x.fillText(`今日の運命の1枚: ${c.name}`,W/2,y)}}
-  x.fillStyle='#ffffff';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#夜タイプ診断 #オシヒメ`,W/2,H-40);
+  x.fillStyle='#ffffff';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#夜タイプ診断 #ヨルコレ`,W/2,H-40);
   return new Promise(r=>cv.toBlob(r,'image/jpeg',.9))}
 function ntRestart(){NS={step:0,ans:[]};renderShindan();$('#sd').scrollIntoView({block:'start'})}
 function renderShindan(){const el=$('#sd');if(!el)return;
@@ -1137,7 +1137,7 @@ function renderShindan(){const el=$('#sd');if(!el)return;
   $('#sdagain').onclick=ntRestart;
   $('#ntshare').onclick=async()=>{const b=$('#ntshare');b.disabled=true;try{const blob=await ntImage(R,destiny());const file=new File([blob],'yoru-type.jpg',{type:'image/jpeg'});const text=`私の夜タイプは「${R.t.n}」でした!あなたは何タイプ?`,url=location.origin+'/?v=shindan';
       if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+' '+url})}
-      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yoru-type.jpg';a.click();open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(url)+'&hashtags='+encodeURIComponent('夜タイプ診断,オシヒメUSE'),'_blank','noopener')}}catch(e){}b.disabled=false}}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yoru-type.jpg';a.click();open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(url)+'&hashtags='+encodeURIComponent('夜タイプ診断,ヨルコレUSE'),'_blank','noopener')}}catch(e){}b.disabled=false}}
 function renderSite(){try{renderHome()}catch(e){console.error(e)}const v=document.querySelector('nav button[aria-selected=true]');const cur=v&&v.dataset.v;if(cur=='cast')renderCast();if(cur=='shindan'&&NS.step>=NQ.length)renderShindan()}
 /* 申請フォーム: タイプ選択 */
 if($('#atags')){$('#atags').outerHTML=profileFields({});document.addEventListener('change',e=>{const box=e.target.closest('.pfx');if(!box||e.target.name!='tags')return;if(box.querySelectorAll('input[name=tags]:checked').length>TAGMAX){e.target.checked=false;const m=$('#amsg')||$('#edmsg');if(m)m.textContent=`タイプは${TAGMAX}つまで選べます`}})}

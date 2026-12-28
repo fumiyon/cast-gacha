@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>名前とデザインの3案</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeeef3;font:15px/1.6 "Zen Kaku Gothic New",sans-serif;color:#222}
+.w{max-width:1180px;margin:0 auto;padding:24px 16px 60px}h1{font-size:24px;margin:0 0 4px}.lead{color:#555;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px}
+.col h2{font-size:18px;margin:0 0 8px}.col h2 small{font-weight:400;color:#666;font-size:13px}
+.ph{border-radius:28px;overflow:hidden;height:640px;box-shadow:0 16px 40px #0003;position:relative;padding:28px 18px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;margin:0 4px 4px 0;background:#fff;border:1px solid #ddd}
+table{border-collapse:collapse;width:100%;margin-top:26px;background:#fff;border-radius:14px;overflow:hidden}td,th{padding:10px 12px;border-bottom:1px solid #eee;text-align:left;font-size:14px}th{background:#fafafa}
+.rec{outline:4px solid #7d5cff;outline-offset:6px}
+.cards{display:flex;justify-content:center;margin:22px 0 18px}.c{width:118px;aspect-ratio:5/7;border-radius:12px;margin:0 -16px;position:relative}
+.c:nth-child(1){transform:rotate(-10deg) translateY(10px)}.c:nth-child(3){transform:rotate(10deg) translateY(10px)}.c:nth-child(2){z-index:2;transform:translateY(-6px)}
+.btns{display:grid;grid-template-columns:1fr 1.3fr;gap:10px}.b{border-radius:16px;padding:14px 8px;text-align:center;font-weight:900}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:0 0 16px}.chips span{padding:5px 12px;border-radius:99px;font-size:13px}
+/* A: SOIRÉE 高級感 */
+.A{background:radial-gradient(120% 70% at 50% 0,#3b1838,#120812 70%);color:#f3e6d3;text-align:center}
+.A .logo{font:800 42px "Shippori Mincho",serif;letter-spacing:.18em;background:linear-gradient(#fff4d6,#c9973f);-webkit-background-clip:text;color:transparent}
+.A .sub{font-size:11px;letter-spacing:.4em;color:#c9a46a;margin-top:4px}.A .c{background:linear-gradient(160deg,#4b2541,#1d0d1b);border:2px solid #d9b46a;box-shadow:0 10px 24px #000a}
+.A .chips span{border:1px solid #c9a46a66;color:#e8d2a6}.A .b1{background:linear-gradient(#fff1c2,#d1a550);color:#2a1505}.A .b2{background:linear-gradient(#7a2350,#4a1232);color:#fff;border:1px solid #d9b46a}
+/* B: NEON DECK ストリート */
+.B{background:#0b0b0b;color:#eaff00;text-align:center;background-image:repeating-linear-gradient(0deg,#ffffff06 0 2px,transparent 2px 4px)}
+.B .logo{font:400 44px "Dela Gothic One",sans-serif;letter-spacing:.02em;color:#eaff00;text-shadow:3px 3px 0 #ff2fb1;transform:rotate(-3deg)}
+.B .sub{font:13px "DotGothic16";color:#fff;margin-top:6px}.B .c{background:#1a1a1a;border:3px solid #fff;box-shadow:6px 6px 0 #ff2fb1}
+.B .chips span{border:2px solid #eaff00;color:#eaff00;font-family:"DotGothic16"}.B .b1{background:#fff;color:#000;box-shadow:4px 4px 0 #eaff00}.B .b2{background:#ff2fb1;color:#fff;box-shadow:4px 4px 0 #eaff00}
+/* C: ヨルコレ ホロ・推し活 */
+.C{background:radial-gradient(90% 50% at 20% 0,#3b2a8a 0,transparent 60%),radial-gradient(80% 50% at 100% 20%,#8a2a77 0,transparent 55%),#0d0b1f;color:#f3f0ff;text-align:center}
+.C .logo{font:400 46px "Dela Gothic One",sans-serif;background:linear-gradient(110deg,#ff9ad5,#b69cff 30%,#8ee8ff 55%,#c8ffd4 72%,#ffd59a);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 16px #b69cff66)}
+.C .sub{font-size:11px;letter-spacing:.35em;color:#b9b1e8;margin-top:2px}.C .c{background:linear-gradient(140deg,#ff9ad5,#b69cff 35%,#8ee8ff 65%,#ffd59a);padding:3px}.C .c::after{content:"";position:absolute;inset:3px;border-radius:10px;background:linear-gradient(160deg,#2a2160,#140f33)}
+.C .chips span{background:#ffffff14;border:1px solid #ffffff24}.C .b1{background:linear-gradient(180deg,#ffffff,#e7e0ff);color:#5a3fd6;box-shadow:inset 0 -4px 0 #0001,0 8px 18px #b69cff55}.C .b2{background:linear-gradient(180deg,#ff9ad5,#b07cff);color:#fff;box-shadow:inset 0 3px 0 #ffffff66,inset 0 -5px 0 #0002,0 10px 22px #ff9ad566}
+.moon{position:absolute;top:22px;right:24px;width:26px;height:26px;border-radius:50%;box-shadow:-7px 3px 0 0 #fff6c9}
+</style></head><body><div class="w">
+<h1>名前とデザインの3案</h1><p class="lead">トップ画面のイメージです。紫の枠がおすすめの案です。</p>
+<div class="grid">
+<div class="col"><h2>A. SOIRÉE(ソワレ) <small>高級感・ブランド寄り</small></h2>
+<div class="ph A"><div class="logo">SOIRÉE</div><div class="sub">NIGHT CAST COLLECTION</div><div class="cards"><div class="c"></div><div class="c"></div><div class="c"></div></div><div class="chips"><span>全国</span><span>関東</span><span>中部</span><span>関西</span></div><div class="btns"><div class="b b1">1回引く</div><div class="b b2">10連ガチャ</div></div></div>
+<p><span class="tag">夜っぽさ ◎</span><span class="tag">一般層 △</span><span class="tag">シェア △ 読みにくい</span><span class="tag">名前の重なり 多い</span></p></div>
+<div class="col"><h2>B. NEON DECK(ネオンデッキ) <small>ストリート・アート寄り</small></h2>
+<div class="ph B"><div class="logo">NEON DECK</div><div class="sub">夜の街のカードを集めろ</div><div class="cards"><div class="c"></div><div class="c"></div><div class="c"></div></div><div class="chips"><span>全国</span><span>関東</span><span>中部</span><span>関西</span></div><div class="btns"><div class="b b1">1回引く</div><div class="b b2">10連ガチャ</div></div></div>
+<p><span class="tag">夜っぽさ ○</span><span class="tag">一般層 ○ 好みが分かれる</span><span class="tag">シェア ○</span><span class="tag">BLACK ANTと相性 ◎</span></p></div>
+<div class="col"><h2>C. ヨルコレ <small>ホロ・推し活寄り(おすすめ)</small></h2>
+<div class="ph C rec"><span class="moon"></span><div class="logo">ヨルコレ</div><div class="sub">YORU COLLECTION</div><div class="cards"><div class="c"></div><div class="c"></div><div class="c"></div></div><div class="chips"><span>全国</span><span>関東</span><span>中部</span><span>関西</span></div><div class="btns"><div class="b b1">1回引く</div><div class="b b2">10連ガチャ</div></div></div>
+<p><span class="tag">夜っぽさ ○ 名前に「夜」</span><span class="tag">一般層 ◎</span><span class="tag">シェア ◎ #ヨルコレ</span><span class="tag">全国 ◎</span></p></div>
+</div>
+<table><tr><th></th><th>A. SOIRÉE</th><th>B. NEON DECK</th><th>C. ヨルコレ</th></tr>
+<tr><th>一般層</th><td>高級すぎて入りにくい</td><td>好きな人は刺さるが分かれる</td><td>アイドルの推し活と同じ感覚で入れる</td></tr>
+<tr><th>シェア</th><td>読み方で迷う</td><td>英語で検索しにくい</td><td>4文字のカタカナでハッシュタグにしやすい</td></tr>
+<tr><th>全国展開</th><td>○</td><td>○</td><td>地名やお店の色がなく、どこでも使える</td></tr>
+<tr><th>夜っぽさ</th><td>強い</td><td>ネオンで出せる</td><td>名前の「夜」と、夜空とホロの色で出す</td></tr>
+<tr><th>流行</th><td>定番</td><td>やや前の流行</td><td>2026年の流行(ホロ・オーロラ色、ぷるっとしたボタン)</td></tr></table>
+</div></body></html>

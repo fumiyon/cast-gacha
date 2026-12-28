@@ -1116,3 +1116,58 @@ nav[role=tablist]{grid-template-columns:none;grid-auto-flow:column;grid-auto-col
 .dropbar span{font-weight:700}
 #hdrop .hh{font-size:20px;margin:6px 0 8px}
 #hdrop .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+
+/* ===================== ヨルコレ: 夜空とホロのテーマ =====================
+   VOICE: 夜の推しを集める、いま一番シェアしたくなるカードコレクション
+   COLOUR: 夜空の紺 / ホロ(ピンク・ラベンダー・水色・ミント・シャンパン) / 月の黄
+   TYPE: ロゴと見出しは Dela Gothic One、本文は Zen Kaku Gothic New
+   TEXTURE: ぷるっとしたボタン、ホロの縁、星のきらめき */
+:root{color-scheme:dark;--bg:#0d0b1f;--bg2:#17142e;--ink:#f3f0ff;--mute:#a9a2cf;--gold:#ffd59a;--gold2:#ffe7b8;--pink:#ff8fd0;--line:#2e2856;--soft:#1e1a3f;
+  --holo:linear-gradient(110deg,#ff9ad5,#b69cff 30%,#8ee8ff 55%,#c8ffd4 72%,#ffd59a)}
+body{background:radial-gradient(70% 40% at 15% 0,#3b2a8a 0,transparent 70%) fixed,radial-gradient(60% 40% at 100% 10%,#7a2a78 0,transparent 65%) fixed,radial-gradient(50% 30% at 50% 100%,#1d3a6e 0,transparent 70%) fixed,var(--bg);color:var(--ink)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 12%,#fff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 64% 38%,#ffe7b8 50%,transparent 51%),radial-gradient(1px 1px at 30% 62%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 88% 70%,#cfe9ff 50%,transparent 51%),radial-gradient(1px 1px at 46% 86%,#fff 50%,transparent 51%),radial-gradient(1.3px 1.3px at 6% 80%,#ffd1ec 50%,transparent 51%)}
+.wrap{position:relative;z-index:1}
+h1,h2,h3{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400;letter-spacing:.02em}
+.reshead h3,h2,h3{color:var(--ink)}
+.hero h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;letter-spacing:.04em;background:var(--holo);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #b69cff66);animation:holo 6s ease-in-out infinite}
+@keyframes holo{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+.logo .spk{color:#ffe7b8;text-shadow:0 0 10px #ffe7b8}.logo::after{background:var(--holo);opacity:.8}
+.tagline{color:#cfc8f4}
+.stat{background:#ffffff0d;border:1px solid #ffffff1f;box-shadow:none;backdrop-filter:blur(6px)}
+.stat b{background:var(--holo);-webkit-background-clip:text;background-clip:text;color:transparent;font-family:"Dela Gothic One",sans-serif;font-weight:400}
+.stat span{color:var(--mute)}.stat i{background:#ffffff14;color:#ffd1ec}
+nav{background:#120f2bcc;border:1px solid #ffffff1a;box-shadow:0 8px 24px #0006}
+nav button{color:var(--mute)}
+nav button[aria-selected=true]{background:linear-gradient(180deg,#ff9ad5,#b07cff);color:#fff;box-shadow:inset 0 2px 0 #ffffff55,0 6px 16px #b07cff55}
+.panel{background:#16132fcc;border:1px solid #ffffff1a;box-shadow:0 16px 40px #0007;backdrop-filter:blur(8px)}
+button,a.btn{background:#ffffff0f;border:1px solid #ffffff22;color:var(--ink)}
+button.main{background:linear-gradient(180deg,#ff9ad5,#b07cff);color:#fff;text-shadow:none;box-shadow:inset 0 3px 0 #ffffff55,inset 0 -4px 0 #0002,0 8px 20px #b07cff55;border:0}
+input,select,textarea{background:#0b0920;border:1px solid #ffffff26;color:var(--ink)}
+input::placeholder{color:#7c75a6}
+.chips button{background:#ffffff0d;border-color:#ffffff22;color:var(--ink)}
+.chips button[aria-pressed=true]{background:linear-gradient(180deg,#ff9ad5,#b07cff);border-color:transparent;color:#fff;box-shadow:inset 0 2px 0 #ffffff55}
+.chips button:disabled{opacity:.45}
+.rd summary,.note{color:var(--mute)}
+.rate{color:var(--ink)}
+.dfilt,.rcell,.prog div{background:#ffffff0a;border-color:#ffffff1f;box-shadow:none}
+.prog b{background:#ffffff14}.ring b{color:#ffd1ec}.empty{color:var(--mute)}
+.pbtn{border-radius:22px;box-shadow:inset 0 3px 0 #ffffff66,inset 0 -6px 0 #0002,0 12px 26px #0006}
+.pbtn b{font-family:"Dela Gothic One",sans-serif;font-weight:400;letter-spacing:.02em}
+.pbtn.p1{background:linear-gradient(180deg,#ffffff,#e5ddff);color:#5a3fd6;border:0}
+.pbtn.p10{background:linear-gradient(180deg,#ff9ad5,#b07cff);color:#fff;text-shadow:0 1px 0 #0003}
+.pbtn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #ffffff55,0 4px 12px #0006}
+.modal{background:#05041299}
+.mbox{background:#17142e;border:1px solid #ffffff1f;color:var(--ink);box-shadow:0 24px 60px #000a}
+.mbox .cp{color:#ff9ad5}.mbox dt{color:var(--mute)}
+.vchip{background:#ffffff0f}.vchip.cur{box-shadow:0 0 0 2px #ff9ad5}
+.card{border-radius:14px}
+.card.f-HOLO,.card.f-PRISM,.card.f-KIRA{box-shadow:0 0 0 1px #fff3,0 10px 28px #b69cff55}
+.dropbar{background:var(--holo);color:#2a1a5e;box-shadow:inset 0 2px 0 #ffffff88,0 10px 24px #b69cff44}
+.dropbar b{font-family:"Dela Gothic One",sans-serif;font-weight:400}
+#sync{background:#16132fcc}
+footer a,.doc a{color:#ffb6e1}
+.he{background:#16132fcc!important;border:1px solid #ffffff1a!important;color:var(--ink)!important}
+.he i{background:var(--holo)!important;color:#2a1a5e!important}
+.he small{color:var(--mute)!important}
+.ctl{background:#16132fcc;border:1px solid #ffffff1a;color:var(--ink)}
+.ctl-b small{color:var(--mute)}
