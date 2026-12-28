@@ -132,7 +132,7 @@ function pkBurst(el,n,cols,pow=1){const r=el.getBoundingClientRect(),b=PKC.getBo
   if(!pkRaf)pkLoop()}
 const rcols=f=>f=='PRISM'?['#ff7ab6','#ffd36b','#7bf0d9','#8fa8ff','#fff']:f=='SECRET'?['#ffe9a8','#fff4c8','#d6a84a','#fff']:f=='HOLO'?['#9ff5e4','#b4c3ff','#ffc2dd','#fff']:[tcol(f),'#fff'];
 function reveal(got,title){return new Promise(res=>{
-  const tops=got.map(g=>FORD.indexOf(g.f)),top=Math.max(...tops),hint=top>=4?'rainbow':top>=2?'gold':'silver';
+  const tops=got.map(g=>FORD.indexOf(g.f)),top=Math.max(...tops),bestI=tops.indexOf(top),hint=top>=4?'rainbow':top>=2?'gold':'silver';
   let skip=false,closing=false,tapWake=null;const tapWait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(()=>{tapWake=null;r()},ms);tapWake=()=>{clearTimeout(t);tapWake=null;r()}});
   const wait=ms=>new Promise(r=>skip?r():setTimeout(r,ms));
   const stage=PK.querySelector('.pk-stage'),focus=PK.querySelector('.pk-focus'),foot=PK.querySelector('.pk-foot'),sk=PK.querySelector('.pk-skip');
@@ -147,14 +147,16 @@ function reveal(got,title){return new Promise(res=>{
     const pack=stage.querySelector('.pk-pack');pack.classList.add('open');tone(520,0,.12,.07,'triangle');tone(780,.08,.18,.07,'triangle');
     if(hint!='silver'){pkBurst(pack,hint=='rainbow'?90:45,hint=='rainbow'?rcols('PRISM'):rcols('GOLD'),1.1);vib(hint=='rainbow'?[20,30,40]:15)}
     await wait(520);
-    const many=got.length>1;stage.className='pk-stage '+(many?'grid':'one');
-    stage.innerHTML=got.map((g,i)=>`<div class="pkc r${tops[i]}" data-i="${i}" style="--rc:${tcol(g.f)}"><div class="pkc-in"><div class="pkc-b"><span>✦</span></div><div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div>`).join('');
+    const many=got.length>1;stage.className='pk-stage '+(many?'grid mini':'one');
+    stage.innerHTML=got.map((g,i)=>`<div class="pkc r${tops[i]}" data-i="${i}" style="--rc:${tcol(g.f)}"><div class="pkc-in"><div class="pkc-b"><span>✦</span><b class="ycb">ヨルコレ</b></div><div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div>`).join('');
     const els=[...stage.querySelectorAll('.pkc')];els.forEach((el,i)=>{el.style.animationDelay=(i*.04)+'s'});
     await wait(many?420:250);
     for(let i=0;i<got.length;i++){const g=got[i],t=tops[i],el=els[i];
+      if(i==bestI&&t>=2&&!skip&&!RM.matches){/* 一番いい1枚は、前のヨルコレ裏面からめくる演出で */
+        PK.style.visibility='hidden';await cinematic(g.c,g.f);PK.style.visibility='';el.classList.add('flip','done');pkBurst(el,24,rcols(g.f),.7);continue}
       if(t>=3&&!skip){/* キラ以上: そのカードだけ大きくして溜める */
         sk.hidden=false;focus.hidden=false;focus.style.setProperty('--rc',tcol(g.f));focus.className='pk-focus r'+t;
-        focus.innerHTML=`<div class="pkc big"><div class="pkc-in"><div class="pkc-b"><span>✦</span></div><div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div><p class="pk-say">${t>=5?'…!?':t>=4?'光が強い…!':'キラリ…'}</p>`;
+        focus.innerHTML=`<div class="pkc big"><div class="pkc-in"><div class="pkc-b"><span>✦</span><b class="ycb">ヨルコレ</b></div><div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div><p class="pk-say">${t>=5?'…!?':t>=4?'光が強い…!':'キラリ…'}</p>`;
         const big=focus.querySelector('.pkc');tone(196,0,.4,.08,'sine');if(t>=5){tone(98,0,.9,.14,'sawtooth');vib([30,40,30])}
         big.classList.add('charge');await tapWait(t>=5?1500:t>=4?1100:700);
         big.classList.remove('charge');big.classList.add('flip');fanfare(t);pkBurst(big,[0,0,0,60,110,170,220][t],rcols(g.f),t>=5?1.6:1.2);vib(t>=5?[40,30,80]:t>=4?[25,25,40]:15);
@@ -192,12 +194,13 @@ function loop(){
     else x.fillRect(p.x,p.y,p.s,p.s)}
   x.globalAlpha=1;raf=requestAnimationFrame(loop);
 }
+const BKH='<span class="bkq">?</span><b class="ycb">ヨルコレ</b>';
 function cinematic(c,f,force){
   return new Promise(res=>{
     const idx=FORD.indexOf(f);let skip=false,done=false,wake=null;
     const wait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(r,ms);wake=()=>{clearTimeout(t);r()}});
     const bk=FX.querySelector('.bk');
-    FX.className='';FX.style.setProperty('--c',tcol(idx<2?f:'GOLD'));bk.className='bk shake';bk.textContent='?';FX.querySelector('.say').className='say';FX.querySelector('.fc').classList.remove('rise');
+    FX.className='';FX.style.setProperty('--c',tcol(idx<2?f:'GOLD'));bk.className='bk shake';bk.innerHTML=BKH;FX.querySelector('.say').className='say';FX.querySelector('.fc').classList.remove('rise');
     FX.querySelector('.fr').innerHTML=card(c,f);
     FX.querySelector('.tt b').innerHTML=[...fname(f)].map((ch,i)=>`<i style="--d:${i}">${esc(ch)}</i>`).join('');
     const big=idx>=5;FX.querySelector('.pillar').classList.remove('go');
@@ -243,7 +246,7 @@ function cinematic(c,f,force){
         shatter:async()=>{bk.classList.remove('shake');bk.classList.add('grey');bk.textContent='ハズレ';setC('#7f7a85');say('残念…','dim');tone(330,0,.4,.08,'sine');tone(262,.35,.7,.08,'sine');await wait(1500);
           bk.classList.add('crack','shake');noise(.12,.5,5000);await wait(350);noise(.12,.5,5000);await wait(300);
           const r=FXC.getBoundingClientRect();for(let i=0;i<60;i++){const a=Math.random()*Math.PI*2,v=3+Math.random()*8;parts.push({x:r.width/2,y:r.height*.43,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:i%2?'#cfd7e2':'#7f7a85',s:3+Math.random()*5})}
-          noise(.5,.6,7000);bk.className='bk shake';bk.textContent='?';say('…じゃなかった!!');await quake(450);await climb(2,280)},
+          noise(.5,.6,7000);bk.className='bk shake';bk.innerHTML=BKH;say('…じゃなかった!!');await quake(450);await climb(2,280)},
         closing:async()=>{bk.classList.remove('shake');bk.classList.add('grey');setC('#7f7a85');say('本日の営業は終了しました','dim');FX.classList.add('closed');[392,330,262,196].forEach((q,i)=>tone(q,i*.3,.5,.08,'sine'));await wait(2000);
           tone(800,0,.06,.15,'square');await wait(220);tone(800,0,.06,.15,'square');await wait(500);say('…と思いきや!');bk.classList.remove('grey');setC(f);FX.classList.remove('closed');noise(.3,.3,3000);await wait(500);await climb(1,260)},
         rewind:async()=>{bk.classList.remove('shake');for(let k=idx;k>=0;k--){if(skip)break;setC(FORD[k]);pulse();tone(300+k*80,0,.2,.07,'sine');await wait(260)}
@@ -311,7 +314,7 @@ async function pull(cnt,opt={}){if(isLoading())return;
   if(!RM.matches){const bs=['#p1','#p10','#r1','#r10','#pf','#bn1','#bn10'].map(x=>$(x)).filter(Boolean);bs.forEach(b=>b.disabled=true);await reveal(got,opt.fortune?'今日の運勢10連':rn);bs.forEach(b=>b.disabled=false);drawFortune()}
   const tp=FORD[Math.max(...got.map(g=>FORD.indexOf(g.f)))];
   $('#restitle').textContent=`${opt.fortune?'今日の運勢10連':rn+'から'+cnt+'枚'} ・ 最高 ${fname(tp)}`;
-  $('#gres').innerHTML=got.map(({c,f,isNew},i)=>`<div class="gcell">${card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.05}s`})}${isNew?'<span class="pk-new sm">NEW</span>':''}</div>`).join('');
+  $('#gres').classList.toggle('mini',got.length>1);$('#gres').innerHTML=got.map(({c,f,isNew},i)=>`<div class="gcell">${card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.05}s`})}${isNew?'<span class="pk-new sm">NEW</span>':''}</div>`).join('');
   const top=got.slice().sort((a,b)=>FORD.indexOf(b.f)-FORD.indexOf(a.f))[0];
   prepShare(top.c,top.f);
   drawSync();
