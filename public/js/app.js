@@ -33,6 +33,8 @@ const tierPhoto=(c,t)=>{if(c.photos&&okPhoto(c.photos[t]))return c.photos[t];ret
 const tiersOf=c=>{if(Array.isArray(c.tiers)&&c.tiers.length)return c.tiers;const k=FORD.filter(t=>c.photos&&okPhoto(c.photos[t]));return k.length?k:[FORD.includes(c.rar)?c.rar:'N']};
 const expand=list=>list.flatMap(c=>tiersOf(c).map(t=>({...c,id:c.id+':'+t,castId:c.id,rar:t,photo:tierPhoto(c,t)})));
 function migrateOwn(list){let ch=false;for(const c of list){const o=S.own[c.id];if(o){const k=c.id+':'+(c.rar||'N');if(!S.own[k])S.own[k]=o;delete S.own[c.id];ch=true}}if(ch)save()}
+function isLoading(){return document.body.classList.contains('loading')}
+function doneLoading(){document.body.classList.remove('loading')}
 function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);const noMap=new Map(CASTS.map((c,i)=>[c.id,i+1]));CAST.forEach(x=>x.no=noMap.get(x.castId)||0);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(typeof drawChips=='function')try{drawChips()}catch(e){}if(!$('#v-dex').hidden)renderDex();if(typeof renderSite=='function')renderSite()}
 
 const FIN=[['SECRET',.15,'シークレット','#ffe9a8'],['PRISM',.55,'プリズム','#ff7ab6'],['HOLO',1.8,'ホロ','#7bf0d9'],['KIRA',3.5,'キラ','#ff9ac8'],['GOLD',8,'ゴールド','#e8c46a'],['SILVER',16,'シルバー','#d4dbe6'],['N',70,'ノーマル','#7f7a85']];
@@ -85,7 +87,7 @@ function card(c,f,o={}){
   <div class="foot"><div class="nm">${esc(c.name)}</div><div class="st">${esc(c.store)} ・ ${esc(c.area)}</div>${c.no?`<span class="cno">No.${String(c.no).padStart(3,'0')}</span>`:''}</div></${tag}>`;
 }
 const best=id=>byId[id]&&byId[id].rar||'N';
-function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set('#sCast',CASTS.length+'人');set('#sDex',`${own}/${CAST.length}`);set('#sPull',S.pulls.toLocaleString()+'回');set('#sStore',new Set(CASTS.map(c=>c.store)).size+'店');set('#sArea',new Set(CASTS.map(c=>c.pref+c.area)).size+'エリア');const sm=$('#sSample');if(sm)sm.hidden=!!REAL.length;const fl=$('#freeN');if(fl)fl.textContent=`無料・登録なし。今日はあと${pullsLeft()}回引けます`;if(typeof drawDrop=='function')drawDrop()}
+function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set('#sCast',CASTS.length+'人');set('#sDex',`${own}/${CAST.length}`);set('#sPull',S.pulls.toLocaleString()+'回');set('#sStore',new Set(CASTS.map(c=>c.store)).size+'店');set('#sArea',new Set(CASTS.map(c=>c.pref+c.area)).size+'エリア');const sm=$('#sSample');if(sm)sm.hidden=!!REAL.length;const sn=$('#sampleNote');if(sn)sn.hidden=!!REAL.length;const fl=$('#freeN');if(fl)fl.textContent=`無料・登録なし。今日はあと${pullsLeft()}回引けます`;if(typeof drawDrop=='function')drawDrop()}
 
 /* tabs */
 function show(v){
@@ -240,7 +242,7 @@ function cinematic(c,f,force){
     })();
   });
 }
-async function pull(cnt){
+async function pull(cnt){if(isLoading())return;
   if(!regOpen(region))region='all';
   const left=pullsLeft();
   if(left<cnt){if(left){$('#res').hidden=false;$('#restitle').textContent=`今日はあと${left}回です。1回ずつ引けます`;$('#gres').innerHTML='';save();return}drawOut(true);return}
@@ -654,9 +656,9 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
 /* ---------- Firebase ---------- */
 (async()=>{
   const cfg=CONFIG&&CONFIG.firebase;
-  if(!cfg||!cfg.apiKey){console.warn('Firebase未設定: js/config.js を編集してください');if(IS_ADMIN_PAGE)$('#lgmsg').textContent='Firebaseの設定がまだです(js/config.js)';return}
+  if(!cfg||!cfg.apiKey){console.warn('Firebase未設定: js/config.js を編集してください');doneLoading();if(IS_ADMIN_PAGE)$('#lgmsg').textContent='Firebaseの設定がまだです(js/config.js)';return}
   let live=false;
-  const showErr=m=>{const t=$('#tot');if(t&&!REAL.length){t.classList.add('err');t.textContent='キャストを読み込めませんでした('+m+')。再読み込みしてください'}};
+  const showErr=m=>{if(REAL.length)return;const msg='キャストを読み込めませんでした('+m+')。再読み込みしてください';const lt=$('#loadtxt'),lm=$('#loadmsg');if(lt&&isLoading()){lm.classList.add('err');lt.textContent=msg;return}const t=$('#tot');if(t){t.classList.add('err');t.textContent=msg}};
   /* SDKを待たずに、公開データをREST APIで先に読み込む(SDKが動かない環境でも表示できるように) */
   (async()=>{try{
     const val=v=>{if(v==null)return '';if('booleanValue' in v)return v.booleanValue;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return Number(v.integerValue);if('doubleValue' in v)return v.doubleValue;if('arrayValue' in v)return (v.arrayValue.values||[]).map(val);if('mapValue' in v){const o={};for(const [k,x] of Object.entries(v.mapValue.fields||{}))o[k]=val(x);return o}return ''};
@@ -664,7 +666,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
     if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();if(live)return;
     const docs=(j.documents||[]).map(d=>{const o={};for(const [k,v] of Object.entries(d.fields||{}))o[k]=val(v);return{id:d.name.split('/').pop(),data:()=>o}});
-    ALL=docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden&&!(c.pub>Date.now()));rebuild();renderAdmin();
+    ALL=docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden&&!(c.pub>Date.now()));rebuild();renderAdmin();doneLoading();
   }catch(e){console.error('REST読み込み失敗',e);setTimeout(()=>{if(!live)showErr(String(e.message||e).slice(0,40))},8000)}})();
   try{
     const B='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -673,7 +675,7 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
     const fs=FSm.getFirestore(app),st=STm.getStorage(app),auth=AU.getAuth(app);
     const F={...FSm,...AU,sref:STm.ref,uploadBytes:STm.uploadBytes,getDownloadURL:STm.getDownloadURL,deleteObject:STm.deleteObject};
     FB={fs,st,auth,F};
-    F.onSnapshot(F.collection(fs,'casts'),s=>{live=true;ALL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden&&!(c.pub>Date.now()));rebuild();renderAdmin()},e=>{console.error(e);showErr(e.code||'エラー')});
+    F.onSnapshot(F.collection(fs,'casts'),s=>{live=true;ALL=s.docs.map(parseCast).filter(Boolean).sort((a,b)=>a.at-b.at);REAL=ALL.filter(c=>!c.hidden&&!(c.pub>Date.now()));rebuild();renderAdmin();doneLoading()},e=>{console.error(e);showErr(e.code||'エラー')});
     if(IS_ADMIN_PAGE)F.getRedirectResult(auth).catch(e=>{const m=$('#lgmsg');if(m)m.textContent='ログインできませんでした(エラー: '+((e&&e.code)||'unknown')+')'});
     F.onAuthStateChanged(auth,u=>{if(IS_ADMIN_PAGE){adminAuth(u);return}if(u){watchMine();if(CLOUD.uid!=u.uid)cloudLoad(u)}else F.signInAnonymously(auth).catch(e=>{console.warn('匿名ログインできませんでした',e&&e.code);CLOUD.state='off';drawSync()})});
   }catch(e){console.error('Firebaseの初期化に失敗',e);setTimeout(()=>showErr('初期化失敗'),3000)}

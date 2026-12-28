@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ヨルコレ">
 </head>
-<body data-page="public">
+<body data-page="public" class="loading">
 <div class="wrap">
 <header class="hero">
   <div class="logo"><span class="spk" aria-hidden="true">✦</span><h1>ヨルコレ</h1><span class="spk s2" aria-hidden="true">✦</span></div>
@@ -39,6 +39,7 @@
   <button role="tab" data-v="shindan" aria-selected="false">診断</button>
   <button role="tab" data-v="battle" aria-selected="false" hidden>対戦</button>
 </nav>
+<div class="loadmsg" id="loadmsg" role="status" aria-live="polite"><span class="ld"></span><span id="loadtxt">キャストを読み込み中…</span></div>
 
 
 
@@ -89,7 +90,7 @@
 
 <section id="v-dex" hidden>
 <div class="dxhead">
-  <div><h2 style="margin:0;font-size:28px">図鑑</h2><p class="note" style="margin:2px 0 0">集めたカードはこのブラウザ内に保存されます</p></div>
+  <div><h2 style="margin:0;font-size:28px">図鑑</h2><p class="note" style="margin:2px 0 0">集めたカードは自動で保存されます</p></div>
   <div class="ring" id="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#ffffff1c" stroke-width="3.5"/><circle id="ringv" cx="18" cy="18" r="15.5" fill="none" stroke="url(#rg)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)" pathLength="100"/><defs><linearGradient id="rg"><stop offset="0" stop-color="#ff5fa2"/><stop offset="1" stop-color="#f6dc9c"/></linearGradient></defs></svg><div><b id="ringp">0%</b><span id="dexn"></span></div></div>
 </div>
 <div class="panel" id="sync" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;margin:0 0 12px"><span class="note sy-t" style="flex:1;min-width:200px">この端末だけに保存しています</span><button type="button" id="syncgo" class="main" hidden style="min-height:40px;padding:6px 14px;font-size:14px">Googleで登録・引き継ぎ</button></div>
@@ -107,7 +108,7 @@
 </div></details>
 <details class="rd" style="margin:4px 0 12px"><summary>エリア別の収集率</summary><div class="prog" id="prog" style="margin-top:8px"></div></details>
 <div class="grid" id="dex"></div>
-<p class="note" style="margin-top:18px">※掲載キャストが登録されるまでは架空のサンプルを表示しています。</p>
+<p class="note" id="sampleNote" style="margin-top:18px" hidden>※掲載キャストが登録されるまでは架空のサンプルを表示しています。</p>
 </section>
 
 <section id="v-battle" hidden>

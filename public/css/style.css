@@ -1201,3 +1201,13 @@ footer a,.doc a{color:#ffb6e1}
   nav[role=tablist] button{min-height:48px;border-radius:16px;font-size:14px}
   body:not(.inbattle) .wrap{padding-bottom:110px}
 }
+
+/* 読み込み中: 架空のサンプルを見せない */
+.loadmsg{display:none}
+body.loading .loadmsg{display:flex;align-items:center;justify-content:center;gap:12px;min-height:46vh;color:var(--muted,#b9b3d6);font-size:15px;letter-spacing:.04em}
+body.loading .loadmsg.err{color:#ffb4c8;text-align:center;padding:0 16px}
+body.loading .loadmsg.err .ld{display:none}
+.loadmsg .ld{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#f0a6ff;animation:ldspin .8s linear infinite}
+@keyframes ldspin{to{transform:rotate(360deg)}}
+body.loading section{display:none!important}
+body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
