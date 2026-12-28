@@ -137,7 +137,8 @@ function reveal(got,title){return new Promise(res=>{
      5.初めてのカードは星になって図鑑へ飛んでいく */
   const tops=got.map(g=>FORD.indexOf(g.f)),top=Math.max(...tops),hint=top>=4?'rainbow':top>=2?'gold':'silver',many=got.length>1;
   let skip=false,closing=false,tapWake=null;
-  const tapWait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(()=>{tapWake=null;r()},ms);tapWake=()=>{clearTimeout(t);tapWake=null;r()}});
+  const SLOW=/pkdemo/.test(location.search)?20:1;/*TEMP-DEMO*/
+  const tapWait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(()=>{tapWake=null;r()},ms*SLOW);tapWake=()=>{clearTimeout(t);tapWake=null;r()}});
   const wait=ms=>new Promise(r=>skip?r():setTimeout(r,ms));
   const $p=q=>PK.querySelector(q);
   const stage=$p('.pk-stage'),focus=$p('.pk-focus'),foot=$p('.pk-foot'),sk=$p('.pk-skip'),met=$p('.pk-meteor'),fl=$p('.pk-flash'),dex=$p('.pk-dex');
