@@ -1526,3 +1526,85 @@ body.lux nav button{border:0}
 body.lux .panel.bn{border:1px solid transparent!important}
 body.lux .pk-new{background:var(--goldg);color:#1b160d;letter-spacing:.12em}
 body.lux .pk-dex{border-color:var(--ghair)}
+
+/* ===================== ヨルコレ IVORY: 明るく上品な雑誌風 =====================
+   方向: 一般の人が開きやすい明るいアイボリー。文字は濃い墨色、差し色はシャンパンゴールドと淡いローズ。
+   開封の場面だけは暗い劇場にして、レア度の光が一番映えるようにする。body.ivory を外せば元に戻る。 */
+body.ivory{color-scheme:light;--bg:#faf7f2;--bg2:#ffffff;--ink:#2b2622;--mute:#7d756b;--line:#e8e0d4;--soft:#f3ede4;
+  --gold:#b08a4f;--gold2:#8c6a34;--goldg:linear-gradient(135deg,#e9d3a4 0%,#c9a46a 50%,#a9824a 100%);--rose:#e9a7b4;--hair:#e6ddd0;--ghair:#d8c39c}
+body.ivory{background:radial-gradient(80% 40% at 50% -5%,#fff 0,transparent 70%) fixed,radial-gradient(60% 35% at 100% 0,#fbe9ec 0,transparent 70%) fixed,radial-gradient(60% 35% at 0 10%,#f6efe0 0,transparent 70%) fixed,var(--bg)!important;color:var(--ink)!important}
+body.ivory::before{display:none}
+body.ivory h1,body.ivory h2,body.ivory h3,body.ivory .bn-h h2,body.ivory .ob-h b,body.ivory .pbtn b,body.ivory .stat b,body.ivory .dropbar b{font-family:"Shippori Mincho","Zen Kaku Gothic New",serif;font-weight:800;letter-spacing:.06em;color:var(--ink)}
+/* ロゴ */
+body.ivory .hero{padding-top:26px}
+body.ivory .hero h1{background:linear-gradient(135deg,#c79a5a,#8c6a34 60%,#c79a5a);-webkit-background-clip:text;background-clip:text;color:transparent;animation:none;filter:none;letter-spacing:.2em;font-size:clamp(38px,11vw,58px);padding-left:.2em}
+body.ivory .hero .logo h1::after{content:"YORUCOLLE";display:block;font:600 11px/1 "Cormorant Garamond",serif;letter-spacing:.5em;color:var(--mute);-webkit-text-fill-color:var(--mute);margin-top:8px;text-align:center}
+body.ivory .logo .spk{color:var(--gold);text-shadow:none;opacity:.8;font-size:12px}
+body.ivory .logo::after{background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.6;height:1px}
+body.ivory .tagline{color:var(--mute);letter-spacing:.1em;font-size:13px}
+body.ivory .stat{background:transparent;border:0;border-left:1px solid var(--hair);border-radius:0;box-shadow:none;backdrop-filter:none}
+body.ivory .stat:first-child{border-left:0}
+body.ivory .stat b{background:none;-webkit-text-fill-color:var(--ink)}
+body.ivory .stat span{color:var(--mute);letter-spacing:.08em;font-size:11px}
+/* 面 */
+body.ivory .panel,body.ivory .he,body.ivory .ctl,body.ivory .hst,body.ivory .mbox,body.ivory #sync,body.ivory .dfilt,body.ivory .rcell{background:#fff!important;border:1px solid var(--hair)!important;color:var(--ink)!important;box-shadow:0 10px 30px #8c6a3414!important;backdrop-filter:none}
+body.ivory .panel,body.ivory .mbox{border-radius:20px}
+body.ivory .stage{background:linear-gradient(180deg,#fff,#fbf5ec)!important}
+body.ivory .stage::before{background:radial-gradient(closest-side,#f3dcae66,transparent);animation:none}
+body.ivory .panel.bn{background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#e9d3a4,#c9a46a 50%,#e9a7b4) border-box!important;border:1.5px solid transparent!important}
+body.ivory .bn-tag{background:#fbf3e4;color:var(--gold2);border:1px solid var(--ghair);letter-spacing:.18em;font-weight:700}
+body.ivory .bn-left,body.ivory .bnote{color:var(--gold2)}
+body.ivory .bnf{background:var(--soft);border-color:transparent;color:var(--ink)}
+body.ivory .note,body.ivory .rd summary,body.ivory .empty,body.ivory .ctl-b small,body.ivory .he small,body.ivory .tgrp small{color:var(--mute)!important}
+/* ボタン */
+body.ivory button,body.ivory a.btn{background:#fff;border:1px solid var(--hair);color:var(--ink)}
+body.ivory button.main,body.ivory .pbtn.p10,body.ivory .ob-b,body.ivory .sd-best,body.ivory .nt-draw{background:linear-gradient(135deg,#d9b77c,#b08a4f)!important;color:#fff!important;border:0!important;text-shadow:0 1px 0 #0002!important;box-shadow:0 8px 20px #b08a4f40!important}
+body.ivory .pbtn{border-radius:14px;box-shadow:0 6px 16px #8c6a341a}
+body.ivory .pbtn.p1,body.ivory .ob-b.ob-reg{background:#fff!important;color:var(--ink)!important;border:1px solid var(--ghair)!important;box-shadow:0 6px 16px #8c6a3414!important}
+body.ivory .pbtn.p10::after{background:linear-gradient(110deg,transparent 30%,#fff9 50%,transparent 70%);background-size:250% 100%;opacity:.5}
+body.ivory .dropbar{background:#fff;color:var(--ink);border:1px solid var(--ghair);box-shadow:0 6px 16px #8c6a3414}
+body.ivory .dropbar b{color:var(--gold2)}
+/* タブ */
+body.ivory nav,body.ivory nav[role=tablist]{background:#fffffff2!important;border:1px solid var(--hair);box-shadow:0 10px 30px #8c6a341f!important}
+body.ivory nav button{color:var(--mute);border:0;background:transparent;letter-spacing:.1em}
+body.ivory nav button[aria-selected=true]{background:var(--soft);color:var(--gold2);box-shadow:inset 0 -2px 0 var(--gold)}
+/* 選択肢 */
+body.ivory .chips button{background:#fff;border-color:var(--hair);color:var(--ink)}
+body.ivory .chips button[aria-pressed=true],body.ivory .tchip input:checked+span,body.ivory .sd-m.on{background:#fbf3e4;color:var(--gold2);border-color:var(--gold);box-shadow:none}
+body.ivory .chips button:disabled{opacity:.5}
+body.ivory .oq-o{background:#fff;border-color:var(--hair);color:var(--ink)}
+body.ivory .oq-o.on{border-color:var(--gold);background:#fbf3e4}
+body.ivory .oq-skip{border-color:var(--ghair)}
+body.ivory input,body.ivory select,body.ivory textarea{background:#fff;border:1px solid var(--hair);color:var(--ink)}
+body.ivory input::placeholder{color:#a69d90}
+body.ivory .he i,body.ivory .he-sd i,body.ivory .sd-badge{background:linear-gradient(135deg,#d9b77c,#b08a4f)!important;color:#fff!important;box-shadow:none}
+body.ivory .he-sd{background:#fff!important;border-color:var(--ghair)!important}
+body.ivory .ring b,body.ivory .nt-dl,body.ivory .sd-n{color:var(--gold2)}
+body.ivory .ring svg circle:first-of-type{stroke:#efe6d8}
+/* 診断 */
+body.ivory .sd-intro,body.ivory .nt-dest{background:#fff;border:1px solid var(--ghair);box-shadow:0 10px 30px #8c6a3414}
+body.ivory .sd-intro h2,body.ivory .ob-h b{background:none;-webkit-text-fill-color:var(--ink);color:var(--ink);filter:none}
+body.ivory .sd-intro p{color:#4a433c}body.ivory .sd-intro p b{color:var(--ink)}
+body.ivory .nt-card{background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#e9d3a4,#c9a46a,#e9a7b4) border-box;color:var(--ink)}
+body.ivory .nt-card .nt-lb,body.ivory .sd-back,body.ivory .sd-why{color:var(--mute)}
+body.ivory .nt-dots i{background:#e9e0d2}body.ivory .nt-dots i.c,body.ivory .nt-dots i.d{background:var(--gold)}
+body.ivory .nt-like i,body.ivory .ctl-t i,body.ivory .ptag,body.ivory .mbox .cp{background:#fbf3e4;color:var(--gold2);border-color:var(--ghair)}
+body.ivory .oshi-row{background:#fff;border-color:var(--hair);color:var(--ink)}
+/* 文字リンク・フッター・ローディング */
+body.ivory footer#foot a,body.ivory footer a,body.ivory .doc a{color:var(--gold2)}
+body.ivory footer{border-top-color:var(--hair)!important}
+body.ivory .loadmsg{color:var(--mute)}
+body.ivory .modal{background:#2b262266}
+/* カード: 明るい面でもレア度が分かるよう、縁と影を強める */
+body.ivory .card{box-shadow:0 6px 18px #2b262226}
+body.ivory .card.f-GOLD{box-shadow:0 0 0 2px #d9b45a,0 10px 26px #d9b45a55}
+body.ivory .card.f-KIRA{box-shadow:0 0 0 2px #ff9ac8,0 10px 26px #ff9ac866}
+body.ivory .card.f-HOLO{box-shadow:0 0 0 2px #7bd8f0,0 10px 26px #7bd8f066}
+body.ivory .card.f-PRISM,body.ivory .card.f-SECRET{box-shadow:0 0 0 2px #fff,0 0 0 4px #c9a46a,0 12px 30px #b69cff66}
+/* 開封は暗い劇場のまま(レアの光を一番映えさせる)。パックとカード裏は黒と金 */
+body.ivory #pk{background:radial-gradient(120% 80% at 50% 30%,#2a2419 0%,#0a0909 72%)}
+body.ivory .pk-pack{background:linear-gradient(160deg,#1b1a1e,#0c0c0e 60%,#1b1a1e);border-color:#d9bd8499}
+body.ivory .pkc-b{background:linear-gradient(160deg,#1b1a1e,#0c0c0e);border-color:#d9bd8477;color:#d9bd84aa}
+body.ivory .ycb{font-family:"Shippori Mincho",serif;font-weight:800;letter-spacing:.2em;background:linear-gradient(135deg,#f6e7c1,#d4b276,#a9874f);-webkit-background-clip:text;background-clip:text;animation:none}
+body.ivory .pk-new{background:linear-gradient(135deg,#f6e7c1,#c9a46a);color:#1b160d;letter-spacing:.12em}
+@media (max-width:720px){body.ivory nav[role=tablist]{background:#fffffff2!important}}
