@@ -1431,3 +1431,25 @@ body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
 .pk-focus.r3 .pk-rays{animation-duration:10s}
 .pk-focus.r4 .pk-rays{animation-duration:7s}
 @media (prefers-reduced-motion:reduce){.pk-ci::before,.pk-ci-band{animation:none}}
+
+/* ===== 読みやすさの直し: 前の明るいテーマの残りを夜テーマにそろえる ===== */
+.sd-intro{background:linear-gradient(160deg,#2a1d52,#1b1538 70%);border:1px solid #ffffff22;box-shadow:0 16px 40px #0007}
+.sd-intro h2{color:#fff;background:linear-gradient(90deg,#ffb3dc,#d9c2ff 50%,#a8ecff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-size:clamp(22px,6.4vw,28px);filter:drop-shadow(0 0 12px #b69cff55)}
+.sd-intro p{color:#e9e3ff}.sd-intro p b{color:#fff}.sd-intro .note{color:#c9c0e6}
+.sd-badge{background:linear-gradient(135deg,#ff9ad5,#b07cff);color:#fff;box-shadow:0 8px 24px #b07cff66}
+.nt-q h2,.oshi-h{color:#fff}
+.sd-n,.sd-back{color:#c9c0e6}
+.nt-card{color:#f3eeff;background:linear-gradient(#1d1640,#1d1640) padding-box,linear-gradient(135deg,#ff9ad5,#b69cff,#8ee8ff) border-box}
+.nt-card .nt-lb{color:#c9c0e6}
+.nt-like i,.ctl-t i,.ptag{background:#ffffff12;color:#ffd1ec;border-color:#ffffff26}
+.tchip span{background:#ffffff0d;border-color:#ffffff26;color:var(--ink)}
+.tchip input:checked+span{background:linear-gradient(180deg,#ff9ad5,#b07cff);color:#fff}
+.tgrp small{color:var(--mute)}
+.he-sd{background:linear-gradient(135deg,#2a1d52,#1b1538)!important;border-color:#f0a6ff55!important}
+.he-sd i{background:linear-gradient(135deg,#ff9ad5,#b07cff)!important;color:#fff!important}
+.hst{background:#16132fcc;border-color:#ffffff1a;color:var(--ink)}.hst b{color:#fff}
+.hmore,#hareas button i,#htags button i{color:#ffb3dc}
+.ring svg circle:first-of-type{stroke:#ffffff1f}
+footer#foot a{color:#d9c2ff}
+footer#foot{color:var(--mute)}
+@media (max-width:720px){body:not(.inbattle) .wrap{padding-bottom:calc(132px + env(safe-area-inset-bottom))}}
