@@ -1399,3 +1399,10 @@ body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
 @keyframes pkpop{50%{transform:translateX(-50%) scale(1.2)}}
 .pk-star{position:fixed;z-index:95;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe08f 45%,transparent 72%);box-shadow:0 0 16px #ffe08f,0 0 30px #ffe08f88;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.pk-rays,.pkc.deal,.pk-meteor i{animation:none}}
+/* 虹のふちは色相回転ではなく、ふちのグラデーションを流す(裏面の色が変わらないように) */
+.pkc.r4 .pkc-b,.pkc.r5 .pkc-b,.pkc.r6 .pkc-b{background:linear-gradient(160deg,#3a2a6a,#1a1236) padding-box,linear-gradient(90deg,#ff7ab6,#ffd36b,#7bf0d9,#8fa8ff,#ff7ab6,#ffd36b,#7bf0d9) border-box;background-size:100% 100%,300% 100%}
+.pkc.r4:not(.flip) .pkc-b,.pkc.r5:not(.flip) .pkc-b,.pkc.r6:not(.flip) .pkc-b,.pk-focus.r5 .pkc.charge .pkc-b,.pk-focus.r6 .pkc.charge .pkc-b{animation:pkborder 1.6s linear infinite}
+@keyframes pkborder{to{background-position:0 0,150% 0}}
+.pkc.fake .pkc-b,.pkc.big.r1 .pkc-b{animation:none!important;background:linear-gradient(160deg,#3a2a6a,#1a1236)}
+.pk-focus{background:radial-gradient(60% 45% at 50% 45%,color-mix(in srgb,var(--rc,#fff) 30%,transparent),transparent 70%),#0b0818}
+.pkc.big{width:min(62vw,270px)}
