@@ -400,8 +400,8 @@ function renderBnAdmin(){const el=$('#bnAdmin');if(!el)return;const now=Date.now
   el.querySelectorAll('[data-bndel]').forEach(b=>b.onclick=async()=>{if(!confirm('このガチャを削除しますか?'))return;try{const {fs,F}=FB;await F.deleteDoc(F.doc(fs,'banners',b.dataset.bndel))}catch(e){alertBox('削除できませんでした('+((e&&e.code)||'error')+')')}});
 }
 /* dex */
-let dsort=(S.dex&&S.dex.sort)||'rar',downed=(S.dex&&S.dex.owned)||'all',drar=(S.dex&&S.dex.rar)||'all';
-const saveDex=()=>{S.dex={sort:dsort,owned:downed,rar:drar};save()};
+let dsort=(S.dex&&S.dex.sort)||'rar',downed=(S.dex&&S.dex.owned)||'all',drar=(S.dex&&S.dex.rar)||'all',dview=(S.dex&&S.dex.view)||'cast',DF={style:'',hairc:'',hairl:'',height:'',tag:''};
+const saveDex=()=>{S.dex={sort:dsort,owned:downed,rar:drar,view:dview};save()};
 const rIdx=c=>REGIONS.findIndex(r=>r.id==c.r);
 const SORTS={
   rar:(a,b)=>FORD.indexOf(b.rar)-FORD.indexOf(a.rar)||a.name.localeCompare(b.name,'ja'),
@@ -421,8 +421,13 @@ const IC_TT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.2a3.3
 function snsIcons(c){const a=[];if(okHandle(c.ig))a.push(`<a class="sn ig" href="https://www.instagram.com/${encodeURIComponent(c.ig)}/" target="_blank" rel="noopener" aria-label="${esc(c.name)}のInstagram">${IC_IG}</a>`);
   if(okHandle(c.tt))a.push(`<a class="sn tt" href="https://www.tiktok.com/@${encodeURIComponent(c.tt)}" target="_blank" rel="noopener" aria-label="${esc(c.name)}のTikTok">${IC_TT}</a>`);
   return a.length?`<div class="dsns">${a.join('')}</div>`:''}
+/* 図鑑 = 全キャストから好みのタイプを探す場所。出会っていない子も名前と雰囲気は見える */
+const dfMatch=c=>(!DF.style||c.style==DF.style)&&(!DF.hairc||c.hairc==DF.hairc)&&(!DF.hairl||c.hairl==DF.hairl)&&(!DF.height||c.height==DF.height)&&(!DF.tag||(c.tags||[]).includes(DF.tag));
+const dqMatch=(c,q)=>!q||(c.name+c.store+c.pref+c.area+(c.style||'')+(c.tags||[]).join('')).toLowerCase().includes(q);
+const castOwned=c=>CAST.filter(x=>x.castId==c.id&&S.own[x.id]);
+function dexChips(id,key,arr){const e=$(id);if(e)e.innerHTML=[['','すべて'],...arr.map(t=>[t,t])].map(([k,n])=>`<button type="button" data-dk="${key}" data-dv2="${esc(k)}" aria-pressed="${(DF[key]||'')==k}">${esc(n)}</button>`).join('')}
 function renderDex(){
-  const q=$('#q').value.trim();
+  const q=$('#q').value.trim().toLowerCase();
   const own=CAST.filter(c=>S.own[c.id]).length,pct=CAST.length?Math.floor(own/CAST.length*100):0;
   $('#dexn').textContent=`${own} / ${CAST.length}`;$('#ringp').textContent=pct+'%';
   $('#ringv').setAttribute('stroke-dasharray',`${pct} 100`);
@@ -430,27 +435,55 @@ function renderDex(){
     return `<div class="rcell${g==all.length?' done':''}"><span class="rate"><b style="background:${LG[k]}">${fname(k)}</b></span><span>${g}<small>/${all.length}</small></span></div>`}).join('');
   $('#prog').innerHTML=REGIONS.map(r=>{const all=CAST.filter(c=>c.r==r.id),g=all.filter(c=>S.own[c.id]).length;return `<div>${r.n} <span class="note">${g}/${all.length}</span><b><i style="width:${all.length?g/all.length*100:0}%"></i></b></div>`}).join('');
   $('#dregions').innerHTML=chipList(dregion);
+  dexChips('#dstyle','style',STYLES);dexChips('#dhairc','hairc',HAIRC);dexChips('#dhairl','hairl',HAIRL);dexChips('#dheight','height',HEIGHTS);dexChips('#dtag','tag',TAGS);
   $('#drar').innerHTML=[['all','全レア'],...FORD.slice().reverse().filter(k=>CAST.some(c=>c.rar==k)).map(k=>[k,fname(k)])].map(([k,n])=>`<button data-k="${k}" aria-pressed="${k==drar}">${n}</button>`).join('');
   document.querySelectorAll('#downed button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o==downed));
+  document.querySelectorAll('#dview button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dv==dview));
   $('#dsort').value=dsort;
-  const fs=[downed=='have'?'持っている':downed=='not'?'まだ':'',drar!='all'?fname(drar):'',dregion!='all'?REGIONS.find(r=>r.id==dregion).n:''].filter(Boolean);
+  const fs=[downed=='have'?'持っている':downed=='not'?'まだ':'',drar!='all'?fname(drar):'',dregion!='all'?REGIONS.find(r=>r.id==dregion).n:'',DF.style,DF.hairc,DF.hairl,DF.height&&DF.height.replace(/\(.*\)/,''),DF.tag].filter(Boolean);
   $('#fsum').textContent=fs.length?fs.join('・'):'すべて表示';$('#fsum').classList.toggle('on',fs.length>0);
-  let list=CAST.filter(c=>(dregion=='all'||c.r==dregion)&&(drar=='all'||c.rar==drar));
+  if(dview=='cast'){
+    let list=CASTS.filter(c=>(dregion=='all'||c.r==dregion)&&dfMatch(c)&&dqMatch(c,q)&&(drar=='all'||tiersOf(c).includes(drar)));
+    if(downed=='have')list=list.filter(c=>castOwned(c).length);else if(downed=='not')list=list.filter(c=>!castOwned(c).length);
+    const met=list.filter(c=>castOwned(c).length).length;
+    $('#dcount').textContent=list.length?`${fs.length||q?'この条件で ':''}${list.length}人中 ${met}人と出会った`:'';
+    const so={name:(a,b)=>a.name.localeCompare(b.name,'ja'),new:(a,b)=>(b.at||0)-(a.at||0),area:(a,b)=>rIdx(a)-rIdx(b)||PREFS.indexOf(a.pref)-PREFS.indexOf(b.pref)};
+    list.sort((a,b)=>(castOwned(b).length?1:0)-(castOwned(a).length?1:0)||(so[dsort]||so.new)(a,b));
+    if(!list.length){$('#dex').innerHTML=`<div class="empty">条件に合うキャストはいません</div>`;return}
+    chunked($('#dex'),list,c=>{const ow=castOwned(c),all=tiersOf(c).length,ph=tierPhoto(c,'N');
+      return `<div class="dcell dcast ${ow.length?'met':'unmet'}"><button type="button" class="dct" data-cast="${esc(c.id)}"><span class="dct-ph">${okPhoto(ph)?`<img alt="" loading="lazy" src="${esc(ph)}">`:portrait(c)}</span>${ow.length?'':'<span class="dct-lock">まだ出会っていない</span>'}<span class="dct-b"><b>${esc(c.name)}</b><small>${esc(c.area)}${c.style?' ・ '+esc(c.style):''}</small><em>${ow.length}/${all}枚</em></span></button></div>`});
+    return}
+  let list=CAST.filter(c=>(dregion=='all'||c.r==dregion)&&(drar=='all'||c.rar==drar)&&dfMatch(c)&&dqMatch(c,q));
   if(downed=='have')list=list.filter(c=>S.own[c.id]);else if(downed=='not')list=list.filter(c=>!S.own[c.id]);
-  if(q)list=list.filter(c=>S.own[c.id]&&(c.name+c.store+c.pref+c.area).includes(q));
+  const got=list.filter(c=>S.own[c.id]).length;$('#dcount').textContent=list.length?`${fs.length||q?'この条件で ':''}${got} / ${list.length}枚`:'';
   list.sort(SORTS[dsort]||SORTS.rar);
-  if(!list.length){$('#dex').innerHTML=`<div class="empty">${q?'集めたカードの中に見つかりません':downed=='have'?'まだカードがありません':'条件に合うカードはありません'}</div>`;return}
+  if(!list.length){$('#dex').innerHTML=`<div class="empty">${downed=='have'?'まだカードがありません':'条件に合うカードはありません'}</div>`;return}
   chunked($('#dex'),list,c=>{const o=S.own[c.id];
-    if(!o)return `<div class="dcell"><div class="card back unk" style="--uc:${tcol(c.rar)}"><span class="ul">${fname(c.rar)}</span>?<span class="ua">${esc(c.pref)}</span></div></div>`;
+    if(!o){const ph=tierPhoto(c,'N');return `<div class="dcell"><button type="button" class="card back unk peek" data-cast="${esc(c.castId)}" style="--uc:${tcol(c.rar)}">${okPhoto(ph)?`<img class="pk-ph" alt="" loading="lazy" src="${esc(ph)}">`:''}<span class="ul">${fname(c.rar)}</span><span class="un">${esc(c.name)}</span><span class="ua">${esc(c.area)}</span></button></div>`}
     const sn=snsIcons(c);return `<div class="dcell ${sn?'has-sns':''}">${card(c,c.rar,{btn:1})}${sn}${o.n>1?`<span class="dn">×${o.n}</span>`:''}${o.seen?'':'<span class="dnew">NEW</span>'}</div>`});
 }
+/* まだ出会っていない子: 名前と雰囲気、プロフィール、その子が出るガチャへ */
+function openUnmet(c){const ph=tierPhoto(c,'N'),inBn=BN&&BN.ids.includes(c.id),tags=(c.tags||[]);
+  $('#mbox').innerHTML=`<div class="um"><div class="um-ph">${okPhoto(ph)?`<img alt="" src="${esc(ph)}">`:portrait(c)}<span class="dct-lock">まだ出会っていない</span></div>
+  <div class="um-b"><h3>${esc(c.name)}</h3><p class="note">${esc(c.store)} ・ ${esc(c.pref)}${esc(c.area)}</p>
+  ${[c.style,c.hairc,c.hairl].filter(Boolean).length||tags.length?`<div class="nt-like">${[c.style,c.hairc,c.hairl,...tags].filter(Boolean).map(t=>`<i>${esc(t)}</i>`).join('')}</div>`:''}
+  ${c.msg?`<p>「${esc(c.msg)}」</p>`:''}${snsIcons(c).replace('class="dsns"','class="msns"')}
+  <p class="note">ガチャで引くと、カードとして図鑑に入ります(全${tiersOf(c).length}枚)</p>
+  <div class="btns"><button type="button" class="main" id="umgo">${inBn?`今週の「${esc(BN.title)}」で引く`:'この子が出るガチャを引く'}</button><button type="button" id="mx">閉じる</button></div></div></div>`;
+  $('#modal').hidden=false;$('#mx').onclick=()=>$('#modal').hidden=true;
+  $('#umgo').onclick=()=>{$('#modal').hidden=true;show('gacha');
+    if(inBn){$('#bn').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});return}
+    region=regOpen(c.r)?c.r:'all';drawChips();document.querySelector('.stage').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'})}}
+function goDex(o={}){DF={style:'',hairc:'',hairl:'',height:'',tag:o.tag||''};dregion=o.reg||'all';$('#q').value=o.q||'';dview='cast';show('dex');scrollTo(0,0)}
 $('#q').oninput=debounce(renderDex);
 $('#dsort').onchange=e=>{dsort=e.target.value;saveDex();renderDex()};
 $('#downed').onclick=e=>{const b=e.target.closest('[data-o]');if(b){downed=b.dataset.o;saveDex();renderDex()}};
-$('#freset').onclick=()=>{downed='all';drar='all';dregion='all';saveDex();renderDex()};
+$('#freset').onclick=()=>{downed='all';drar='all';dregion='all';DF={style:'',hairc:'',hairl:'',height:'',tag:''};saveDex();renderDex()};
+$('#dview').onclick=e=>{const b=e.target.closest('[data-dv]');if(b){dview=b.dataset.dv;saveDex();renderDex()}};
+['#dstyle','#dhairc','#dhairl','#dheight','#dtag'].forEach(id=>{const el=$(id);if(el)el.onclick=e=>{const b=e.target.closest('[data-dk]');if(b){DF[b.dataset.dk]=b.dataset.dv2;renderDex()}}});
 $('#drar').onclick=e=>{const b=e.target.closest('[data-k]');if(b){drar=b.dataset.k;saveDex();renderDex()}};
 $('#dregions').onclick=e=>{const b=e.target.closest('[data-r]');if(b){dregion=b.dataset.r;renderDex()}};
-$('#dex').onclick=e=>{const c=e.target.closest('.card[data-id]');if(c)openCard(c.dataset.id)};
+$('#dex').onclick=e=>{const u=e.target.closest('[data-cast]');if(u){const c=CASTS.find(x=>x.id==u.dataset.cast);if(!c)return;const ow=castOwned(c);if(ow.length){const b=ow.sort((x,y)=>FORD.indexOf(y.rar)-FORD.indexOf(x.rar))[0];openCard(b.id)}else openUnmet(c);return}const c=e.target.closest('.card[data-id]');if(c)openCard(c.dataset.id)};
 
 /* detail */
 function openCard(id){
@@ -1154,7 +1187,7 @@ function openProfile(id){const c=CASTS.find(x=>x.id==id);if(!c)return;const ph=t
   ${REAL.length?'':'<p class="note">架空のサンプルキャストです。</p>'}</div></div>`;
   $('#modal').hidden=false;$('#mx').onclick=()=>{$('#modal').hidden=true};
   $('#pgacha').onclick=()=>{$('#modal').hidden=true;region=c.r;drawChips();show('gacha');scrollTo(0,0)};
-  $('#mbox').querySelectorAll('[data-tagq]').forEach(b=>b.onclick=()=>{$('#modal').hidden=true;CF={...CF,tag:b.dataset.tagq,q:''};show('cast');scrollTo(0,0)})}
+  $('#mbox').querySelectorAll('[data-tagq]').forEach(b=>b.onclick=()=>{$('#modal').hidden=true;goDex({tag:b.dataset.tagq})})}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-cast]');if(t&&!t.closest('#mbox')){e.preventDefault();openProfile(t.dataset.cast)}
   const g=e.target.closest('[data-go]');if(g){show(g.dataset.go);scrollTo(0,0)}});
 
@@ -1174,9 +1207,9 @@ function renderHome(){if(!$('#ghome'))return;try{drawDrop()}catch(e){}
   const tc={};CASTS.forEach(c=>(c.tags||[]).forEach(t=>tc[t]=(tc[t]||0)+1));
   $('#htags').innerHTML=TAGS.filter(t=>tc[t]).map(t=>`<button type="button" data-ht="${esc(t)}">${esc(t)}<i>${tc[t]}</i></button>`).join('')||'<p class="note">タイプが登録されると表示されます</p>'}
 if($('#ghome')){
-  $('#hareas').onclick=e=>{const b=e.target.closest('[data-hr]');if(b){CF={q:'',reg:b.dataset.hr,tag:''};show('cast');scrollTo(0,0)}};
-  $('#hstores').onclick=e=>{const b=e.target.closest('[data-hs]');if(b){CF={q:b.dataset.hs,reg:'all',tag:''};show('cast');scrollTo(0,0)}};
-  $('#htags').onclick=e=>{const b=e.target.closest('[data-ht]');if(b){CF={q:'',reg:'all',tag:b.dataset.ht};show('cast');scrollTo(0,0)}};
+  $('#hareas').onclick=e=>{const b=e.target.closest('[data-hr]');if(b)goDex({reg:b.dataset.hr})};
+  $('#hstores').onclick=e=>{const b=e.target.closest('[data-hs]');if(b)goDex({q:b.dataset.hs})};
+  $('#htags').onclick=e=>{const b=e.target.closest('[data-ht]');if(b)goDex({tag:b.dataset.ht})};
 }
 
 /* キャストを探す */
