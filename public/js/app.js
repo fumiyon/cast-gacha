@@ -483,7 +483,7 @@ $('#dview').onclick=e=>{const b=e.target.closest('[data-dv]');if(b){dview=b.data
 ['#dstyle','#dhairc','#dhairl','#dheight','#dtag'].forEach(id=>{const el=$(id);if(el)el.onclick=e=>{const b=e.target.closest('[data-dk]');if(b){DF[b.dataset.dk]=b.dataset.dv2;renderDex()}}});
 $('#drar').onclick=e=>{const b=e.target.closest('[data-k]');if(b){drar=b.dataset.k;saveDex();renderDex()}};
 $('#dregions').onclick=e=>{const b=e.target.closest('[data-r]');if(b){dregion=b.dataset.r;renderDex()}};
-$('#dex').onclick=e=>{const u=e.target.closest('[data-cast]');if(u){const c=CASTS.find(x=>x.id==u.dataset.cast);if(!c)return;const ow=castOwned(c);if(ow.length){const b=ow.sort((x,y)=>FORD.indexOf(y.rar)-FORD.indexOf(x.rar))[0];openCard(b.id)}else openUnmet(c);return}const c=e.target.closest('.card[data-id]');if(c)openCard(c.dataset.id)};
+$('#dex').onclick=e=>{const u=e.target.closest('[data-cast]');if(u){e.stopPropagation();const c=CASTS.find(x=>x.id==u.dataset.cast);if(!c)return;const ow=castOwned(c);if(ow.length){const b=ow.sort((x,y)=>FORD.indexOf(y.rar)-FORD.indexOf(x.rar))[0];openCard(b.id)}else openUnmet(c);return}const c=e.target.closest('.card[data-id]');if(c)openCard(c.dataset.id)};
 
 /* detail */
 function openCard(id){
