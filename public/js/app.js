@@ -113,6 +113,59 @@ function roll(pool,min=0){
   const sum=fs.reduce((s,a)=>s+a[1],0);let x=Math.random()*sum,f=fs[fs.length-1][0];for(const [k,w] of fs){if(x<w){f=k;break}x-=w}
   const t=pool.filter(c=>c.rar==f);const ws=t.map(c=>isBday(c)?3:1),tw=ws.reduce((a,b)=>a+b,0);let y=Math.random()*tw,c=t[t.length-1];for(let i=0;i<t.length;i++){if(y<ws[i]){c=t[i];break}y-=ws[i]}return{c,f};
 }
+
+/* ---------- 開封演出: パックを開けて、1枚ずつめくる ----------
+   ・パックのふちの光で、中に入っている一番いいレア度をほのめかす(銀/金/虹)
+   ・ノーマル〜ゴールドはテンポよく自動でめくる。キラ以上はそのカードだけ大きくして溜めてからめくる
+   ・いつでも「すべてめくる」で飛ばせる。初めてのカードにはNEW */
+document.body.insertAdjacentHTML('beforeend',`<div id="pk" hidden role="dialog" aria-label="カードを開封"><canvas class="pk-cv"></canvas>
+<div class="pk-top"><span class="pk-ttl"></span><button type="button" class="pk-skip">すべてめくる</button></div>
+<div class="pk-stage"></div><div class="pk-focus" hidden></div><div class="pk-foot"></div></div>`);
+const PK=$('#pk'),PKC=PK.querySelector('canvas');let pkP=[],pkRaf=0;
+const vib=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
+function pkLoop(){const dpr=devicePixelRatio||1,W=PKC.clientWidth,H=PKC.clientHeight;if(PKC.width!=W*dpr){PKC.width=W*dpr;PKC.height=H*dpr}
+  const x=PKC.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);pkP=pkP.filter(p=>p.l>0);
+  for(const p of pkP){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.98;p.l-=p.d;x.globalAlpha=Math.max(0,Math.min(1,p.l));x.fillStyle=p.c;x.beginPath();if(p.st){const r=p.s;x.moveTo(p.x,p.y-r*2);x.lineTo(p.x+r*.5,p.y-r*.5);x.lineTo(p.x+r*2,p.y);x.lineTo(p.x+r*.5,p.y+r*.5);x.lineTo(p.x,p.y+r*2);x.lineTo(p.x-r*.5,p.y+r*.5);x.lineTo(p.x-r*2,p.y);x.lineTo(p.x-r*.5,p.y-r*.5)}else x.arc(p.x,p.y,p.s,0,7);x.fill()}
+  x.globalAlpha=1;pkRaf=pkP.length||!PK.hidden?requestAnimationFrame(pkLoop):0}
+function pkBurst(el,n,cols,pow=1){const r=el.getBoundingClientRect(),b=PKC.getBoundingClientRect(),cx=r.left+r.width/2-b.left,cy=r.top+r.height/2-b.top;
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(1.5+Math.random()*6)*pow;pkP.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.5,g:.07,l:1,d:.012+Math.random()*.01,c:cols[i%cols.length],s:1.5+Math.random()*3,st:Math.random()<.35})}
+  if(!pkRaf)pkLoop()}
+const rcols=f=>f=='PRISM'?['#ff7ab6','#ffd36b','#7bf0d9','#8fa8ff','#fff']:f=='SECRET'?['#ffe9a8','#fff4c8','#d6a84a','#fff']:f=='HOLO'?['#9ff5e4','#b4c3ff','#ffc2dd','#fff']:[tcol(f),'#fff'];
+function reveal(got,title){return new Promise(res=>{
+  const tops=got.map(g=>FORD.indexOf(g.f)),top=Math.max(...tops),hint=top>=4?'rainbow':top>=2?'gold':'silver';
+  let skip=false,closing=false,tapWake=null;const tapWait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(()=>{tapWake=null;r()},ms);tapWake=()=>{clearTimeout(t);tapWake=null;r()}});
+  const wait=ms=>new Promise(r=>skip?r():setTimeout(r,ms));
+  const stage=PK.querySelector('.pk-stage'),focus=PK.querySelector('.pk-focus'),foot=PK.querySelector('.pk-foot'),sk=PK.querySelector('.pk-skip');
+  PK.querySelector('.pk-ttl').textContent=title||'';PK.className='h-'+hint;focus.hidden=true;sk.hidden=false;foot.textContent='';
+  stage.className='pk-stage';stage.innerHTML=`<button type="button" class="pk-pack ${hint}" aria-label="パックを開ける"><span class="pk-shine"></span><span class="pk-logo">ヨルコレ</span><span class="pk-cnt">${got.length}枚入り</span></button><p class="pk-tip">タップして開ける</p>`;
+  PK.hidden=false;pkP=[];if(!pkRaf)pkLoop();
+  const close=()=>{if(closing)return;closing=true;PK.hidden=true;stage.innerHTML='';focus.innerHTML='';res()};
+  sk.onclick=e=>{e.stopPropagation();skip=true;if(tapWake)tapWake()};
+  PK.onclick=e=>{if(e.target.closest('.pk-skip'))return;if(tapWake)tapWake()};
+  (async()=>{
+    chime(0);await tapWait(2600);/* タップで開ける(押さなくても少しで開く) */
+    const pack=stage.querySelector('.pk-pack');pack.classList.add('open');tone(520,0,.12,.07,'triangle');tone(780,.08,.18,.07,'triangle');
+    if(hint!='silver'){pkBurst(pack,hint=='rainbow'?90:45,hint=='rainbow'?rcols('PRISM'):rcols('GOLD'),1.1);vib(hint=='rainbow'?[20,30,40]:15)}
+    await wait(520);
+    const many=got.length>1;stage.className='pk-stage '+(many?'grid':'one');
+    stage.innerHTML=got.map((g,i)=>`<div class="pkc r${tops[i]}" data-i="${i}" style="--rc:${tcol(g.f)}"><div class="pkc-in"><div class="pkc-b"><span>✦</span></div><div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div>`).join('');
+    const els=[...stage.querySelectorAll('.pkc')];els.forEach((el,i)=>{el.style.animationDelay=(i*.04)+'s'});
+    await wait(many?420:250);
+    for(let i=0;i<got.length;i++){const g=got[i],t=tops[i],el=els[i];
+      if(t>=3&&!skip){/* キラ以上: そのカードだけ大きくして溜める */
+        sk.hidden=false;focus.hidden=false;focus.style.setProperty('--rc',tcol(g.f));focus.className='pk-focus r'+t;
+        focus.innerHTML=`<div class="pkc big"><div class="pkc-in"><div class="pkc-b"><span>✦</span></div><div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div><p class="pk-say">${t>=5?'…!?':t>=4?'光が強い…!':'キラリ…'}</p>`;
+        const big=focus.querySelector('.pkc');tone(196,0,.4,.08,'sine');if(t>=5){tone(98,0,.9,.14,'sawtooth');vib([30,40,30])}
+        big.classList.add('charge');await tapWait(t>=5?1500:t>=4?1100:700);
+        big.classList.remove('charge');big.classList.add('flip');fanfare(t);pkBurst(big,[0,0,0,60,110,170,220][t],rcols(g.f),t>=5?1.6:1.2);vib(t>=5?[40,30,80]:t>=4?[25,25,40]:15);
+        focus.querySelector('.pk-say').innerHTML=`<b>${esc(fname(g.f))}</b>${esc(g.c.name)}${g.isNew?' ・ NEW!':''}`;
+        await tapWait(t>=5?2200:1500);focus.hidden=true;el.classList.add('flip','done');pkBurst(el,12,rcols(g.f),.5);continue}
+      el.classList.add('flip','done');if(!skip){tone(t?660+t*90:600,0,.08,.05,'triangle');if(t>=2)pkBurst(el,18,rcols(g.f),.6);await wait(many?150:350)}}
+    focus.hidden=true;els.forEach(el=>el.classList.add('flip','done'));sk.hidden=true;
+    const nn=got.filter(g=>g.isNew).length;foot.innerHTML=`${nn?`<b>図鑑に${nn}枚追加</b>・`:''}タップで閉じる`;
+    skip=false;await tapWait(many?60000:4000);close()
+  })();
+})}
 /* ---------- レア演出 ---------- */
 const FX=$('#fx'),FXC=FX.querySelector('canvas'),RM=matchMedia('(prefers-reduced-motion: reduce)');
 new MutationObserver(()=>document.body.classList.toggle('fxon',!FX.hidden)).observe(FX,{attributes:true,attributeFilter:['hidden']});
@@ -252,13 +305,13 @@ async function pull(cnt,opt={}){if(isLoading())return;
   if(!pool.length){$('#res').hidden=false;$('#restitle').textContent=`${rn}にはまだ掲載キャストがいません`;$('#gres').innerHTML='';return}
   const got=Array.from({length:cnt},()=>roll(pool));if(cnt==10&&!got.some(g=>FORD.indexOf(g.f)>=2)){const g=roll(pool,2);if(g)got[9]=g}
   if(opt.fortune){if(!got.some(g=>FORD.indexOf(g.f)>=3)){const g=roll(pool,3);if(g)got[9]=g}S.fortune=jstDay(Date.now());drawFortune()}
-  got.forEach(({c})=>{const o=S.own[c.id];if(!o)S.own[c.id]={n:1,t:Date.now(),seen:false};else o.n++});
+  got.forEach(g=>{const o=S.own[g.c.id];g.isNew=!o;if(!o)S.own[g.c.id]={n:1,t:Date.now(),seen:false};else o.n++});
   S.pulls+=cnt;save();total();
   const topI=Math.max(...got.map(g=>FORD.indexOf(g.f)));
-  if(!RM.matches){const t=got.find(g=>FORD.indexOf(g.f)==topI);const bs=['#p1','#p10','#r1','#r10'].map(x=>$(x));bs.forEach(b=>b.disabled=true);await cinematic(t.c,t.f);bs.forEach(b=>b.disabled=false)}
+  if(!RM.matches){const bs=['#p1','#p10','#r1','#r10','#pf','#bn1','#bn10'].map(x=>$(x)).filter(Boolean);bs.forEach(b=>b.disabled=true);await reveal(got,opt.fortune?'今日の運勢10連':rn);bs.forEach(b=>b.disabled=false);drawFortune()}
   const tp=FORD[Math.max(...got.map(g=>FORD.indexOf(g.f)))];
   $('#restitle').textContent=`${opt.fortune?'今日の運勢10連':rn+'から'+cnt+'枚'} ・ 最高 ${fname(tp)}`;
-  $('#gres').innerHTML=got.map(({c,f},i)=>card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.08}s`})).join('');
+  $('#gres').innerHTML=got.map(({c,f,isNew},i)=>`<div class="gcell">${card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.05}s`})}${isNew?'<span class="pk-new sm">NEW</span>':''}</div>`).join('');
   const top=got.slice().sort((a,b)=>FORD.indexOf(b.f)-FORD.indexOf(a.f))[0];
   prepShare(top.c,top.f);
   drawSync();
@@ -305,31 +358,10 @@ function drawBanner(){const el=$('#bn');if(!el)return;if(isLoading()||!CASTS.len
   $('#bnL').textContent=`${fmtLeft(BN.end-Date.now())}で終了 ・ 次のガチャは金曜20時`;
   const faces=BN.ids.map(id=>CASTS.find(c=>c.id==id)).filter(Boolean).slice(0,8);
   $('#bnF').innerHTML=faces.map(c=>`<span class="bnf" title="${esc(c.name)}">${esc(c.name)}</span>`).join('')+(BN.ids.length>8?`<span class="bnf more">ほか${BN.ids.length-8}人</span>`:'');
-  $('#bnGoS').textContent=p?`【${fname(top)}】は1回あたり約${(p*100).toFixed(p<.01?2:1)}%・平均${Math.round(1/p).toLocaleString()}回`:'';
-  $('#bnGo').querySelector('b').textContent=`【${fname(top)}】が出るまで引く`}
-async function bnGo(){if(BR.run||isLoading()||!BN)return;const pool=bnPool(BN);if(!pool.length)return;const top=bnTop(pool),b=BN;
-  BR.run=true;BR.stop=false;$('#bnGo').hidden=true;$('#bnRes').hidden=true;$('#bnRun').hidden=false;const lock=['#p1','#p10','#pf','#r1','#r10','#bn1','#bn10'];lock.forEach(x=>{const e=$(x);if(e)e.disabled=true});
-  let n=0,hit=null;const nowEl=$('#bnNow'),nEl=$('#bnN');const step=RM.matches?60:7;
-  while(!BR.stop&&!hit&&n<50000){for(let i=0;i<step&&!hit;i++){const g=roll(pool);if(!g)break;n++;const o=S.own[g.c.id];if(!o)S.own[g.c.id]={n:1,t:Date.now(),seen:false};else o.n++;
-      if(g.f==top)hit=g;else if(i==step-1)nowEl.textContent=`${g.c.name}【${fname(g.f)}】`}
-    nEl.textContent=n.toLocaleString();await new Promise(r=>setTimeout(r,RM.matches?0:45))}
-  S.pulls+=n;save();total();BR.run=false;$('#bnRun').hidden=true;$('#bnGo').hidden=false;lock.forEach(x=>{const e=$(x);if(e)e.disabled=false});drawFortune();
-  const box=$('#bnRes');
-  if(!hit){box.innerHTML=`<p class="os-stop">${n.toLocaleString()}回で止めました。引いたカードは図鑑に入っています。</p>`;box.hidden=false;drawBanner();return}
-    if(!RM.matches)await cinematic(hit.c,hit.f);
-  const c=hit.c,sns=[];if(okHandle(c.ig))sns.push(`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(c.ig)}/" target="_blank" rel="noopener">${IC_IG} Instagram</a>`);if(okHandle(c.tt))sns.push(`<a class="btn" href="https://www.tiktok.com/@${encodeURIComponent(c.tt)}" target="_blank" rel="noopener">${IC_TT} TikTok</a>`);
-  box.innerHTML=`<div class="os-hit"><div class="os-big"><span class="os-r">【${esc(fname(hit.f))}】</span><b>${esc(c.name)}</b>を引いた!</div>
-  <div class="os-card">${card(c,hit.f,{btn:1})}</div>
-  <div class="os-acts"><button class="main" data-share>「${esc(c.name)}を引いた」をシェア</button><button type="button" id="bnProf">プロフィールを見る</button>${sns.join('')}</div>
-  <button type="button" class="os-again" id="bnAgain">もう一度引く</button></div>`;
-  box.hidden=false;prepShare(c,hit.f,{title:b.title});box.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});
-  $('#bnAgain').onclick=()=>{box.hidden=true;bnGo()};$('#bnProf').onclick=()=>openCard(c.id);
-  const cd=box.querySelector('.card');if(cd)cd.onclick=()=>openCard(c.id);
-  drawBanner();if(CLOUD.state=='anon'&&!S.regAsked){S.regAsked=true;save();const nb=$('#syncnudge');if(nb)nb.hidden=false}
 }
-{const g=$('#bnGo');if(g){g.onclick=bnGo;$('#bnStop').onclick=()=>{BR.stop=true};
+{const g=$('#bn1');if(g){
   $('#bn1').onclick=()=>{if(BN)pull(1,{pool:bnPool(BN),title:BN.title})};$('#bn10').onclick=()=>{if(BN)pull(10,{pool:bnPool(BN),title:BN.title})};
-  setInterval(()=>{try{if(!BR.run)drawBanner()}catch(e){}},60000)}}
+  setInterval(()=>{try{drawBanner()}catch(e){}},60000)}}
 
 /* ---------- 管理画面: 今週のガチャを組む ---------- */
 let BN_ERR='';
@@ -487,7 +519,7 @@ async function shareImage(c,f,n){
 }
 const cardNo=c=>{const i=REAL.findIndex(x=>x.id==c.castId);return i>=0?i+1:0};
 const cardUrl=c=>c._id?`${location.origin}/card/${encodeURIComponent(c._id)}?r=${c.rar}`:`${location.origin}/`;
-function shareText(c,f,k){const n=cardNo(c);if(k)return `ヨルコレ「${k.title}」で【${fname(f)}】${c.name}を引いた！\n#ヨルコレ #今週のガチャ`;return `ヨルコレで【${fname(f)}】${c.name}（${c.pref}${c.area}）のカードを引いた！\n${n?`No.${n} `:''}#ヨルコレ #推し探しガチャ`}
+function shareText(c,f,k){const n=cardNo(c);if(k)return `ヨルコレ「${k.title}」で【${fname(f)}】${c.name}を引いた！\n#ヨルコレ ${k.title=='推し診断'?'#推し診断':'#今週のガチャ'}`;return `ヨルコレで【${fname(f)}】${c.name}（${c.pref}${c.area}）のカードを引いた！\n${n?`No.${n} `:''}#ヨルコレ #推し探しガチャ`}
 async function prepShare(c,f,k){
   if(SHARE&&SHARE.url)URL.revokeObjectURL(SHARE.url);
   const me=SHARE={c,f,k,ready:false};
@@ -599,7 +631,7 @@ const okP=v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v);
 function parseCast(d){
   const x=d.data();if(!x)return null;
   const pref=str(x.pref,5),r=regionOf(pref);if(!r||!str(x.name,16))return null;
-  return{id:'g_'+d.id,_id:d.id,name:str(x.name,16),store:str(x.store,30),pref,area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photo:okPhoto(x.photo)?x.photo:'',photos:pmap(x.photos,okPhoto),photoPaths:pmap(x.photoPaths,v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v)),photoPath:str(x.photoPath,100),appId:str(x.appId,64),tags:okTags(x.tags),style:STYLES.includes(x.style)?x.style:'',drink:DRINKS.includes(x.drink)?x.drink:'',fav:str(x.fav,20),rar:FORD.includes(x.rar)?x.rar:'N',r:r.id,i:hashI(d.id),at:Number(x.at)||0,hidden:x.hidden===true,pub:Number(x.pub)||0,bday:/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/.test(x.bday||'')?x.bday:''};
+  return{id:'g_'+d.id,_id:d.id,name:str(x.name,16),store:str(x.store,30),pref,area:str(x.area,20),msg:str(x.msg,30),ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photo:okPhoto(x.photo)?x.photo:'',photos:pmap(x.photos,okPhoto),photoPaths:pmap(x.photoPaths,v=>typeof v=='string'&&/^photos\/[A-Za-z0-9_.-]+$/.test(v)),photoPath:str(x.photoPath,100),appId:str(x.appId,64),tags:okTags(x.tags),style:STYLES.includes(x.style)?x.style:'',drink:DRINKS.includes(x.drink)?x.drink:'',fav:str(x.fav,20),rar:FORD.includes(x.rar)?x.rar:'N',r:r.id,i:hashI(d.id),at:Number(x.at)||0,hidden:x.hidden===true,pub:Number(x.pub)||0,bday:/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/.test(x.bday||'')?x.bday:'',hairc:HAIRC.includes(x.hairc)?x.hairc:'',hairl:HAIRL.includes(x.hairl)?x.hairl:'',height:HEIGHTS.includes(x.height)?x.height:''};
 }
 function parseApp(d){const x=d.data()||{};return{_id:d.id,name:str(x.name,16),store:str(x.store,30),pref:str(x.pref,5),area:str(x.area,20),msg:str(x.msg,30),email:okEmail(x.email)?x.email:'',ig:okHandle(x.ig)?x.ig:'',tt:okHandle(x.tt)?x.tt:'',photoPaths:pmap(x.photoPaths,okP,['p1','p2',...FORD]),photoPath:str(x.photoPath,100),photo:'',status:str(x.status,12),at:Number(x.at)||0,tags:okTags(x.tags),style:STYLES.includes(x.style)?x.style:'',drink:DRINKS.includes(x.drink)?x.drink:'',fav:str(x.fav,20),kind2:KIND2[x.kind2]?x.kind2:'',storeContact:str(x.storeContact,60)}}
 
@@ -685,7 +717,7 @@ if(IS_ADMIN_PAGE){
       <div class="two"><label>Instagram(@なし)<input name="ig" maxlength="30" value="${esc(c.ig||'')}"></label><label>TikTok(@なし)<input name="tt" maxlength="30" value="${esc(c.tt||'')}"></label></div>
       <label>ひと言(30文字まで)<input name="msg" maxlength="30" value="${esc(c.msg||'')}"></label>
       <label>誕生日(月-日、例: 08-06。誕生日の前後3日はBIRTHDAY表示で出やすくなる)<input name="bday" maxlength="5" inputmode="numeric" placeholder="MM-DD" value="${esc(c.bday||'')}"></label>${c.pub>Date.now()?`<p class="note" style="margin:0">公開予定: ${new Date(c.pub+JST).toISOString().slice(0,16).replace('T',' ')}(日本時間)</p>`:''}
-      ${profileFields(c)}
+      ${profileFields(c,true)}
       <p class="note" id="edmail" style="margin:0"></p>
       <p id="edmsg" role="status" style="margin:0;min-height:1.4em"></p>
       <div class="btns"><button class="main" type="submit" id="edsave">保存する</button><button type="button" id="mx">閉じる</button></div>
@@ -703,7 +735,7 @@ if(IS_ADMIN_PAGE){
   async function saveEdit(e){
     e.preventDefault();if(!ED||!FB)return;
     const f=new FormData($('#edform')),g=k=>String(f.get(k)||'').trim(),msg=t=>{$('#edmsg').textContent=t};
-    const d={name:g('name'),store:g('store'),pref:g('pref'),area:g('area'),ig:g('ig').replace(/^@/,''),tt:g('tt').replace(/^@/,''),msg:g('msg'),tags:okTags(f.getAll('tags')),style:STYLES.includes(g('style'))?g('style'):'',drink:DRINKS.includes(g('drink'))?g('drink'):'',fav:g('fav').slice(0,20)};
+    const d={name:g('name'),store:g('store'),pref:g('pref'),area:g('area'),ig:g('ig').replace(/^@/,''),tt:g('tt').replace(/^@/,''),msg:g('msg'),tags:okTags(f.getAll('tags')),style:STYLES.includes(g('style'))?g('style'):'',drink:DRINKS.includes(g('drink'))?g('drink'):'',fav:g('fav').slice(0,20),hairc:HAIRC.includes(g('hairc'))?g('hairc'):'',hairl:HAIRL.includes(g('hairl'))?g('hairl'):'',height:HEIGHTS.includes(g('height'))?g('height'):''};
     if(f.getAll('tags').length>TAGMAX)return msg(`タイプは${TAGMAX}つまでです`);
     if(!d.name||!d.store||!d.area||!PREFS.includes(d.pref))return msg('源氏名・店名・都道府県・エリアは必須です');
     if(d.ig&&!okHandle(d.ig))return msg('Instagramは英数字・ピリオド・アンダーバーで入力してください');
@@ -729,7 +761,7 @@ if(IS_ADMIN_PAGE){
     if(c.photos[to]){alertBox(`このキャストにはもう${fname(to)}の写真があります。違うレア度を選んでください。`);e.target.value=from;return}
     const photos={...c.photos},photoPaths={...(c.photoPaths||{})};photos[to]=photos[from];delete photos[from];if(photoPaths[from]){photoPaths[to]=photoPaths[from];delete photoPaths[from]}
     e.target.disabled=true;try{await FB.F.updateDoc(FB.F.doc(FB.fs,'casts',id),{photos,photoPaths})}catch(err){console.error(err);alertBox('変更できませんでした');e.target.value=from}e.target.disabled=false};
-  $('#tgo').onclick=()=>{const r=$('#tr').value,c=CAST.find(x=>x.rar==r)||{...(CAST[0]||expand([SAMPLE[0]])[0]),rar:r};cinematic(c,r,$('#tp').value)};
+  $('#tgo').onclick=()=>{const r=$('#tr').value,c=CAST.find(x=>x.rar==r)||{...(CAST[0]||expand([SAMPLE[0]])[0]),rar:r};reveal([{c,f:r,isNew:false}],'演出テスト')};
   adminAuth=async u=>{
     const login=()=>{$('#lgbox').hidden=false;$('#acontent').hidden=true;$('#glogout').hidden=!u};
     if(!u||u.isAnonymous){login();$('#lgmsg').textContent='';return}
@@ -1106,8 +1138,8 @@ function drawMatch(){if(!BG)return;const R=bstate(),[me,op]=R.P,n=R.turns.length
     if(w=='win'){fanfare(6);burst(120,['#ffe9a8','#ff7ab6','#fff'])}$('#bagain').onclick=()=>{leaveRoom();BG=null;bview('lobby')}}}
 /* ===================== 総合サイト: タイプ・ホーム・キャスト検索・相性診断 ===================== */
 /* 申請・編集で使うプロフィール入力(系統・お酒・好きなドリンク・タイプ) */
-function profileFields(c){const opt=(arr,v,ph)=>`<option value="">${ph}</option>`+arr.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
-  return `<div class="pfx"><div class="two"><label>系統<select name="style">${opt(STYLES,c.style,'選ばない')}</select></label><label>お酒<select name="drink">${opt(DRINKS,c.drink,'選ばない')}</select></label></div>
+function profileFields(c,full){const opt=(arr,v,ph)=>`<option value="">${ph}</option>`+arr.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
+  return `<div class="pfx">${full?`<div class="two"><label>髪の色<select name="hairc">${opt(HAIRC,c.hairc,'選ばない')}</select></label><label>髪の長さ<select name="hairl">${opt(HAIRL,c.hairl,'選ばない')}</select></label></div><label>身長の目安<select name="height">${opt(HEIGHTS,c.height,'選ばない')}</select></label>`:''}<div class="two"><label>系統<select name="style">${opt(STYLES,c.style,'選ばない')}</select></label><label>お酒<select name="drink">${opt(DRINKS,c.drink,'選ばない')}</select></label></div>
   <label>好きなドリンク(20文字まで)<input name="fav" maxlength="20" value="${esc(c.fav||'')}" placeholder="例: シャンパン"></label>
   <div class="ptl">タイプ <span class="note">${TAGMAX}つまで(相性診断で使われます)</span></div>
   ${TAG_GROUPS.map(([g,ts])=>`<div class="tgrp"><small>${g}</small><div class="chips">${ts.map(t=>`<label class="tchip"><input type="checkbox" name="tags" value="${esc(t)}" ${(c.tags||[]).includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div></div>`).join('')}</div>`}
@@ -1169,85 +1201,84 @@ if($('#v-cast')){
   $('#creset').onclick=()=>{CF={q:'',reg:'all',tag:'',style:''};renderCast()};
 }
 
-/* ===== 夜タイプ診断 × 今日の運命の1枚 =====
-   2択に答えると「夜タイプ」(8種)がわかり、結果画像をシェアできる。
-   1日1回、タイプに合うキャストから「運命の1枚」をガチャ演出つきで引ける */
-const NT=[
-  {id:'hidamari',n:'ひだまり癒され派',k:'癒',c:['#ff9ec0','#ffcf8f'],d:'あったかい空気でゆるっと過ごしたい。話を聞いてくれる人の前で、つい本音が出ちゃうタイプ。',night:'気づけば閉店まで居心地よく過ごしている',like:['癒し系','聞き上手','天然'],best:'banchou'},
-  {id:'banchou',n:'盛り上げ番長',k:'盛',c:['#ff7a8a','#ffc25e'],d:'乾杯の音頭はおまかせ。場がワッと盛り上がる瞬間がいちばん好き。',night:'となりの席まで笑顔にしてしまう',like:['盛り上げ上手','元気系','お酒・ワイン'],best:'hidamari'},
-  {id:'talk',n:'トーク職人',k:'話',c:['#8fa8ff','#c7a2ff'],d:'会話のキャッチボールがなにより楽しい。言葉のセンスがある人にひかれる。',night:'話が弾みすぎて時間を忘れる',like:['話し上手','聞き上手','大人っぽい'],best:'bouken'},
-  {id:'shittori',n:'しっとり大人派',k:'艶',c:['#a98ad6','#f1a2c0'],d:'落ち着いた照明と静かな会話。大人の余裕を感じる時間が好き。',night:'グラスを傾けて、ゆっくり深い話をする',like:['大人っぽい','ゆっくり話す','クール'],best:'roman'},
-  {id:'amae',n:'甘え上手',k:'甘',c:['#ff8fb8','#ffc7dc'],d:'ちょっと甘えられる相手がいると元気が出る。包容力のある人が好き。',night:'いつの間にか悩み相談をしている',like:['しっかり者','癒し系','S:お姉さん系'],best:'tayore'},
-  {id:'tayore',n:'頼られ上手',k:'頼',c:['#5fcfb5','#9fdcff'],d:'頼られるとつい張り切っちゃう。素直で明るい子と相性バツグン。',night:'相談に乗っていたら朝になっていた',like:['甘えん坊','かわいい系','元気系'],best:'amae'},
-  {id:'bouken',n:'好奇心の冒険家',k:'冒',c:['#5cc2ff','#ffd56b'],d:'新しいお店、新しい話題、新しい出会いが大好き。',night:'行ったことのない街へふらっと出かける',like:['旅行','グルメ','カフェ巡り'],best:'talk'},
-  {id:'roman',n:'ロマンチスト',k:'恋',c:['#ff7fb0','#b99cff'],d:'特別な夜の雰囲気を大事にしたい。記念日やサプライズにときめく。',night:'思い出の一杯を大切にとっておく',like:['かわいい系','映画・ドラマ','音楽'],best:'shittori'}];
+/* ===== 推し診断: 外見と内面の両方から、相性のいいキャストを探す =====
+   ・外見4問(系統・髪色・髪の長さ・身長の目安)と内面6問(会話・性格・お酒・趣味・甘え方・理想の夜)
+   ・キャスト側は本人とお店が登録した項目とだけ突き合わせる。見た目の良し悪しは点数にしない
+   ・どの質問にも「こだわらない」があり、選んだ項目だけで相性を出す
+   ・キャスト側の項目が空なら、その分は「わからない」として控えめに数える */
+const HAIRC=['黒・暗め','明るめ'],HAIRL=['ショート・ボブ','ミディアム','ロング'],HEIGHTS=['小柄(154cm以下)','ふつう(155〜164cm)','高め(165cm以上)'];
+const P_PERS=TAG_GROUPS[0][1],P_TALK=TAG_GROUPS[1][1],P_HOBBY=TAG_GROUPS[2][1];
+const STYLE_D={'清楚系':'上品で落ち着いた雰囲気','ギャル系':'明るく華やか','お姉さん系':'包容力のある大人','妹系':'甘え上手で可愛い','綺麗系':'凛として美しい','ナチュラル系':'自然体で親しみやすい'};
 const NQ=[
-  {q:'最初の一杯は?',a:[['とりあえず乾杯で\n盛り上がる',{banchou:2,bouken:1},{'盛り上げ上手':2,'D:お酒は強め':2}],['好きな一杯を\nゆっくり味わう',{shittori:2,hidamari:1},{'ゆっくり話す':2,'D:ほどほど':1}]]},
-  {q:'話すのと聞くの、どっちが好き?',a:[['話を聞いてほしい',{hidamari:1,amae:1},{'聞き上手':3}],['話を聞きたい',{talk:2},{'話し上手':3}]]},
-  {q:'となりにいてほしいのは?',a:[['明るく\n笑わせてくれる子',{banchou:2,tayore:1},{'元気系':2,'盛り上げ上手':2}],['そっと\n寄り添ってくれる子',{hidamari:2,amae:1},{'癒し系':2,'聞き上手':1}]]},
-  {q:'ひかれるのは?',a:[['かわいい系',{tayore:1,roman:1},{'かわいい系':2,'S:妹系':2}],['綺麗系',{shittori:1,amae:1},{'大人っぽい':2,'S:綺麗系':2,'S:お姉さん系':1}]]},
-  {q:'甘えたい? 甘えられたい?',a:[['甘えたい',{amae:3},{'しっかり者':3,'S:お姉さん系':1}],['甘えられたい',{tayore:3},{'甘えん坊':3,'S:妹系':1}]]},
-  {q:'盛り上がる話題は?',a:[['趣味・推し・\n旅の話',{bouken:2,roman:1},{'旅行':2,'アニメ・ゲーム':2,'カフェ巡り':1,'グルメ':1}],['仕事や人生の\n深い話',{talk:2,shittori:1},{'話し上手':2,'大人っぽい':1}]]},
-  {q:'理想の夜は?',a:[['みんなで\nワイワイ',{banchou:2,bouken:1},{'盛り上げ上手':1,'元気系':1}],['2人で\nしっとり',{roman:2,shittori:1},{'ゆっくり話す':2}]]},
-  {q:'サプライズは?',a:[['するのが好き',{roman:2,tayore:1},{'かわいい系':1}],['されたらうれしい',{amae:1,hidamari:1,roman:1},{'しっかり者':1,'癒し系':1}]]}];
-const NKEY='nm-yorutype',DKEY='nm-destiny';
-let NS={step:-1,ans:[]};
-try{const v=JSON.parse(localStorage.getItem(NKEY));if(v&&Array.isArray(v.ans)&&v.ans.length==NQ.length)NS={step:NQ.length,ans:v.ans}}catch(e){}
+  {k:'style',part:'外見',q:'ひかれる雰囲気は?(2つまで)',multi:2,opts:STYLES.map(x=>[x,x,STYLE_D[x]])},
+  {k:'hairc',part:'外見',q:'髪の色は?',opts:HAIRC.map(x=>[x,x])},
+  {k:'hairl',part:'外見',q:'髪の長さは?',opts:HAIRL.map(x=>[x,x])},
+  {k:'height',part:'外見',q:'身長の好みは?',opts:HEIGHTS.map(x=>[x,x])},
+  {k:'talk',part:'内面',q:'となりの子に求めるのは?',opts:[['聞き上手','話をよく聞いてくれる'],['話し上手','話題をどんどんくれる'],['盛り上げ上手','場を盛り上げてくれる'],['ゆっくり話す','落ち着いて話せる']]},
+  {k:'pers',part:'内面',q:'好きな性格は?(2つまで)',multi:2,opts:P_PERS.map(x=>[x,x])},
+  {k:'drink',part:'内面',q:'お酒のペースは?',opts:[['お酒は強め','一緒にしっかり飲みたい'],['ほどほど','ほどほどに楽しみたい'],['お酒は控えめ','お酒は少しでいい']]},
+  {k:'hobby',part:'内面',q:'盛り上がりたい話題は?(3つまで)',multi:3,opts:P_HOBBY.map(x=>[x,x])},
+  {k:'amae',part:'内面',q:'甘えたい? 甘えられたい?',opts:[['しっかり者','甘えたい・頼りたい'],['甘えん坊','甘えられたい・頼られたい']]},
+  {k:'night',part:'内面',q:'理想の夜は?',opts:[['wai','ワイワイ盛り上がる'],['shi','2人でしっとり']]}];
+const NW={style:3,hairc:1,hairl:1,height:1,talk:2,pers:2,drink:1,hobby:1.5,amae:1,night:1};
+const NKEY='nm-oshi2',DKEY='nm-destiny2';
+let NS={step:-1,ans:{}};
+try{const v=JSON.parse(localStorage.getItem(NKEY));if(v&&v.ans&&typeof v.ans=='object')NS={step:NQ.length,ans:v.ans}}catch(e){}
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
-function ntCalc(){const sc={},p={};NT.forEach(t=>sc[t.id]=0);NS.ans.forEach((ai,qi)=>{const a=NQ[qi]&&NQ[qi].a[ai];if(!a)return;for(const [k,v] of Object.entries(a[1]))sc[k]+=v;for(const [k,v] of Object.entries(a[2]))p[k]=(p[k]||0)+v});
-  const order=NT.slice().sort((x,y)=>sc[y.id]-sc[x.id]);const t=order[0],sub=order[1];t.like.forEach(k=>p[k]=(p[k]||0)+2);
-  const mx=Math.max(1,...Object.values(sc));const g=ids=>Math.round(30+70*Math.min(1,ids.reduce((s,i)=>s+sc[i],0)/(mx*1.6)));
-  const params=[['盛り上がり',g(['banchou','bouken'])],['癒され',g(['hidamari','amae'])],['トーク',g(['talk','shittori'])],['ロマン',g(['roman','tayore'])]];
-  return{t,sub,p,params}}
-function ntScore(c,p){let s=0;const hit=[];for(const tg of (c.tags||[]))if(p[tg]){s+=p[tg];hit.push(tg)}if(c.style&&p['S:'+c.style]){s+=p['S:'+c.style];hit.push(c.style)}if(c.drink&&p['D:'+c.drink])s+=p['D:'+c.drink];return{s,hit}}
+const ladder=(arr,a,b)=>{const i=arr.indexOf(a),j=arr.indexOf(b);return i<0||j<0?0:i==j?1:Math.abs(i-j)==1?.5:0};
+/* 1人ぶんの相性: {pct, cover, hit:[合った項目]} */
+function oshiScore(c,A){let sum=0,tot=0,known=0;const hit=[];const tags=c.tags||[];
+  const g=(k,m,label)=>{const w=NW[k];tot+=w;if(m==null){sum+=w*.4;return}known+=w;sum+=w*m;if(m>=.99&&label)hit.push(label)};
+  const pick=k=>A[k]&&A[k].length?A[k]:null;
+  let u;
+  if(u=pick('style'))g('style',c.style?(u.includes(c.style)?1:0):null,c.style);
+  if(u=pick('hairc'))g('hairc',c.hairc?(c.hairc==u[0]?1:0):null,c.hairc);
+  if(u=pick('hairl'))g('hairl',c.hairl?ladder(HAIRL,u[0],c.hairl):null,c.hairl);
+  if(u=pick('height'))g('height',c.height?ladder(HEIGHTS,u[0],c.height):null,'身長');
+  const hasT=a=>tags.some(t=>a.includes(t));
+  if(u=pick('talk'))g('talk',hasT(P_TALK)?(tags.includes(u[0])?1:0):null,u[0]);
+  if(u=pick('pers')){const ov=u.filter(t=>tags.includes(t));g('pers',hasT(P_PERS)?ov.length/u.length:null,ov.join('・'))}
+  if(u=pick('drink'))g('drink',c.drink?ladder(DRINKS,u[0],c.drink):null,c.drink=='お酒は強め'?'お酒好き':c.drink=='お酒は控えめ'?'お酒は控えめ':'');
+  if(u=pick('hobby')){const ov=u.filter(t=>tags.includes(t));g('hobby',hasT(P_HOBBY)?Math.min(1,ov.length/Math.min(2,u.length)):null,ov.slice(0,2).join('・'))}
+  if(u=pick('amae')){const want=u[0],opp=want=='しっかり者'?'甘えん坊':'しっかり者';g('amae',hasT(P_PERS)?(tags.includes(want)||(want=='しっかり者'&&c.style=='お姉さん系')||(want=='甘えん坊'&&c.style=='妹系')?1:tags.includes(opp)?0:.5):null,want=='しっかり者'?'頼れる':'甘え上手')}
+  if(u=pick('night')){const wai=['元気系','盛り上げ上手'],shi=['大人っぽい','ゆっくり話す','クール'],me=u[0]=='wai'?wai:shi,ot=u[0]=='wai'?shi:wai;g('night',tags.length?(tags.some(t=>me.includes(t))?1:tags.some(t=>ot.includes(t))?0:.5):null,'')}
+  if(!tot)return{pct:0,cover:0,hit};return{pct:Math.round(sum/tot*100),cover:known/tot,hit:hit.filter(Boolean)}}
+function oshiRank(){return CASTS.map(c=>({c,...oshiScore(c,NS.ans)})).sort((a,b)=>b.pct-a.pct||b.cover-a.cover||a.c.i-b.c.i)}
 function destiny(){try{const v=JSON.parse(localStorage.getItem(DKEY));if(v&&v.day==today()&&byId[v.id])return v}catch(e){}return null}
-async function drawDestiny(R){if(destiny())return;if(!CASTS.length)return;
-  /* タイプに合う上位5人から、日付で決まる1人(同じ日は同じ相手) */
-  const ranked=CASTS.map(c=>({c,...ntScore(c,R.p)})).sort((a,b)=>b.s-a.s||a.c.i-b.c.i).slice(0,5);
-  const pick=ranked[hashI(today()+R.t.id)%ranked.length].c;
-  const ts=tiersOf(pick),hi=ts.filter(t=>t!='N');const f=hi.length&&Math.random()<.35?hi[0]:'N';const id=pick.id+':'+f;const cd=byId[id]||byId[pick.id+':N'];if(!cd)return;
-  const o=S.own[cd.id];if(!o)S.own[cd.id]={n:1,t:Date.now(),seen:false};else o.n++;S.pulls++;save();total();
-  try{localStorage.setItem(DKEY,JSON.stringify({day:today(),id:cd.id,f:cd.rar,type:R.t.id}))}catch(e){}
-  if(!RM.matches)await cinematic(cd,cd.rar);renderShindan();openCard(cd.id)}
-async function ntImage(R,dv){const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
-  const M='"Shippori Mincho",serif',G='"Zen Kaku Gothic New",sans-serif';
-  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,R.t.c[0]);bg.addColorStop(1,R.t.c[1]);x.fillStyle=bg;x.fillRect(0,0,W,H);
-  for(let i=0;i<40;i++){x.fillStyle=`rgba(255,255,255,${.15+Math.random()*.35})`;x.beginPath();x.arc(Math.random()*W,Math.random()*H,2+Math.random()*5,0,7);x.fill()}
-  const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect(X,Y,w,h,r)};x.fillStyle='#ffffffee';rr(70,90,W-140,H-180,48);x.fill();
-  x.textAlign='center';x.fillStyle='#8d7380';x.font=`700 34px ${G}`;x.fillText('夜タイプ診断',W/2,170);
-  x.fillStyle=R.t.c[0];x.beginPath();x.arc(W/2,330,120,0,7);x.fill();x.fillStyle='#fff';x.font=`800 130px ${M}`;x.fillText(R.t.k,W/2,375);
-  x.fillStyle='#3d2a34';x.font=`700 34px ${G}`;x.fillText('あなたは',W/2,520);
-  const tg=x.createLinearGradient(200,0,880,0);tg.addColorStop(0,'#ff5f9e');tg.addColorStop(1,'#ff8f6b');x.fillStyle=tg;x.font=`800 ${R.t.n.length>7?78:92}px ${M}`;x.fillText(R.t.n,W/2,625);
-  x.fillStyle='#6d5562';x.font=`400 32px ${G}`;const words=[...R.t.d];let line='',y=700;for(const ch of words){if(x.measureText(line+ch).width>780){x.fillText(line,W/2,y);line='';y+=48}line+=ch}x.fillText(line,W/2,y);
-  y+=70;R.params.forEach(([n,v],i)=>{const Y=y+i*62;x.textAlign='left';x.fillStyle='#3d2a34';x.font=`700 30px ${G}`;x.fillText(n,200,Y+10);x.fillStyle='#f5e3ea';rr(380,Y-14,420,26,13);x.fill();const bg2=x.createLinearGradient(380,0,800,0);bg2.addColorStop(0,'#ff7fae');bg2.addColorStop(1,'#ff9f7a');x.fillStyle=bg2;rr(380,Y-14,420*v/100,26,13);x.fill();x.fillStyle='#e2568d';x.fillText(v+'%',820,Y+10)});
-  x.textAlign='center';y+=4*62+30;const bt=NT.find(t=>t.id==R.t.best);x.fillStyle='#8d7380';x.font=`700 30px ${G}`;x.fillText(`相性◎の夜タイプ: ${bt.n}`,W/2,y);
-  if(dv){const c=byId[dv.id];if(c){y+=56;x.fillStyle='#e2568d';x.font=`800 36px ${G}`;x.fillText(`今日の運命の1枚: ${c.name}`,W/2,y)}}
-  x.fillStyle='#ffffff';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#夜タイプ診断 #ヨルコレ`,W/2,H-40);
-  return new Promise(r=>cv.toBlob(r,'image/jpeg',.9))}
-function ntRestart(){NS={step:0,ans:[]};renderShindan();$('#sd').scrollIntoView({block:'start'})}
+async function drawDestiny(){if(destiny())return;const r=oshiRank();if(!r.length)return;const pick=r[0].c;
+  const ts=tiersOf(pick),hi=ts.filter(t=>t!='N');const f=hi.length&&Math.random()<.35?hi[0]:'N';const cd=byId[pick.id+':'+f]||byId[pick.id+':N'];if(!cd)return;
+  const o=S.own[cd.id],isNew=!o;if(!o)S.own[cd.id]={n:1,t:Date.now(),seen:false};else o.n++;S.pulls++;save();total();
+  try{localStorage.setItem(DKEY,JSON.stringify({day:today(),id:cd.id,f:cd.rar}))}catch(e){}
+  if(!RM.matches)await reveal([{c:cd,f:cd.rar,isNew}],'推し診断・今日の運命の1枚');prepShare(cd,cd.rar,{title:'推し診断'});renderShindan()}
+function ntRestart(){NS={step:0,ans:{}};renderShindan();$('#sd').scrollIntoView({block:'start'})}
+function styleThumbs(st){const cs=REAL.filter(c=>c.style==st&&okPhoto(tierPhoto(c,'N'))).slice(0,2);return cs.length?`<span class="oq-th">${cs.map(c=>`<img alt="" loading="lazy" src="${esc(tierPhoto(c,'N'))}">`).join('')}</span>`:''}
 function renderShindan(){const el=$('#sd');if(!el)return;
-  if(NS.step<0){el.innerHTML=`<div class="sd-intro"><div class="sd-badge">✦</div><h2>夜タイプ診断</h2><p>2択に${NQ.length}問答えるだけ。<br>あなたの「夜タイプ」と、<b>今日の運命の1枚</b>がわかる。</p><button type="button" class="main sd-go" id="sdstart">診断スタート</button><p class="note">約30秒・無料・何度でもやり直せます</p><div class="nt-peek">${NT.map(t=>`<i style="--c1:${t.c[0]};--c2:${t.c[1]}">${t.k}</i>`).join('')}</div><p class="note">全8タイプ。あなたはどれ?</p></div>`;$('#sdstart').onclick=ntRestart;return}
-  if(NS.step<NQ.length){const Q=NQ[NS.step];
-    el.innerHTML=`<div class="nt-q"><div class="nt-dots">${NQ.map((_,i)=>`<i class="${i<NS.step?'d':i==NS.step?'c':''}"></i>`).join('')}</div><p class="sd-n">Q${NS.step+1} / ${NQ.length}</p><h2>${esc(Q.q)}</h2>
-      <div class="nt-ab"><button type="button" class="nt-o a" data-i="0">${esc(Q.a[0][0]).replace(/\n/g,'<br>')}</button><span class="nt-vs">or</span><button type="button" class="nt-o b" data-i="1">${esc(Q.a[1][0]).replace(/\n/g,'<br>')}</button></div>
+  if(NS.step<0){el.innerHTML=`<div class="sd-intro"><div class="sd-badge">✦</div><h2>推し診断</h2><p>外見の好み4問と、内面の好み6問。<br>あなたに合うキャストを<b>相性の高い順</b>に出します。</p><button type="button" class="main sd-go" id="sdstart">診断スタート</button><p class="note">約1分・無料・何度でもやり直せます。どの質問も「こだわらない」を選べます</p></div>`;$('#sdstart').onclick=ntRestart;return}
+  if(NS.step<NQ.length){const Q=NQ[NS.step],cur=NS.ans[Q.k]||[];
+    el.innerHTML=`<div class="nt-q oq"><div class="nt-dots">${NQ.map((_,i)=>`<i class="${i<NS.step?'d':i==NS.step?'c':''}"></i>`).join('')}</div><p class="sd-n">${Q.part} ・ Q${NS.step+1} / ${NQ.length}</p><h2>${esc(Q.q)}</h2>
+      <div class="oq-opts ${Q.opts.length>4?'many':''}">${Q.opts.map(([v,l,d])=>`<button type="button" class="oq-o ${cur.includes(v)?'on':''}" data-v="${esc(v)}">${Q.k=='style'?styleThumbs(v):''}<b>${esc(l)}</b>${d?`<small>${esc(d)}</small>`:''}</button>`).join('')}</div>
+      <div class="oq-act">${Q.multi?`<button type="button" class="main" id="oqnext" ${cur.length?'':'disabled'}>次へ</button>`:''}<button type="button" class="oq-skip" id="oqany">こだわらない</button></div>
       <div class="sd-nav">${NS.step?'<button type="button" class="sd-back" id="sdback">← ひとつ戻る</button>':'<span></span>'}<button type="button" class="sd-back" id="sdreset">最初からやり直す</button></div></div>`;
-    el.querySelectorAll('.nt-o').forEach(b=>b.onclick=()=>{b.classList.add('pick');NS.ans[NS.step]=+b.dataset.i;setTimeout(()=>{NS.step++;if(NS.step>=NQ.length){try{localStorage.setItem(NKEY,JSON.stringify({ans:NS.ans,at:Date.now()}))}catch(e){}}renderShindan()},RM.matches?0:220)});
+    const go=()=>{NS.step++;if(NS.step>=NQ.length){try{localStorage.setItem(NKEY,JSON.stringify({ans:NS.ans,at:Date.now()}))}catch(e){}}renderShindan();$('#sd').scrollIntoView({block:'start'})};
+    el.querySelectorAll('.oq-o').forEach(b=>b.onclick=()=>{const v=b.dataset.v;let a=(NS.ans[Q.k]||[]).slice();
+      if(Q.multi){if(a.includes(v))a=a.filter(x=>x!=v);else{if(a.length>=Q.multi)a.shift();a.push(v)}NS.ans[Q.k]=a;el.querySelectorAll('.oq-o').forEach(x=>x.classList.toggle('on',a.includes(x.dataset.v)));$('#oqnext').disabled=!a.length}
+      else{NS.ans[Q.k]=[v];b.classList.add('on');setTimeout(go,RM.matches?0:180)}});
+    if(Q.multi)$('#oqnext').onclick=go;
+    $('#oqany').onclick=()=>{NS.ans[Q.k]=[];go()};
     const bk=$('#sdback');if(bk)bk.onclick=()=>{NS.step--;renderShindan()};$('#sdreset').onclick=ntRestart;return}
-  const R=ntCalc(),dv=destiny(),bt=NT.find(t=>t.id==R.t.best),dc=dv&&byId[dv.id];
-  el.innerHTML=`<div class="nt-res"><div class="nt-card" style="--c1:${R.t.c[0]};--c2:${R.t.c[1]}"><p class="nt-lb">あなたの夜タイプ</p><div class="nt-k">${R.t.k}</div><h2>${esc(R.t.n)}</h2><p class="nt-d">${esc(R.t.d)}</p>
-    <div class="nt-par">${R.params.map(([n,v])=>`<div><span>${n}</span><b><i style="width:${v}%"></i></b><em>${v}%</em></div>`).join('')}</div>
-    <p class="nt-night">夜のあるある:「${esc(R.t.night)}」</p>
-    <div class="nt-like"><small>相性のいいキャストのタイプ</small>${R.t.like.map(k=>`<i>${esc(k.replace(/^S:/,''))}</i>`).join('')}</div>
-    <p class="nt-pair">相性◎の夜タイプ <b>${esc(bt.n)}</b> ・ サブタイプ <b>${esc(R.sub.n)}</b></p></div>
-  <div class="nt-dest">${dc?`<p class="nt-dl">今日の運命の1枚</p><button type="button" class="nt-dcard" data-open="${esc(dc.id)}">${card(dc,dc.rar)}</button><p class="note">運命の1枚は1日1回。また明日引けます</p>`:`<p class="nt-dl">あなたのタイプに合うキャストから</p><button type="button" class="main nt-draw" id="ntdraw">今日の運命の1枚を引く</button><p class="note">1日1回・引いたカードは図鑑に入ります</p>`}</div>
-  <div class="btns sd-btns"><button type="button" class="main" id="ntshare">結果を画像でシェア</button><button type="button" id="sdagain">やり直す</button></div>
-  <p class="note">友だちにも診断してもらって、夜タイプの相性を見てみよう。</p></div>`;
-  const db=$('#ntdraw');if(db)db.onclick=async()=>{db.disabled=true;await drawDestiny(R)};
-  const dcb=el.querySelector('.nt-dcard');if(dcb)dcb.onclick=()=>openCard(dcb.dataset.open);
-  $('#sdagain').onclick=ntRestart;
-  $('#ntshare').onclick=async()=>{const b=$('#ntshare');b.disabled=true;try{const blob=await ntImage(R,destiny());const file=new File([blob],'yoru-type.jpg',{type:'image/jpeg'});const text=`私の夜タイプは「${R.t.n}」でした!あなたは何タイプ?`,url=location.origin+'/?v=shindan';
-      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+' '+url})}
-      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yoru-type.jpg';a.click();open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(url)+'&hashtags='+encodeURIComponent('夜タイプ診断,ヨルコレUSE'),'_blank','noopener')}}catch(e){}b.disabled=false}}
+  const A=NS.ans,rank=oshiRank(),top=rank.slice(0,5),dv=destiny(),dc=dv&&byId[dv.id];
+  const prefs=NQ.flatMap(q=>(A[q.k]||[]).map(v=>{const o=q.opts.find(x=>x[0]==v);return o?o[1]:''})).filter(Boolean);
+  const lowData=!rank.length||rank.slice(0,5).every(r=>r.cover<.3);
+  el.innerHTML=`<div class="nt-res oshi-res"><div class="nt-card"><p class="nt-lb">あなたの好み</p><div class="nt-like">${prefs.length?prefs.map(k=>`<i>${esc(k)}</i>`).join(''):'<i>こだわりなし</i>'}</div></div>
+  ${lowData?'<p class="note oshi-warn">まだキャストのプロフィール(系統・タイプなど)が少ないため、今の相性は目安です。登録が増えるほど正確になります。</p>':''}
+  <h3 class="oshi-h">相性のいいキャスト</h3>
+  <div class="oshi-list">${top.map((r,i)=>{const ph=tierPhoto(r.c,'N');return `<button type="button" class="oshi-row" data-cast="${esc(r.c.id)}"><span class="oshi-no">${i+1}</span><span class="oshi-ph">${okPhoto(ph)?`<img alt="" loading="lazy" src="${esc(ph)}">`:''}</span><span class="oshi-b"><b>${esc(r.c.name)}</b><small>${esc(r.c.store)}・${esc(r.c.area)}</small><em>${r.hit.length?esc(r.hit.slice(0,3).join('・'))+'が合う':r.cover<.3?'プロフィール準備中':'好みに近い'}</em></span><span class="oshi-pct"><b>${r.pct}</b>%</span></button>`}).join('')}</div>
+  <div class="nt-dest">${dc?`<p class="nt-dl">今日の運命の1枚</p><button type="button" class="nt-dcard" data-open="${esc(dc.id)}">${card(dc,dc.rar)}</button><div class="btns sd-btns"><button type="button" class="main" data-share>「${esc(dc.name)}を引いた」をシェア</button></div><p class="note">運命の1枚は1日1回。また明日引けます</p>`:`<p class="nt-dl">相性1位のキャストから</p><button type="button" class="main nt-draw" id="ntdraw">今日の運命の1枚を引く</button><p class="note">1日1回・引いたカードは図鑑に入ります</p>`}</div>
+  <div class="btns sd-btns"><button type="button" id="sdagain">やり直す</button></div></div>`;
+  el.querySelectorAll('.oshi-row').forEach(b=>b.onclick=()=>{const c=CASTS.find(x=>x.id==b.dataset.cast);if(c){const k=byId[c.id+':N']?c.id+':N':CAST.find(x=>x.castId==c.id)?.id;if(k)openCard(k)}});
+  const db=$('#ntdraw');if(db)db.onclick=async()=>{db.disabled=true;await drawDestiny()};
+  const dcb=el.querySelector('.nt-dcard');if(dcb){dcb.onclick=()=>openCard(dcb.dataset.open);if(!SHARE||SHARE.c!==dc)prepShare(dc,dc.rar,{title:'推し診断'})}
+  $('#sdagain').onclick=ntRestart}
 function renderSite(){try{renderHome()}catch(e){console.error(e)}const v=document.querySelector('nav button[aria-selected=true]');const cur=v&&v.dataset.v;if(cur=='cast')renderCast();if(cur=='shindan'&&NS.step>=NQ.length)renderShindan()}
 /* 申請フォーム: タイプ選択 */
 if($('#atags')){$('#atags').outerHTML=profileFields({});document.addEventListener('change',e=>{const box=e.target.closest('.pfx');if(!box||e.target.name!='tags')return;if(box.querySelectorAll('input[name=tags]:checked').length>TAGMAX){e.target.checked=false;const m=$('#amsg')||$('#edmsg');if(m)m.textContent=`タイプは${TAGMAX}つまで選べます`}})}
