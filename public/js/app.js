@@ -1185,11 +1185,13 @@ function renderCast(){if(!$('#v-cast'))return;$('#cq').value=CF.q;
   const rc={};CASTS.forEach(c=>rc[c.r]=(rc[c.r]||0)+1);
   $('#cregions').innerHTML=[['all','すべて'],...REGIONS.filter(r=>rc[r.id]).map(r=>[r.id,r.n])].map(([id,n])=>`<button type="button" data-cr="${id}" aria-pressed="${CF.reg==id}">${n}</button>`).join('');
   $('#cstyles').innerHTML=[['','すべて'],...STYLES.map(t=>[t,t])].map(([k,n])=>`<button type="button" data-cs="${esc(k)}" aria-pressed="${(CF.style||'')==k}">${esc(n)}</button>`).join('');
+  const chipRow=(id,key,arr)=>{const e=$(id);if(e)e.innerHTML=[['','すべて'],...arr.map(t=>[t,t])].map(([k,n])=>`<button type="button" data-fk="${key}" data-fv="${esc(k)}" aria-pressed="${(CF[key]||'')==k}">${esc(n)}</button>`).join('')};
+  chipRow('#chairc','hairc',HAIRC);chipRow('#chairl','hairl',HAIRL);chipRow('#cheight','height',HEIGHTS);
   $('#ctags').innerHTML=[['','すべて'],...TAGS.map(t=>[t,t])].map(([k,n])=>`<button type="button" data-ct="${esc(k)}" aria-pressed="${CF.tag==k}">${esc(n)}</button>`).join('');
   const q=CF.q.trim().toLowerCase(),srt=$('#csort').value;
-  const list=CASTS.filter(c=>(CF.reg=='all'||c.r==CF.reg)&&(!CF.tag||(c.tags||[]).includes(CF.tag))&&(!CF.style||c.style==CF.style)&&(!q||(c.name+c.store+c.pref+c.area+(c.style||'')+(c.tags||[]).join('')).toLowerCase().includes(q)))
+  const list=CASTS.filter(c=>(CF.reg=='all'||c.r==CF.reg)&&(!CF.tag||(c.tags||[]).includes(CF.tag))&&(!CF.style||c.style==CF.style)&&(!CF.hairc||c.hairc==CF.hairc)&&(!CF.hairl||c.hairl==CF.hairl)&&(!CF.height||c.height==CF.height)&&(!q||(c.name+c.store+c.pref+c.area+(c.style||'')+(c.tags||[]).join('')).toLowerCase().includes(q)))
     .sort(srt=='name'?(a,b)=>a.name.localeCompare(b.name,'ja'):(a,b)=>(b.at||0)-(a.at||0)||b.i-a.i);
-  const sum=[CF.reg!='all'&&(REGIONS.find(r=>r.id==CF.reg)||{}).n,CF.style,CF.tag].filter(Boolean);$('#cfsum').textContent=sum.join('・')||'すべて表示';if(sum.length)$('#cfilt').open=true;
+  const sum=[CF.reg!='all'&&(REGIONS.find(r=>r.id==CF.reg)||{}).n,CF.style,CF.hairc,CF.hairl,CF.height&&CF.height.replace(/\(.*\)/,''),CF.tag].filter(Boolean);$('#cfsum').textContent=sum.join('・')||'すべて表示';if(sum.length)$('#cfilt').open=true;
   $('#ccount').textContent=`${list.length}人`+(REAL.length?'':'(架空のサンプル)');
   if(!list.length){$('#clist').innerHTML='<div class="empty" style="grid-column:1/-1">条件に合うキャストがいません</div>';return}
   chunked($('#clist'),list,c=>castTile(c),24)}
@@ -1198,30 +1200,28 @@ if($('#v-cast')){
   $('#cregions').onclick=e=>{const b=e.target.closest('[data-cr]');if(b){CF.reg=b.dataset.cr;renderCast()}};
   $('#cstyles').onclick=e=>{const b=e.target.closest('[data-cs]');if(b){CF.style=b.dataset.cs;renderCast()}};
   $('#ctags').onclick=e=>{const b=e.target.closest('[data-ct]');if(b){CF.tag=b.dataset.ct;renderCast()}};
-  $('#creset').onclick=()=>{CF={q:'',reg:'all',tag:'',style:''};renderCast()};
+  ['#chairc','#chairl','#cheight'].forEach(id=>{const e=$(id);if(e)e.onclick=ev=>{const b=ev.target.closest('[data-fk]');if(b){CF[b.dataset.fk]=b.dataset.fv;renderCast()}}});
+  $('#creset').onclick=()=>{CF={q:'',reg:'all',tag:'',style:'',hairc:'',hairl:'',height:''};renderCast()};
 }
 
-/* ===== 推し診断: 外見と内面の両方から、相性のいいキャストを探す =====
-   ・外見4問(系統・髪色・髪の長さ・身長の目安)と内面6問(会話・性格・お酒・趣味・甘え方・理想の夜)
-   ・キャスト側は本人とお店が登録した項目とだけ突き合わせる。見た目の良し悪しは点数にしない
-   ・どの質問にも「こだわらない」があり、選んだ項目だけで相性を出す
+/* ===== 中身で選ぶ推し診断 =====
+   ・外見はガチャと「探す」で見てもらい、診断は内面だけで相性を出す
+   ・内面8問(会話・性格・テンション・お酒・趣味・甘え方・理想の夜・大切にしたいこと)
+   ・キャスト側は本人とお店が登録したタイプ・お酒とだけ突き合わせる。どの質問も「こだわらない」を選べる
    ・キャスト側の項目が空なら、その分は「わからない」として控えめに数える */
 const HAIRC=['黒・暗め','明るめ'],HAIRL=['ショート・ボブ','ミディアム','ロング'],HEIGHTS=['小柄(154cm以下)','ふつう(155〜164cm)','高め(165cm以上)'];
 const P_PERS=TAG_GROUPS[0][1],P_TALK=TAG_GROUPS[1][1],P_HOBBY=TAG_GROUPS[2][1];
-const STYLE_D={'清楚系':'上品で落ち着いた雰囲気','ギャル系':'明るく華やか','お姉さん系':'包容力のある大人','妹系':'甘え上手で可愛い','綺麗系':'凛として美しい','ナチュラル系':'自然体で親しみやすい'};
 const NQ=[
-  {k:'style',part:'外見',q:'ひかれる雰囲気は?(2つまで)',multi:2,opts:STYLES.map(x=>[x,x,STYLE_D[x]])},
-  {k:'hairc',part:'外見',q:'髪の色は?',opts:HAIRC.map(x=>[x,x])},
-  {k:'hairl',part:'外見',q:'髪の長さは?',opts:HAIRL.map(x=>[x,x])},
-  {k:'height',part:'外見',q:'身長の好みは?',opts:HEIGHTS.map(x=>[x,x])},
-  {k:'talk',part:'内面',q:'となりの子に求めるのは?',opts:[['聞き上手','話をよく聞いてくれる'],['話し上手','話題をどんどんくれる'],['盛り上げ上手','場を盛り上げてくれる'],['ゆっくり話す','落ち着いて話せる']]},
-  {k:'pers',part:'内面',q:'好きな性格は?(2つまで)',multi:2,opts:P_PERS.map(x=>[x,x])},
-  {k:'drink',part:'内面',q:'お酒のペースは?',opts:[['お酒は強め','一緒にしっかり飲みたい'],['ほどほど','ほどほどに楽しみたい'],['お酒は控えめ','お酒は少しでいい']]},
-  {k:'hobby',part:'内面',q:'盛り上がりたい話題は?(3つまで)',multi:3,opts:P_HOBBY.map(x=>[x,x])},
-  {k:'amae',part:'内面',q:'甘えたい? 甘えられたい?',opts:[['しっかり者','甘えたい・頼りたい'],['甘えん坊','甘えられたい・頼られたい']]},
-  {k:'night',part:'内面',q:'理想の夜は?',opts:[['wai','ワイワイ盛り上がる'],['shi','2人でしっとり']]}];
-const NW={style:3,hairc:1,hairl:1,height:1,talk:2,pers:2,drink:1,hobby:1.5,amae:1,night:1};
-const NKEY='nm-oshi2',DKEY='nm-destiny2';
+  {k:'talk',q:'となりの子に一番求めるのは?',opts:[['聞き上手','話をよく聞いてくれる'],['話し上手','話題をどんどんくれる'],['盛り上げ上手','場を盛り上げてくれる'],['ゆっくり話す','落ち着いて話せる']]},
+  {k:'tension',q:'一緒にいて心地いいテンションは?',opts:[['元気系','明るく元気'],['癒し系','ふんわり癒される'],['クール','落ち着いてクール']]},
+  {k:'pers',q:'ひかれる性格は?(2つまで)',multi:2,opts:P_PERS.map(x=>[x,x])},
+  {k:'amae',q:'甘えたい? 甘えられたい?',opts:[['しっかり者','甘えたい・頼りたい'],['甘えん坊','甘えられたい・頼られたい']]},
+  {k:'drink',q:'お酒のペースは?',opts:[['お酒は強め','一緒にしっかり飲みたい'],['ほどほど','ほどほどに楽しみたい'],['お酒は控えめ','お酒は少しでいい']]},
+  {k:'hobby',q:'盛り上がりたい話題は?(3つまで)',multi:3,opts:P_HOBBY.map(x=>[x,x])},
+  {k:'night',q:'理想の夜は?',opts:[['wai','みんなでワイワイ'],['shi','2人でしっとり']]},
+  {k:'value',q:'会話で大事にしたいのは?',opts:[['laugh','笑いが絶えないこと'],['deep','深い話ができること'],['heal','ほっとできること']]}];
+const NW={talk:2,tension:1.5,pers:2,amae:1,drink:1,hobby:1.5,night:1,value:1};
+const NKEY='nm-oshi3',DKEY='nm-destiny2';
 let NS={step:-1,ans:{}};
 try{const v=JSON.parse(localStorage.getItem(NKEY));if(v&&v.ans&&typeof v.ans=='object')NS={step:NQ.length,ans:v.ans}}catch(e){}
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
@@ -1231,17 +1231,15 @@ function oshiScore(c,A){let sum=0,tot=0,known=0;const hit=[];const tags=c.tags||
   const g=(k,m,label)=>{const w=NW[k];tot+=w;if(m==null){sum+=w*.4;return}known+=w;sum+=w*m;if(m>=.99&&label)hit.push(label)};
   const pick=k=>A[k]&&A[k].length?A[k]:null;
   let u;
-  if(u=pick('style'))g('style',c.style?(u.includes(c.style)?1:0):null,c.style);
-  if(u=pick('hairc'))g('hairc',c.hairc?(c.hairc==u[0]?1:0):null,c.hairc);
-  if(u=pick('hairl'))g('hairl',c.hairl?ladder(HAIRL,u[0],c.hairl):null,c.hairl);
-  if(u=pick('height'))g('height',c.height?ladder(HEIGHTS,u[0],c.height):null,'身長');
   const hasT=a=>tags.some(t=>a.includes(t));
   if(u=pick('talk'))g('talk',hasT(P_TALK)?(tags.includes(u[0])?1:0):null,u[0]);
+  if(u=pick('tension'))g('tension',hasT(P_PERS)?(tags.includes(u[0])?1:0):null,u[0]);
   if(u=pick('pers')){const ov=u.filter(t=>tags.includes(t));g('pers',hasT(P_PERS)?ov.length/u.length:null,ov.join('・'))}
   if(u=pick('drink'))g('drink',c.drink?ladder(DRINKS,u[0],c.drink):null,c.drink=='お酒は強め'?'お酒好き':c.drink=='お酒は控えめ'?'お酒は控えめ':'');
   if(u=pick('hobby')){const ov=u.filter(t=>tags.includes(t));g('hobby',hasT(P_HOBBY)?Math.min(1,ov.length/Math.min(2,u.length)):null,ov.slice(0,2).join('・'))}
-  if(u=pick('amae')){const want=u[0],opp=want=='しっかり者'?'甘えん坊':'しっかり者';g('amae',hasT(P_PERS)?(tags.includes(want)||(want=='しっかり者'&&c.style=='お姉さん系')||(want=='甘えん坊'&&c.style=='妹系')?1:tags.includes(opp)?0:.5):null,want=='しっかり者'?'頼れる':'甘え上手')}
+  if(u=pick('amae')){const want=u[0],opp=want=='しっかり者'?'甘えん坊':'しっかり者';g('amae',hasT(P_PERS)?(tags.includes(want)?1:tags.includes(opp)?0:.5):null,want=='しっかり者'?'頼れる':'甘え上手')}
   if(u=pick('night')){const wai=['元気系','盛り上げ上手'],shi=['大人っぽい','ゆっくり話す','クール'],me=u[0]=='wai'?wai:shi,ot=u[0]=='wai'?shi:wai;g('night',tags.length?(tags.some(t=>me.includes(t))?1:tags.some(t=>ot.includes(t))?0:.5):null,'')}
+  if(u=pick('value')){const m={laugh:['盛り上げ上手','元気系','話し上手'],deep:['話し上手','大人っぽい','しっかり者','聞き上手'],heal:['癒し系','聞き上手','ゆっくり話す']}[u[0]]||[];g('value',tags.length?Math.min(1,tags.filter(t=>m.includes(t)).length/2):null,'')}
   if(!tot)return{pct:0,cover:0,hit};return{pct:Math.round(sum/tot*100),cover:known/tot,hit:hit.filter(Boolean)}}
 function oshiRank(){return CASTS.map(c=>({c,...oshiScore(c,NS.ans)})).sort((a,b)=>b.pct-a.pct||b.cover-a.cover||a.c.i-b.c.i)}
 function destiny(){try{const v=JSON.parse(localStorage.getItem(DKEY));if(v&&v.day==today()&&byId[v.id])return v}catch(e){}return null}
@@ -1249,14 +1247,13 @@ async function drawDestiny(){if(destiny())return;const r=oshiRank();if(!r.length
   const ts=tiersOf(pick),hi=ts.filter(t=>t!='N');const f=hi.length&&Math.random()<.35?hi[0]:'N';const cd=byId[pick.id+':'+f]||byId[pick.id+':N'];if(!cd)return;
   const o=S.own[cd.id],isNew=!o;if(!o)S.own[cd.id]={n:1,t:Date.now(),seen:false};else o.n++;S.pulls++;save();total();
   try{localStorage.setItem(DKEY,JSON.stringify({day:today(),id:cd.id,f:cd.rar}))}catch(e){}
-  if(!RM.matches)await reveal([{c:cd,f:cd.rar,isNew}],'推し診断・今日の運命の1枚');prepShare(cd,cd.rar,{title:'推し診断'});renderShindan()}
+  if(!RM.matches)await reveal([{c:cd,f:cd.rar,isNew}],'中身で選ぶ推し診断・今日の運命の1枚');prepShare(cd,cd.rar,{title:'推し診断'});renderShindan()}
 function ntRestart(){NS={step:0,ans:{}};renderShindan();$('#sd').scrollIntoView({block:'start'})}
-function styleThumbs(st){const cs=REAL.filter(c=>c.style==st&&okPhoto(tierPhoto(c,'N'))).slice(0,2);return cs.length?`<span class="oq-th">${cs.map(c=>`<img alt="" loading="lazy" src="${esc(tierPhoto(c,'N'))}">`).join('')}</span>`:''}
 function renderShindan(){const el=$('#sd');if(!el)return;
-  if(NS.step<0){el.innerHTML=`<div class="sd-intro"><div class="sd-badge">✦</div><h2>推し診断</h2><p>外見の好み4問と、内面の好み6問。<br>あなたに合うキャストを<b>相性の高い順</b>に出します。</p><button type="button" class="main sd-go" id="sdstart">診断スタート</button><p class="note">約1分・無料・何度でもやり直せます。どの質問も「こだわらない」を選べます</p></div>`;$('#sdstart').onclick=ntRestart;return}
+  if(NS.step<0){el.innerHTML=`<div class="sd-intro"><div class="sd-badge">✦</div><h2>中身で選ぶ推し診断</h2><p>見た目は、ガチャと「探す」でじっくり。<br>ここでは<b>性格や話し方の相性</b>だけで、合う子を順に出します。</p><button type="button" class="main sd-go" id="sdstart">診断スタート</button><p class="note">全${NQ.length}問・約1分・無料。どの質問も「こだわらない」を選べます</p></div>`;$('#sdstart').onclick=ntRestart;return}
   if(NS.step<NQ.length){const Q=NQ[NS.step],cur=NS.ans[Q.k]||[];
-    el.innerHTML=`<div class="nt-q oq"><div class="nt-dots">${NQ.map((_,i)=>`<i class="${i<NS.step?'d':i==NS.step?'c':''}"></i>`).join('')}</div><p class="sd-n">${Q.part} ・ Q${NS.step+1} / ${NQ.length}</p><h2>${esc(Q.q)}</h2>
-      <div class="oq-opts ${Q.opts.length>4?'many':''}">${Q.opts.map(([v,l,d])=>`<button type="button" class="oq-o ${cur.includes(v)?'on':''}" data-v="${esc(v)}">${Q.k=='style'?styleThumbs(v):''}<b>${esc(l)}</b>${d?`<small>${esc(d)}</small>`:''}</button>`).join('')}</div>
+    el.innerHTML=`<div class="nt-q oq"><div class="nt-dots">${NQ.map((_,i)=>`<i class="${i<NS.step?'d':i==NS.step?'c':''}"></i>`).join('')}</div><p class="sd-n">Q${NS.step+1} / ${NQ.length}</p><h2>${esc(Q.q)}</h2>
+      <div class="oq-opts ${Q.opts.length>4?'many':''}">${Q.opts.map(([v,l,d])=>`<button type="button" class="oq-o ${cur.includes(v)?'on':''}" data-v="${esc(v)}"><b>${esc(l)}</b>${d?`<small>${esc(d)}</small>`:''}</button>`).join('')}</div>
       <div class="oq-act">${Q.multi?`<button type="button" class="main" id="oqnext" ${cur.length?'':'disabled'}>次へ</button>`:''}<button type="button" class="oq-skip" id="oqany">こだわらない</button></div>
       <div class="sd-nav">${NS.step?'<button type="button" class="sd-back" id="sdback">← ひとつ戻る</button>':'<span></span>'}<button type="button" class="sd-back" id="sdreset">最初からやり直す</button></div></div>`;
     const go=()=>{NS.step++;if(NS.step>=NQ.length){try{localStorage.setItem(NKEY,JSON.stringify({ans:NS.ans,at:Date.now()}))}catch(e){}}renderShindan();$('#sd').scrollIntoView({block:'start'})};
@@ -1269,9 +1266,9 @@ function renderShindan(){const el=$('#sd');if(!el)return;
   const A=NS.ans,rank=oshiRank(),top=rank.slice(0,5),dv=destiny(),dc=dv&&byId[dv.id];
   const prefs=NQ.flatMap(q=>(A[q.k]||[]).map(v=>{const o=q.opts.find(x=>x[0]==v);return o?o[1]:''})).filter(Boolean);
   const lowData=!rank.length||rank.slice(0,5).every(r=>r.cover<.3);
-  el.innerHTML=`<div class="nt-res oshi-res"><div class="nt-card"><p class="nt-lb">あなたの好み</p><div class="nt-like">${prefs.length?prefs.map(k=>`<i>${esc(k)}</i>`).join(''):'<i>こだわりなし</i>'}</div></div>
-  ${lowData?'<p class="note oshi-warn">まだキャストのプロフィール(系統・タイプなど)が少ないため、今の相性は目安です。登録が増えるほど正確になります。</p>':''}
-  <h3 class="oshi-h">相性のいいキャスト</h3>
+  el.innerHTML=`<div class="nt-res oshi-res"><div class="nt-card"><p class="nt-lb">あなたが求める中身</p><div class="nt-like">${prefs.length?prefs.map(k=>`<i>${esc(k)}</i>`).join(''):'<i>こだわりなし</i>'}</div></div>
+  ${lowData?'<p class="note oshi-warn">まだキャストのプロフィール(性格・会話・趣味など)が少ないため、今の相性は目安です。登録が増えるほど正確になります。</p>':''}
+  <h3 class="oshi-h">中身の相性がいいキャスト</h3>
   <div class="oshi-list">${top.map((r,i)=>{const ph=tierPhoto(r.c,'N');return `<button type="button" class="oshi-row" data-cast="${esc(r.c.id)}"><span class="oshi-no">${i+1}</span><span class="oshi-ph">${okPhoto(ph)?`<img alt="" loading="lazy" src="${esc(ph)}">`:''}</span><span class="oshi-b"><b>${esc(r.c.name)}</b><small>${esc(r.c.store)}・${esc(r.c.area)}</small><em>${r.hit.length?esc(r.hit.slice(0,3).join('・'))+'が合う':r.cover<.3?'プロフィール準備中':'好みに近い'}</em></span><span class="oshi-pct">${r.cover<.3?'<small>準備中</small>':`<b>${r.pct}</b>%`}</span></button>`}).join('')}</div>
   <div class="nt-dest">${dc?`<p class="nt-dl">今日の運命の1枚</p><button type="button" class="nt-dcard" data-open="${esc(dc.id)}">${card(dc,dc.rar)}</button><div class="btns sd-btns"><button type="button" class="main" data-share>「${esc(dc.name)}を引いた」をシェア</button></div><p class="note">運命の1枚は1日1回。また明日引けます</p>`:`<p class="nt-dl">相性1位のキャストから</p><button type="button" class="main nt-draw" id="ntdraw">今日の運命の1枚を引く</button><p class="note">1日1回・引いたカードは図鑑に入ります</p>`}</div>
   <div class="btns sd-btns"><button type="button" id="sdagain">やり直す</button></div></div>`;
