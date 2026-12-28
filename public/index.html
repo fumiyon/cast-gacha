@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+/* 2026-12 一度きりのアドレス引っ越し: cast-gacha.vercel.app で開いたら、図鑑などの保存データを付けて yorucolle.vercel.app へ移す */
+(function(){var OLD='cast-gacha.vercel.app',NEW='yorucolle.vercel.app',KEYS=['cast-gacha-web-v1','nm-oshi4','nm-destiny2','yorucolle-a2hs'];
+try{if(location.hostname===OLD){var o={},n=0;KEYS.forEach(function(k){var v=localStorage.getItem(k);if(v!=null){o[k]=v;n++}});
+var h='';if(n){h='#mv='+btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+location.replace('https://'+NEW+location.pathname+location.search+h);return}
+if(location.hostname===NEW&&location.hash.indexOf('#mv=')===0){var raw=location.hash.slice(4);history.replaceState(null,'',location.pathname+location.search);
+if((document.referrer||'').indexOf('https://'+OLD)===0){var b=raw.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+var d=JSON.parse(decodeURIComponent(escape(atob(b))));KEYS.forEach(function(k){var v=d[k];if(typeof v!=='string')return;try{JSON.parse(v)}catch(e){return}
+var cur=localStorage.getItem(k);if(cur==null){localStorage.setItem(k,v)}else if(k==='cast-gacha-web-v1'){try{var a=JSON.parse(cur)||{},c=JSON.parse(v)||{};if((c.pulls||0)>(a.pulls||0))localStorage.setItem(k,v)}catch(e){}}})}}}catch(e){}})();
+</script>
 <title>ヨルコレ | 全国のキャストから推しを引く、推し探しガチャ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
