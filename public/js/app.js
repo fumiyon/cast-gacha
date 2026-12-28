@@ -138,7 +138,8 @@ function reveal(got,title){return new Promise(res=>{
      5.初めてのカードは星になって図鑑へ飛んでいく */
   const tops=got.map(g=>FORD.indexOf(g.f)),top=Math.max(...tops),hint=top>=4?'rainbow':top>=2?'gold':'silver',many=got.length>1;
   let skip=false,closing=false,tapWake=null;
-  const tapWait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(()=>{tapWake=null;r()},ms);tapWake=()=>{clearTimeout(t);tapWake=null;r()}});
+  const SLOW=/pkdemo/.test(location.search)?20:1;/*TEMP-DEMO*/
+  const tapWait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(()=>{tapWake=null;r()},ms*SLOW);tapWake=()=>{clearTimeout(t);tapWake=null;r()}});
   const wait=ms=>new Promise(r=>skip?r():setTimeout(r,ms));
   const $p=q=>PK.querySelector(q);
   const stage=$p('.pk-stage'),focus=$p('.pk-focus'),foot=$p('.pk-foot'),sk=$p('.pk-skip'),met=$p('.pk-meteor'),fl=$p('.pk-flash'),dex=$p('.pk-dex');
@@ -1361,6 +1362,7 @@ function renderSite(){try{renderHome()}catch(e){console.error(e)}const v=documen
 /* 申請フォーム: タイプ選択 */
 if($('#atags')){$('#atags').outerHTML=profileFields({});document.addEventListener('change',e=>{const box=e.target.closest('.pfx');if(!box||e.target.name!='tags')return;if(box.querySelectorAll('input[name=tags]:checked').length>TAGMAX){e.target.checked=false;const m=$('#amsg')||$('#edmsg');if(m)m.textContent=`タイプは${TAGMAX}つまで選べます`}})}
 {const v=new URLSearchParams(location.search).get('v');if(v&&['shindan','dex','battle'].includes(v)&&$('#v-'+v))setTimeout(()=>show(v),0)}
+/* TEMP-DEMO */{const d=new URLSearchParams(location.search).get('pkdemo');if(d)setTimeout(()=>{const go=()=>{if(isLoading()||!CAST.length)return setTimeout(go,500);const pick=r=>{const c=CAST.find(x=>x.rar==r)||CAST[0];return{c,f:r,isNew:true}};reveal(d=='10'?['N','N','SILVER','N','GOLD','N','N','KIRA','N','SECRET'].map(pick):[pick(d)],'演出テスト')};go()},1500)}
 
 }
 
