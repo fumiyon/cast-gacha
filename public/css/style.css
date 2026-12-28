@@ -1242,3 +1242,7 @@ body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
 .os-again{margin-top:10px}
 .os-stop{text-align:center;opacity:.85}
 .os-big .os-r{display:block;font-size:14px;opacity:.85}.os-big b{font-family:inherit;font-size:clamp(28px,8vw,44px)}
+.bn [hidden]{display:none!important}
+.bn{margin:0 0 16px}
+.os-n b{font-size:clamp(28px,8vw,40px)}
+.os-now{font-size:16px;opacity:.9;font-weight:700}

@@ -320,9 +320,8 @@ async function bnGo(){if(BR.run||isLoading()||!BN)return;const pool=bnPool(BN);i
   const c=hit.c,sns=[];if(okHandle(c.ig))sns.push(`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(c.ig)}/" target="_blank" rel="noopener">${IC_IG} Instagram</a>`);if(okHandle(c.tt))sns.push(`<a class="btn" href="https://www.tiktok.com/@${encodeURIComponent(c.tt)}" target="_blank" rel="noopener">${IC_TT} TikTok</a>`);
   box.innerHTML=`<div class="os-hit"><div class="os-big"><span class="os-r">【${esc(fname(hit.f))}】</span><b>${esc(c.name)}</b>を引いた!</div>
   <div class="os-card">${card(c,hit.f,{btn:1})}</div>
-  <div class="os-who"><span>${esc(c.store)} ・ ${esc(c.pref)}${esc(c.area)}</span></div>
   <div class="os-acts"><button class="main" data-share>「${esc(c.name)}を引いた」をシェア</button><button type="button" id="bnProf">プロフィールを見る</button>${sns.join('')}</div>
-  <button type="button" class="os-again" id="bnAgain">もう一度挑戦</button></div>`;
+  <button type="button" class="os-again" id="bnAgain">もう一度引く</button></div>`;
   box.hidden=false;prepShare(c,hit.f,{title:b.title});box.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});
   $('#bnAgain').onclick=()=>{box.hidden=true;bnGo()};$('#bnProf').onclick=()=>openCard(c.id);
   const cd=box.querySelector('.card');if(cd)cd.onclick=()=>openCard(c.id);
