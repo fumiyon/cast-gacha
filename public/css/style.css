@@ -1431,4 +1431,3 @@ body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
 .pk-focus.r3 .pk-rays{animation-duration:10s}
 .pk-focus.r4 .pk-rays{animation-duration:7s}
 @media (prefers-reduced-motion:reduce){.pk-ci::before,.pk-ci-band{animation:none}}
-.pk-ci.hold .pk-ci-band{animation:holo 1s linear infinite;transform:rotate(-12deg)}/*TEMP-DEMO*/

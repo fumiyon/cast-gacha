@@ -138,8 +138,7 @@ function reveal(got,title){return new Promise(res=>{
      5.初めてのカードは星になって図鑑へ飛んでいく */
   const tops=got.map(g=>FORD.indexOf(g.f)),top=Math.max(...tops),hint=top>=4?'rainbow':top>=2?'gold':'silver',many=got.length>1;
   let skip=false,closing=false,tapWake=null;
-  const SLOW=/pkdemo/.test(location.search)?20:1;/*TEMP-DEMO*/
-  const tapWait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(()=>{tapWake=null;r()},ms*SLOW);tapWake=()=>{clearTimeout(t);tapWake=null;r()}});
+  const tapWait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(()=>{tapWake=null;r()},ms);tapWake=()=>{clearTimeout(t);tapWake=null;r()}});
   const wait=ms=>new Promise(r=>skip?r():setTimeout(r,ms));
   const $p=q=>PK.querySelector(q);
   const stage=$p('.pk-stage'),focus=$p('.pk-focus'),foot=$p('.pk-foot'),sk=$p('.pk-skip'),met=$p('.pk-meteor'),fl=$p('.pk-flash'),dex=$p('.pk-dex');
@@ -182,9 +181,9 @@ function reveal(got,title){return new Promise(res=>{
         if(t>=5&&!RM.matches){/* 暗転→特別カットイン */
           PK.classList.add('dark');tone(55,0,.8,.25,'sine');vib(30);await wait(650);
           for(let k=0;k<2&&!skip;k++){tone(60,0,.12,.35,'sine');tone(55,.16,.14,.3,'sine');await wait(520)}
-          if(!skip){ci.querySelector('span').textContent=g.f=='SECRET'?'SECRET':'PRISM';ci.className='pk-ci go '+(g.f=='SECRET'?'secret':'prism')+(SLOW>1?' hold':'');/*TEMP-DEMO hold*/
+          if(!skip){ci.querySelector('span').textContent=g.f=='SECRET'?'SECRET':'PRISM';ci.className='pk-ci go '+(g.f=='SECRET'?'secret':'prism');
             noise(.5,.4,6000);[523,659,784,1047,1319].forEach((q,k)=>tone(q,k*.06,.5,.08,'square'));flash(g.f=='SECRET'?'#ffe9a8':'#fff');quake();vib([40,30,40]);
-            pkRain(70,rcols(g.f));await wait(1500*SLOW)}/*TEMP-DEMO*/
+            pkRain(70,rcols(g.f));await wait(1500)}
           ci.className='pk-ci';PK.classList.remove('dark')}
         focus.hidden=false;focus.style.setProperty('--rc',tcol(fake?'SILVER':g.f));focus.className='pk-focus r'+t;
         focus.innerHTML=`<div class="pk-rays"></div><div class="pkc big r${fake?1:t}"><div class="pkc-in">${BACK}<div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div><div class="pk-stamp"></div><p class="pk-say"></p><p class="pk-tap">タップでめくる</p>`;
@@ -1362,7 +1361,6 @@ function renderSite(){try{renderHome()}catch(e){console.error(e)}const v=documen
 /* 申請フォーム: タイプ選択 */
 if($('#atags')){$('#atags').outerHTML=profileFields({});document.addEventListener('change',e=>{const box=e.target.closest('.pfx');if(!box||e.target.name!='tags')return;if(box.querySelectorAll('input[name=tags]:checked').length>TAGMAX){e.target.checked=false;const m=$('#amsg')||$('#edmsg');if(m)m.textContent=`タイプは${TAGMAX}つまで選べます`}})}
 {const v=new URLSearchParams(location.search).get('v');if(v&&['shindan','dex','battle'].includes(v)&&$('#v-'+v))setTimeout(()=>show(v),0)}
-/* TEMP-DEMO */{const d=new URLSearchParams(location.search).get('pkdemo');if(d)setTimeout(()=>{const go=()=>{if(isLoading()||!CAST.length)return setTimeout(go,500);const pick=r=>{const c=CAST.find(x=>x.rar==r)||CAST[0];return{c,f:r,isNew:true}};reveal(d=='10'?['N','N','SILVER','N','GOLD','N','N','KIRA','N','SECRET'].map(pick):[pick(d)],'演出テスト')};go()},1500)}
 
 }
 
