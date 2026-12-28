@@ -1356,3 +1356,46 @@ body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
 .pk-stage.noname .card .rb,#gres.noname .card .rb{font-size:clamp(7px,2.1vw,10px);padding:1px 5px;top:4px;left:4px;right:auto;max-width:calc(100% - 8px);overflow:hidden;letter-spacing:0;border-radius:5px}
 .pk-stage.noname .card,#gres.noname .card{border-width:2px}
 .pk-stage.noname .card .art img,#gres.noname .card .art img{filter:none}
+
+/* ===== 開封演出 v3: 裂く→流れ星→配る→溜めてめくる→図鑑へ ===== */
+#pk.shake{animation:pkquake .35s linear}
+@keyframes pkquake{25%{transform:translate(5px,-3px)}50%{transform:translate(-5px,2px)}75%{transform:translate(3px,4px)}}
+.pk-pack .pk-cut{position:absolute;left:0;top:15%;height:3px;width:0;background:#fff;box-shadow:0 0 12px var(--lc,#fff),0 0 30px var(--lc,#fff);z-index:3}
+.pk-pack.tear{animation:none}
+.pk-pack.tear .pk-cut{animation:pkcut .3s ease-in forwards}
+@keyframes pkcut{to{width:100%}}
+.pk-pack.open{animation:pkopen .45s ease-in forwards}
+.pk-meteor{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.pk-meteor i{position:absolute;top:-70%;left:78%;width:7px;height:65%;border-radius:7px;background:linear-gradient(to bottom,transparent,var(--mc,#fff) 70%,#fff);box-shadow:0 0 24px var(--mc,#fff),0 0 70px var(--mc,#fff);transform:rotate(28deg);animation:pkmet .8s cubic-bezier(.55,0,.75,1) forwards}
+.pk-meteor.rainbow i{width:10px;background:linear-gradient(to bottom,transparent,#ff7ab6 30%,#ffd36b 50%,#7bf0d9 70%,#8fa8ff 85%,#fff)}
+.pk-meteor.gold i{width:9px}
+@keyframes pkmet{to{top:120%;left:12%}}
+.pk-flash{position:absolute;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none}
+.pk-flash.go{animation:pkfl .5s ease-out}
+@keyframes pkfl{0%{opacity:.85}100%{opacity:0}}
+.pkc.deal{animation:pkdeal .5s cubic-bezier(.2,1.25,.4,1) both}
+@keyframes pkdeal{from{transform:translate(var(--dx,0),var(--dy,0)) scale(.25) rotate(-25deg);opacity:0}40%{opacity:1}}
+.pkc.r4 .pkc-b,.pkc.r5 .pkc-b,.pkc.r6 .pkc-b{border:2px solid transparent;background:linear-gradient(160deg,#3a2a6a,#1a1236) padding-box,linear-gradient(90deg,#ff7ab6,#ffd36b,#7bf0d9,#8fa8ff,#ff7ab6) border-box;box-shadow:0 0 18px #ff9ad5aa,0 0 34px #8fa8ff88}
+.pkc.r4:not(.flip) .pkc-b,.pkc.r5:not(.flip) .pkc-b,.pkc.r6:not(.flip) .pkc-b{animation:pkhue 2.4s linear infinite}
+.pkc.fake .pkc-b,.pkc.big.r1 .pkc-b{border:2px solid #e8edf5;background:linear-gradient(160deg,#3a2a6a,#1a1236);box-shadow:0 0 14px #d4dbe688;animation:none}
+.pkc.big.crack .pkc-in{animation:pkshake .08s linear infinite}
+.pkc.big.crack .pkc-b{filter:brightness(1.8) contrast(1.3)}
+.pkc.done.glow .pkc-f{animation:pkglow .8s ease-out}
+@keyframes pkglow{0%{box-shadow:0 0 0 #ffe08f}40%{box-shadow:0 0 22px #ffe08f}100%{box-shadow:0 0 0 transparent}}
+.pk-focus{overflow:hidden}
+.pk-rays{position:absolute;width:170vmax;height:170vmax;left:50%;top:42%;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc,#fff) 40%,transparent) 0 5deg,transparent 5deg 15deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);opacity:0;transition:opacity .5s;animation:pkspin 14s linear infinite;pointer-events:none}
+.pk-focus.lit .pk-rays{opacity:1}
+@keyframes pkspin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.pk-focus .pkc{position:relative;z-index:1}
+.pk-stamp{position:relative;z-index:1;min-height:1.2em;margin-top:14px;font:400 clamp(34px,11vw,56px)/1.1 'Dela Gothic One',sans-serif;color:var(--rc,#fff);text-shadow:0 0 22px var(--rc,#fff),0 4px 0 #0008}
+.pk-stamp:not(:empty){animation:pkstamp .45s cubic-bezier(.2,1.6,.4,1) both}
+.pk-stamp.holo{background:linear-gradient(90deg,#ff7ab6,#ffd36b,#7bf0d9,#8fa8ff,#ff7ab6);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px #ff9ad5aa);animation:pkstamp .45s cubic-bezier(.2,1.6,.4,1) both,holo 3s linear infinite}
+@keyframes pkstamp{from{transform:scale(2.6);opacity:0}}
+.pk-focus .pk-say{position:relative;z-index:1;margin-top:6px;min-height:1.4em}
+.pk-tap{position:relative;z-index:1;margin:6px 0 0;font-size:13px;opacity:.75;animation:pkblink 1.2s ease-in-out infinite}
+.pk-dex{position:absolute;left:50%;bottom:calc(54px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;padding:7px 16px;border-radius:99px;background:#ffffff14;border:1px solid #ffe08f66;font-size:13px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none}
+.pk-dex b{color:#ffe08f;font-size:15px}
+.pk-dex.on{opacity:1}.pk-dex.pop{animation:pkpop .28s}
+@keyframes pkpop{50%{transform:translateX(-50%) scale(1.2)}}
+.pk-star{position:fixed;z-index:95;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe08f 45%,transparent 72%);box-shadow:0 0 16px #ffe08f,0 0 30px #ffe08f88;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.pk-rays,.pkc.deal,.pk-meteor i{animation:none}}

@@ -120,7 +120,7 @@ function roll(pool,min=0){
    ・いつでも「すべてめくる」で飛ばせる。初めてのカードにはNEW */
 document.body.insertAdjacentHTML('beforeend',`<div id="pk" hidden role="dialog" aria-label="カードを開封"><canvas class="pk-cv"></canvas>
 <div class="pk-top"><span class="pk-ttl"></span><button type="button" class="pk-skip">すべてめくる</button></div>
-<div class="pk-stage"></div><div class="pk-focus" hidden></div><div class="pk-foot"></div></div>`);
+<div class="pk-stage"></div><div class="pk-focus" hidden></div><div class="pk-meteor"></div><div class="pk-flash"></div><div class="pk-dex">図鑑 <b>+0</b></div><div class="pk-foot"></div></div>`);
 const PK=$('#pk'),PKC=PK.querySelector('canvas');let pkP=[],pkRaf=0;
 const vib=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 function pkLoop(){const dpr=devicePixelRatio||1,W=PKC.clientWidth,H=PKC.clientHeight;if(PKC.width!=W*dpr){PKC.width=W*dpr;PKC.height=H*dpr}
@@ -132,40 +132,78 @@ function pkBurst(el,n,cols,pow=1){const r=el.getBoundingClientRect(),b=PKC.getBo
   if(!pkRaf)pkLoop()}
 const rcols=f=>f=='PRISM'?['#ff7ab6','#ffd36b','#7bf0d9','#8fa8ff','#fff']:f=='SECRET'?['#ffe9a8','#fff4c8','#d6a84a','#fff']:f=='HOLO'?['#9ff5e4','#b4c3ff','#ffc2dd','#fff']:[tcol(f),'#fff'];
 function reveal(got,title){return new Promise(res=>{
-  const tops=got.map(g=>FORD.indexOf(g.f)),top=Math.max(...tops),bestI=tops.indexOf(top),hint=top>=4?'rainbow':top>=2?'gold':'silver';
-  let skip=false,closing=false,tapWake=null;const tapWait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(()=>{tapWake=null;r()},ms);tapWake=()=>{clearTimeout(t);tapWake=null;r()}});
+  /* 1.パックを裂く(スワイプかタップ) 2.流れ星の色で一番いいレア度を予告 3.裏向きのカードが配られ、裏のふちの光でレア度をほのめかす
+     4.ノーマル〜ゴールドはテンポよくめくる。キラ以上は1枚ずつ中央で溜めて、タップでめくる(プリズム以上はときどき逆転)
+     5.初めてのカードは星になって図鑑へ飛んでいく */
+  const tops=got.map(g=>FORD.indexOf(g.f)),top=Math.max(...tops),hint=top>=4?'rainbow':top>=2?'gold':'silver',many=got.length>1;
+  let skip=false,closing=false,tapWake=null;
+  const tapWait=ms=>new Promise(r=>{if(skip)return r();const t=setTimeout(()=>{tapWake=null;r()},ms);tapWake=()=>{clearTimeout(t);tapWake=null;r()}});
   const wait=ms=>new Promise(r=>skip?r():setTimeout(r,ms));
-  const stage=PK.querySelector('.pk-stage'),focus=PK.querySelector('.pk-focus'),foot=PK.querySelector('.pk-foot'),sk=PK.querySelector('.pk-skip');
-  PK.querySelector('.pk-ttl').textContent=title||'';PK.className='h-'+hint;focus.hidden=true;sk.hidden=false;foot.textContent='';
-  stage.className='pk-stage';stage.innerHTML=`<button type="button" class="pk-pack ${hint}" aria-label="パックを開ける"><span class="pk-shine"></span><span class="pk-logo">ヨルコレ</span><span class="pk-cnt">${got.length}枚入り</span></button><p class="pk-tip">タップして開ける</p>`;
+  const $p=q=>PK.querySelector(q);
+  const stage=$p('.pk-stage'),focus=$p('.pk-focus'),foot=$p('.pk-foot'),sk=$p('.pk-skip'),met=$p('.pk-meteor'),fl=$p('.pk-flash'),dex=$p('.pk-dex');
+  const flash=()=>{fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go')};
+  const quake=()=>{PK.classList.remove('shake');void PK.offsetWidth;PK.classList.add('shake')};
+  const BACK='<div class="pkc-b"><span>✦</span><b class="ycb">ヨルコレ</b></div>';
+  $p('.pk-ttl').textContent=title||'';PK.className='h-'+hint;focus.hidden=true;sk.hidden=false;foot.textContent='';met.innerHTML='';dex.className='pk-dex';dex.querySelector('b').textContent='+0';
+  stage.className='pk-stage';stage.innerHTML=`<button type="button" class="pk-pack ${hint}" aria-label="パックを開ける" style="--lc:${hint=='gold'?'#ffd36b':hint=='rainbow'?'#ff9ad5':'#e8edf5'}"><span class="pk-shine"></span><span class="pk-cut"></span><span class="pk-logo">ヨルコレ</span><span class="pk-cnt">${got.length}枚入り</span></button><p class="pk-tip">スワイプかタップで開ける</p>`;
   PK.hidden=false;pkP=[];if(!pkRaf)pkLoop();
-  const close=()=>{if(closing)return;closing=true;PK.hidden=true;stage.innerHTML='';focus.innerHTML='';res()};
+  const close=()=>{if(closing)return;closing=true;PK.hidden=true;PK.className='';stage.innerHTML='';focus.innerHTML='';met.innerHTML='';res()};
   sk.onclick=e=>{e.stopPropagation();skip=true;if(tapWake)tapWake()};
   PK.onclick=e=>{if(e.target.closest('.pk-skip'))return;if(tapWake)tapWake()};
+  /* パックを横にスワイプしても開く */
+  let sx=null;const pack0=stage.querySelector('.pk-pack');
+  pack0.addEventListener('pointerdown',e=>{sx=e.clientX});
+  pack0.addEventListener('pointermove',e=>{if(sx!=null&&Math.abs(e.clientX-sx)>40&&tapWake){sx=null;tapWake()}});
   (async()=>{
-    chime(0);await tapWait(2600);/* タップで開ける(押さなくても少しで開く) */
-    const pack=stage.querySelector('.pk-pack');pack.classList.add('open');tone(520,0,.12,.07,'triangle');tone(780,.08,.18,.07,'triangle');
-    if(hint!='silver'){pkBurst(pack,hint=='rainbow'?90:45,hint=='rainbow'?rcols('PRISM'):rcols('GOLD'),1.1);vib(hint=='rainbow'?[20,30,40]:15)}
-    await wait(520);
-    const many=got.length>1;stage.className='pk-stage '+(many?'grid noname':'one');
-    stage.innerHTML=got.map((g,i)=>`<div class="pkc r${tops[i]}" data-i="${i}" style="--rc:${tcol(g.f)}"><div class="pkc-in"><div class="pkc-b"><span>✦</span><b class="ycb">ヨルコレ</b></div><div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div>`).join('');
-    const els=[...stage.querySelectorAll('.pkc')];els.forEach((el,i)=>{el.style.animationDelay=(i*.04)+'s'});
-    await wait(many?420:250);
+    chime(0);await tapWait(3000);
+    /* 1. 裂く */
+    const pack=stage.querySelector('.pk-pack');pack.classList.add('tear');noise(.25,.25,3000);vib(10);await wait(330);
+    pack.classList.add('open');tone(520,0,.12,.07,'triangle');tone(780,.08,.18,.07,'triangle');
+    pkBurst(pack,hint=='rainbow'?80:hint=='gold'?40:16,hint=='rainbow'?rcols('PRISM'):hint=='gold'?rcols('GOLD'):['#e8edf5','#fff'],1);
+    await wait(380);stage.querySelector('.pk-tip')?.remove();
+    /* 2. 流れ星で予告 */
+    if(!skip&&!RM.matches){met.className='pk-meteor '+hint;met.style.setProperty('--mc',hint=='gold'?'#ffd36b':hint=='rainbow'?'#ff9ad5':'#e8edf5');met.innerHTML='<i></i>';
+      noise(.6,.18,hint=='silver'?1200:2400);tone(hint=='rainbow'?1568:hint=='gold'?1175:880,.45,.5,.06,'sine');
+      await wait(560);if(hint!='silver'){flash();vib(hint=='rainbow'?[30,30,60]:20)}if(hint=='rainbow')quake();await wait(360);met.innerHTML=''}
+    /* 3. 配る */
+    stage.className='pk-stage '+(many?'grid noname':'one');
+    stage.innerHTML=got.map((g,i)=>`<div class="pkc r${tops[i]}${tops[i]>=5&&Math.random()<.35?' fake':''}" data-i="${i}" style="--rc:${tcol(g.f)}"><div class="pkc-in">${BACK}<div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div>`).join('');
+    const els=[...stage.querySelectorAll('.pkc')];const sr=stage.getBoundingClientRect(),cx=sr.left+sr.width/2,cy=sr.top+sr.height/2;
+    els.forEach((el,i)=>{const r=el.getBoundingClientRect();el.style.setProperty('--dx',(cx-r.left-r.width/2)+'px');el.style.setProperty('--dy',(cy-r.top-r.height/2)+'px');el.style.animationDelay=(i*.05)+'s';el.classList.add('deal');setTimeout(()=>tone(300+i*25,0,.05,.03,'triangle'),i*50)});
+    await wait(many?650:420);
+    /* 4. めくる */
+    const bigT=many?3:2;let note=0;const scale=[523,587,659,698,784,880,988,1047,1175,1319];
     for(let i=0;i<got.length;i++){const g=got[i],t=tops[i],el=els[i];
-      if(i==bestI&&t>=2&&!skip&&!RM.matches){/* 一番いい1枚は、前のヨルコレ裏面からめくる演出で */
-        PK.style.visibility='hidden';await cinematic(g.c,g.f);PK.style.visibility='';el.classList.add('flip','done');pkBurst(el,24,rcols(g.f),.7);continue}
-      if(t>=3&&!skip){/* キラ以上: そのカードだけ大きくして溜める */
-        sk.hidden=false;focus.hidden=false;focus.style.setProperty('--rc',tcol(g.f));focus.className='pk-focus r'+t;
-        focus.innerHTML=`<div class="pkc big"><div class="pkc-in"><div class="pkc-b"><span>✦</span><b class="ycb">ヨルコレ</b></div><div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div><p class="pk-say">${t>=5?'…!?':t>=4?'光が強い…!':'キラリ…'}</p>`;
-        const big=focus.querySelector('.pkc');tone(196,0,.4,.08,'sine');if(t>=5){tone(98,0,.9,.14,'sawtooth');vib([30,40,30])}
-        big.classList.add('charge');await tapWait(t>=5?1500:t>=4?1100:700);
-        big.classList.remove('charge');big.classList.add('flip');fanfare(t);pkBurst(big,[0,0,0,60,110,170,220][t],rcols(g.f),t>=5?1.6:1.2);vib(t>=5?[40,30,80]:t>=4?[25,25,40]:15);
-        focus.querySelector('.pk-say').innerHTML=`<b>${esc(fname(g.f))}</b>${esc(g.c.name)}${g.isNew?' ・ NEW!':''}`;
-        await tapWait(t>=5?2200:1500);focus.hidden=true;el.classList.add('flip','done');pkBurst(el,12,rcols(g.f),.5);continue}
-      el.classList.add('flip','done');if(!skip){tone(t?660+t*90:600,0,.08,.05,'triangle');if(t>=2)pkBurst(el,18,rcols(g.f),.6);await wait(many?150:350)}}
-    focus.hidden=true;els.forEach(el=>el.classList.add('flip','done'));sk.hidden=true;
-    const nn=got.filter(g=>g.isNew).length;foot.innerHTML=`${nn?`<b>図鑑に${nn}枚追加</b>・`:''}タップで閉じる`;
-    skip=false;await tapWait(many?60000:4000);close()
+      if(t>=bigT&&!skip){
+        const fake=el.classList.contains('fake');
+        focus.hidden=false;focus.style.setProperty('--rc',tcol(fake?'SILVER':g.f));focus.className='pk-focus r'+t;
+        focus.innerHTML=`<div class="pk-rays"></div><div class="pkc big r${fake?1:t}"><div class="pkc-in">${BACK}<div class="pkc-f">${card(g.c,g.f)}${g.isNew?'<span class="pk-new">NEW</span>':''}</div></div></div><div class="pk-stamp"></div><p class="pk-say"></p><p class="pk-tap">タップでめくる</p>`;
+        const big=focus.querySelector('.pkc');requestAnimationFrame(()=>focus.classList.add('lit'));
+        tone(196,0,.5,.08,'sine');big.classList.add('charge');
+        const spin=setInterval(()=>{if(PK.hidden)return;const r=big.getBoundingClientRect(),b=PKC.getBoundingClientRect(),ox=r.left+r.width/2-b.left,oy=r.top+r.height/2-b.top;for(let k=0;k<3;k++){const a=Math.random()*7,d=120+Math.random()*80;pkP.push({x:ox+Math.cos(a)*d,y:oy+Math.sin(a)*d,vx:-Math.cos(a)*3.2,vy:-Math.sin(a)*3.2,g:0,l:.6,d:.02,c:rcols(fake?'SILVER':g.f)[k%3]||'#fff',s:1.5+Math.random()*2})}if(!pkRaf)pkLoop()},70);
+        if(t>=5)vib([20,40,20]);
+        await tapWait(t>=5?2600:t>=4?2200:1800);
+        if(fake&&!skip){/* 逆転: 銀に見えたカードが割れて虹に */
+          focus.querySelector('.pk-tap').textContent='…!?';noise(.15,.5,5000);big.classList.add('crack');quake();await wait(300);noise(.15,.5,5000);await wait(260);
+          big.classList.remove('r1','crack');big.classList.add('r'+t);focus.style.setProperty('--rc',tcol(g.f));flash();quake();tone(98,0,.9,.14,'sawtooth');vib([40,30,80]);await wait(650)}
+        clearInterval(spin);big.classList.remove('charge');big.classList.add('flip');flash();fanfare(t);if(t>=5)quake();
+        pkBurst(big,[0,0,60,90,130,180,240][t],rcols(g.f),t>=5?1.7:1.25);vib(t>=5?[40,30,80]:t>=4?[25,25,40]:15);
+        const st=focus.querySelector('.pk-stamp');st.textContent=fname(g.f);st.className='pk-stamp'+(t>=5?' holo':'');
+        focus.querySelector('.pk-say').textContent=g.c.name+(g.isNew?' ・ NEW!':'');focus.querySelector('.pk-tap').textContent='タップで次へ';
+        await tapWait(t>=5?3000:2200);focus.hidden=true;focus.classList.remove('lit');el.classList.add('flip','done');pkBurst(el,14,rcols(g.f),.5);continue}
+      el.classList.add('flip','done');
+      if(!skip){tone(scale[note++%scale.length]*(t>=2?1.5:1),0,.09,.05,'triangle');if(t>=1)pkBurst(el,t>=2?22:8,rcols(g.f),.6);if(t>=2)vib(10);await wait(many?150:420)}}
+    focus.hidden=true;els.forEach(el=>el.classList.add('flip','done'));sk.hidden=true;skip=false;
+    /* 5. 図鑑へ */
+    const news=els.filter((el,i)=>got[i].isNew);
+    if(news.length){dex.classList.add('on');await wait(250);const dr=dex.getBoundingClientRect(),tx=dr.left+dr.width/2,ty=dr.top+dr.height/2;let n=0;
+      await Promise.all(news.map((el,k)=>new Promise(r=>{const e=el.getBoundingClientRect(),x0=e.left+e.width/2,y0=e.top+e.height/2;el.classList.add('glow');
+        const s=document.createElement('i');s.className='pk-star';s.style.left=x0+'px';s.style.top=y0+'px';document.body.appendChild(s);
+        const an=s.animate([{transform:'translate(0,0) scale(1.4)',opacity:1},{transform:`translate(${(tx-x0)*.5}px,${(ty-y0)*.5-60}px) scale(1)`,opacity:1,offset:.55},{transform:`translate(${tx-x0}px,${ty-y0}px) scale(.5)`,opacity:.9}],{duration:RM.matches?1:650,delay:k*90,easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'});
+        an.onfinish=()=>{s.remove();n++;dex.querySelector('b').textContent='+'+n;dex.classList.remove('pop');void dex.offsetWidth;dex.classList.add('pop');tone(1047+n*60,0,.08,.05,'sine');r()}})));
+    }
+    foot.innerHTML=`${news.length?`<b>図鑑に${news.length}枚追加</b>・`:''}タップで閉じる`;
+    await tapWait(many?60000:5000);close()
   })();
 })}
 /* ---------- レア演出 ---------- */
