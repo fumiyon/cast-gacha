@@ -1455,3 +1455,70 @@ footer#foot{color:var(--mute)}
 @media (max-width:720px){body:not(.inbattle) .wrap{padding-bottom:calc(132px + env(safe-area-inset-bottom))}}
 .nt-dest{background:linear-gradient(160deg,#2a1d52,#1b1538);border:1px dashed #f0a6ff66}
 .nt-dl{color:#ffb3dc}.nt-dest .note{color:#c9c0e6}
+
+/* ===================== ヨルコレ LUXE: 黒とシャンパンゴールドの上質な夜 =====================
+   方向: ハイブランドの雑誌のような余白と明朝体。色は黒・アイボリー・シャンパンゴールドだけに絞り、
+   派手な色はカードのレア度演出にだけ残す(だからレアカードがより映える)。夜の店っぽいネオンやピンクは使わない。
+   body.lux を外せば前のデザインに戻る。 */
+body.lux{--bg:#0a0a0c;--bg2:#121215;--ink:#f1ece2;--mute:#9d978b;--line:#2a2824;--soft:#18171a;
+  --gold:#d9bd84;--gold2:#f2e3bd;--goldg:linear-gradient(135deg,#f6e7c1 0%,#d4b276 45%,#a9874f 100%);--hair:#ffffff16;--ghair:#d9bd8440}
+body.lux{background:radial-gradient(90% 45% at 50% -5%,#2a2418 0,transparent 70%) fixed,radial-gradient(60% 40% at 50% 110%,#1a1712 0,transparent 70%) fixed,var(--bg);color:var(--ink)}
+body.lux::before{opacity:.12}
+body.lux h1,body.lux h2,body.lux h3,body.lux .bn-h h2,body.lux .ob-h b,body.lux .pbtn b,body.lux .stat b,body.lux .dropbar b{font-family:"Shippori Mincho","Zen Kaku Gothic New",serif;font-weight:800;letter-spacing:.08em}
+body.lux h2,body.lux h3,body.lux .reshead h3{color:var(--ink)}
+/* ロゴ */
+body.lux .hero{padding-top:26px}
+body.lux .hero h1{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent;animation:none;filter:none;letter-spacing:.22em;font-size:clamp(38px,11vw,58px);padding-left:.22em}
+body.lux .logo .spk{color:var(--gold);text-shadow:none;opacity:.7;font-size:12px}
+body.lux .logo::after{background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.7;height:1px}
+body.lux .hero .logo{position:relative}
+body.lux .hero .logo h1::after{content:"YORUCOLLE";display:block;font:600 11px/1 "Cormorant Garamond",serif;letter-spacing:.5em;color:var(--mute);-webkit-text-fill-color:var(--mute);margin-top:8px;text-align:center}
+body.lux .tagline{color:var(--mute);letter-spacing:.12em;font-size:13px}
+/* 数字 */
+body.lux .stat{background:transparent;border:0;border-left:1px solid var(--hair);border-radius:0;backdrop-filter:none}
+body.lux .stat:first-child{border-left:0}
+body.lux .stat b{background:none;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+body.lux .stat span{color:var(--mute);letter-spacing:.1em;font-size:11px}
+/* パネル・枠 */
+body.lux .panel,body.lux .he,body.lux .ctl,body.lux .hst,body.lux .mbox,body.lux #sync{background:#121215e6!important;border:1px solid var(--hair)!important;box-shadow:0 20px 50px #0009!important;backdrop-filter:none;border-radius:18px}
+body.lux .stage::before{background:radial-gradient(closest-side,#d9bd8433,transparent);animation:none}
+body.lux .bn{background:linear-gradient(#111013,#111013) padding-box,linear-gradient(135deg,#f6e7c1,#a9874f 50%,#f6e7c1) border-box;border-radius:18px}
+body.lux .bn-tag{background:transparent;color:var(--gold);border:1px solid var(--ghair);letter-spacing:.2em;font-weight:600}
+body.lux .bn-left{color:var(--gold2)}
+body.lux .bnf{background:transparent;border-color:var(--hair);color:var(--ink)}
+/* ボタン */
+body.lux button,body.lux a.btn{background:transparent;border:1px solid var(--hair);color:var(--ink)}
+body.lux button.main,body.lux .pbtn.p10,body.lux .ob-b,body.lux .sd-best,body.lux .nt-draw{background:var(--goldg)!important;color:#1b160d!important;border:0!important;box-shadow:0 10px 26px #d9bd8426!important;text-shadow:none!important}
+body.lux .pbtn{border-radius:14px;box-shadow:none}
+body.lux .pbtn.p1,body.lux .ob-b.ob-reg{background:transparent!important;color:var(--ink)!important;border:1px solid var(--ghair)!important;box-shadow:none!important}
+body.lux .pbtn.p10::after{background:linear-gradient(110deg,transparent 30%,#fff8 50%,transparent 70%);background-size:250% 100%;opacity:.35}
+body.lux .pbtn:active{transform:translateY(1px)}
+body.lux .dropbar{background:#121215;color:var(--ink);border:1px solid var(--ghair);box-shadow:none}
+body.lux .dropbar b{color:var(--gold2)}
+/* タブ */
+body.lux nav{background:#0d0d10f2!important;border:1px solid var(--hair)}
+body.lux nav button{color:var(--mute);letter-spacing:.12em}
+body.lux nav button[aria-selected=true]{background:transparent;color:var(--gold2);box-shadow:inset 0 -2px 0 var(--gold)}
+/* 選択肢 */
+body.lux .chips button[aria-pressed=true],body.lux .tchip input:checked+span,body.lux .sd-m.on{background:transparent;color:var(--gold2);border-color:var(--gold);box-shadow:none}
+body.lux .oq-o{background:#121215;border-color:var(--hair)}
+body.lux .oq-o.on{border-color:var(--gold);background:#d9bd8414}
+body.lux input,body.lux select,body.lux textarea{background:#0e0e11;border-color:var(--hair)}
+body.lux .he i,body.lux .he-sd i,body.lux .sd-badge{background:var(--goldg)!important;color:#1b160d!important;box-shadow:none}
+body.lux .he-sd{background:#121215!important;border-color:var(--ghair)!important}
+/* 診断 */
+body.lux .sd-intro,body.lux .nt-dest{background:#121215;border:1px solid var(--ghair);box-shadow:none}
+body.lux .sd-intro h2,body.lux .ob-h b{background:var(--goldg);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:none}
+body.lux .sd-intro p{color:#d8d2c6}
+body.lux .nt-card{background:linear-gradient(#121215,#121215) padding-box,linear-gradient(135deg,#f6e7c1,#a9874f,#f6e7c1) border-box;color:var(--ink)}
+body.lux .nt-dots i.c,body.lux .nt-dots i.d{background:var(--gold)}
+body.lux .nt-like i,body.lux .ctl-t i,body.lux .ptag,body.lux .mbox .cp{background:transparent;color:var(--gold2);border-color:var(--ghair)}
+body.lux .ring b,body.lux .nt-dl,body.lux .sd-n{color:var(--gold2)}
+/* リンク */
+body.lux footer#foot a,body.lux footer a,body.lux .doc a{color:var(--gold2)}
+/* 開封: パックとカードの裏も黒と金に。レア度の光はそのまま */
+body.lux #pk{background:radial-gradient(120% 80% at 50% 30%,#1d1a14 0%,#070708 70%)}
+body.lux .pk-pack{background:linear-gradient(160deg,#17161a,#0b0b0d 60%,#17161a);border-color:#d9bd8488}
+body.lux .pkc-b{background:linear-gradient(160deg,#18171b,#0b0b0d);border-color:#d9bd8466;color:#d9bd84aa}
+body.lux .ycb{font-family:"Shippori Mincho",serif;font-weight:800;letter-spacing:.2em;background:var(--goldg);-webkit-background-clip:text;background-clip:text;animation:none}
+@media (max-width:720px){body.lux nav[role=tablist]{background:#0d0d10f2!important}}
