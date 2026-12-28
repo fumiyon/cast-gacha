@@ -1608,3 +1608,5 @@ body.ivory .pkc-b{background:linear-gradient(160deg,#1b1a1e,#0c0c0e);border-colo
 body.ivory .ycb{font-family:"Shippori Mincho",serif;font-weight:800;letter-spacing:.2em;background:linear-gradient(135deg,#f6e7c1,#d4b276,#a9874f);-webkit-background-clip:text;background-clip:text;animation:none}
 body.ivory .pk-new{background:linear-gradient(135deg,#f6e7c1,#c9a46a);color:#1b160d;letter-spacing:.12em}
 @media (max-width:720px){body.ivory nav[role=tablist]{background:#fffffff2!important}}
+body.ivory .pbtn.p10 b,body.ivory .pbtn.p10 small,body.ivory .pbtn.p10 span{color:#fff}
+body.ivory #pk button{background:#ffffff14;color:#fff;border:1px solid #ffffff33}
