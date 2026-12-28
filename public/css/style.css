@@ -1453,3 +1453,5 @@ body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
 footer#foot a{color:#d9c2ff}
 footer#foot{color:var(--mute)}
 @media (max-width:720px){body:not(.inbattle) .wrap{padding-bottom:calc(132px + env(safe-area-inset-bottom))}}
+.nt-dest{background:linear-gradient(160deg,#2a1d52,#1b1538);border:1px dashed #f0a6ff66}
+.nt-dl{color:#ffb3dc}.nt-dest .note{color:#c9c0e6}
