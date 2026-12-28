@@ -182,7 +182,7 @@ function reveal(got,title){return new Promise(res=>{
         if(t>=5&&!RM.matches){/* 暗転→特別カットイン */
           PK.classList.add('dark');tone(55,0,.8,.25,'sine');vib(30);await wait(650);
           for(let k=0;k<2&&!skip;k++){tone(60,0,.12,.35,'sine');tone(55,.16,.14,.3,'sine');await wait(520)}
-          if(!skip){ci.querySelector('span').textContent=g.f=='SECRET'?'SECRET':'PRISM';ci.className='pk-ci go '+(g.f=='SECRET'?'secret':'prism');
+          if(!skip){ci.querySelector('span').textContent=g.f=='SECRET'?'SECRET':'PRISM';ci.className='pk-ci go '+(g.f=='SECRET'?'secret':'prism')+(SLOW>1?' hold':'');/*TEMP-DEMO hold*/
             noise(.5,.4,6000);[523,659,784,1047,1319].forEach((q,k)=>tone(q,k*.06,.5,.08,'square'));flash(g.f=='SECRET'?'#ffe9a8':'#fff');quake();vib([40,30,40]);
             pkRain(70,rcols(g.f));await wait(1500)}
           ci.className='pk-ci';PK.classList.remove('dark')}
