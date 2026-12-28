@@ -66,11 +66,20 @@
       <button class="pbtn p1" id="p1"><b>1回引く</b><small id="p1s">全国から1枚</small></button>
       <button class="pbtn p10" id="p10"><b>10連ガチャ</b><small>ゴールド以上1枚確定!</small></button>
     </div>
-    <p class="note free" id="freeN">無料・登録なしで引けます</p>
+    <button class="pbtn pf" id="pf"><b>今日の運勢10連</b><small>1日1回・キラ以上1枚確定</small></button>
+    <p class="note free" id="freeN">無料・登録なし・何回でも引けます</p>
     <p class="note" style="margin:4px 0 0">掲載エリアと店舗は順次追加中です。</p>
     <details class="rd"><summary>排出率を見る</summary><div class="rates" id="rates"></div>
     <p class="note" style="margin:8px 0 0">1枚目は普段の写真でノーマル、2枚目のレア度は写真の種類(私服・ドレス・季節イベント衣装・コスプレ・バースデーなど)で決まります。人気・売上・見た目の評価ではありません。</p></details>
   </div>
+</div>
+<div class="panel bn" id="bn" hidden>
+  <div class="bn-h"><span class="bn-tag">今週のガチャ</span><h2 id="bnT"></h2><p class="note" id="bnS"></p><p class="bn-left" id="bnL"></p></div>
+  <div class="bn-faces" id="bnF"></div>
+  <div class="bn-btns"><button class="pbtn p1" id="bn1"><b>1回引く</b></button><button class="pbtn p10" id="bn10"><b>10連</b></button></div>
+  <button class="pbtn os-go" id="bnGo"><b>一番レアが出るまで引く</b><small id="bnGoS"></small></button>
+  <div class="os-run" id="bnRun" hidden><div class="os-n"><b id="bnN">0</b><span>回目</span></div><div class="os-now" id="bnNow"></div><button type="button" id="bnStop">止める</button></div>
+  <div class="os-res" id="bnRes" hidden></div>
 </div>
 <div class="res" id="res" hidden>
   <div class="reshead"><h3 id="restitle"></h3><button class="main sharebtn" data-share>結果をシェア</button></div>
@@ -78,7 +87,6 @@
   <p class="note" id="syncnudge" hidden style="text-align:center;margin:8px 0">レアを引いたら、カードを失くさないように <button type="button" id="syncgo2" style="min-height:34px;padding:4px 12px;font-size:13px">Googleで登録・引き継ぎ</button></p>
   <div class="again"><button class="pbtn p1" id="r1"><b>もう1回</b></button><button class="pbtn p10" id="r10"><b>もう10連</b></button></div>
 </div>
-<div class="panel outbox" id="outbox" hidden></div>
 <div class="ghome" id="ghome">
 <div id="hdrop"></div>
 <div class="hentry">

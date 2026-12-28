@@ -1211,3 +1211,33 @@ body.loading .loadmsg.err .ld{display:none}
 @keyframes ldspin{to{transform:rotate(360deg)}}
 body.loading section{display:none!important}
 body.loading #tot .stat b,body.loading #sSample{visibility:hidden}
+
+/* 今週のガチャ */
+.bn{margin-top:16px;position:relative;overflow:hidden;border:1px solid transparent;background:linear-gradient(#15102a,#15102a) padding-box,var(--holo,linear-gradient(90deg,#ffa3cb,#ffe08f,#9ff5e4,#b4c3ff)) border-box}
+.bn-h h2{margin:6px 0 2px;font-size:clamp(24px,5vw,32px);font-family:'Dela Gothic One',sans-serif;letter-spacing:.02em}
+.bn-tag{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--holo,linear-gradient(90deg,#ffa3cb,#b4c3ff));color:#1a0f2a}
+.bn-left{margin:4px 0 0;font-size:13px;color:#f6dc9c}
+.bn-faces{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.bnf{font-size:12px;padding:4px 10px;border-radius:99px;background:#ffffff10;border:1px solid #ffffff1c}
+.bnf.more{opacity:.7}
+.bn-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.os-go{width:100%;margin-top:10px}
+.os-go small{display:block;font-size:12px;opacity:.85;margin-top:2px}
+.pf{width:100%;margin-top:10px;background:linear-gradient(90deg,#2a1d48,#3a2160);border:1px solid #f0a6ff55;color:#fff}
+.pf small{display:block;font-size:12px;opacity:.8}
+.pf:disabled{opacity:.55}
+.os-run{text-align:center;padding:18px 0 6px}
+.os-n b{font-family:'Dela Gothic One',sans-serif;font-size:clamp(48px,14vw,84px);line-height:1;background:var(--holo,linear-gradient(90deg,#ffa3cb,#b4c3ff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.os-n span{font-size:18px;margin-left:6px}
+.os-now{min-height:20px;font-size:13px;opacity:.75;margin:6px 0 10px}
+.os-res{margin-top:14px}
+.os-hit{text-align:center}
+.os-big{font-size:18px;font-weight:800}
+.os-big b{font-family:'Dela Gothic One',sans-serif;font-size:clamp(40px,11vw,64px);margin-right:4px;background:var(--holo,linear-gradient(90deg,#ffa3cb,#b4c3ff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.os-best{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:#ffe08f;color:#1a0f18}
+.os-card{width:min(220px,60vw);margin:14px auto}
+.os-who b{display:block;font-size:20px}.os-who span{font-size:13px;opacity:.75}
+.os-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.os-acts .btn svg{width:16px;height:16px;vertical-align:-3px}
+.os-again{margin-top:10px}
+.os-stop{text-align:center;opacity:.85}

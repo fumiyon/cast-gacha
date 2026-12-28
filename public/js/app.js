@@ -34,8 +34,8 @@ const tiersOf=c=>{if(Array.isArray(c.tiers)&&c.tiers.length)return c.tiers;const
 const expand=list=>list.flatMap(c=>tiersOf(c).map(t=>({...c,id:c.id+':'+t,castId:c.id,rar:t,photo:tierPhoto(c,t)})));
 function migrateOwn(list){let ch=false;for(const c of list){const o=S.own[c.id];if(o){const k=c.id+':'+(c.rar||'N');if(!S.own[k])S.own[k]=o;delete S.own[c.id];ch=true}}if(ch)save()}
 function isLoading(){return document.body.classList.contains('loading')}
-function doneLoading(){document.body.classList.remove('loading')}
-function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);const noMap=new Map(CASTS.map((c,i)=>[c.id,i+1]));CAST.forEach(x=>x.no=noMap.get(x.castId)||0);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(typeof drawChips=='function')try{drawChips()}catch(e){}if(!$('#v-dex').hidden)renderDex();if(typeof renderSite=='function')renderSite()}
+function doneLoading(){document.body.classList.remove('loading');if(typeof drawBanner=='function')try{drawBanner()}catch(e){}}
+function rebuild(){if(typeof renderAppealOpts=='function')try{renderAppealOpts()}catch(e){}CASTS=REAL.length?REAL:SAMPLE;migrateOwn(CASTS);CAST=expand(CASTS);const noMap=new Map(CASTS.map((c,i)=>[c.id,i+1]));CAST.forEach(x=>x.no=noMap.get(x.castId)||0);byId=Object.fromEntries(CAST.map(c=>[c.id,c]));drawStack();total();if(typeof drawChips=='function')try{drawChips()}catch(e){}if(!$('#v-dex').hidden)renderDex();if(typeof renderSite=='function')renderSite();if(typeof drawBanner=='function')try{drawBanner()}catch(e){}}
 
 const FIN=[['SECRET',.15,'シークレット','#ffe9a8'],['PRISM',.55,'プリズム','#ff7ab6'],['HOLO',1.8,'ホロ','#7bf0d9'],['KIRA',3.5,'キラ','#ff9ac8'],['GOLD',8,'ゴールド','#e8c46a'],['SILVER',16,'シルバー','#d4dbe6'],['N',70,'ノーマル','#7f7a85']];
 const FORD=['N','SILVER','GOLD','KIRA','HOLO','PRISM','SECRET'];
@@ -48,7 +48,7 @@ const jstDay=t=>new Date(t+JST).toISOString().slice(0,10);
 function nextDrop(){const now=Date.now(),j=new Date(now+JST);let w=Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate(),20)+((5-j.getUTCDay()+7)%7)*DAY;if(w-JST<=now)w+=7*DAY;return w-JST}
 const isNew=c=>(c.pub||c.at||0)>Date.now()-7*DAY;
 function isBday(c){if(!c||!c.bday)return false;const [m,d]=c.bday.split('-').map(Number);const j=new Date(Date.now()+JST),now=Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate());for(const y of [j.getUTCFullYear()-1,j.getUTCFullYear(),j.getUTCFullYear()+1]){if(Math.abs(now-Date.UTC(y,m-1,d))<=3*DAY)return true}return false}
-function pullsLeft(){const today=jstDay(Date.now());if(!S.first)S.first=today;if(!S.used||S.used.d!=today)S.used={d:today,n:0};const ex=S.extra&&S.extra.d==today?S.extra.n:0;return Math.max(0,(today==S.first?DAILY_FIRST:DAILY)+ex-S.used.n)}
+function pullsLeft(){return Infinity}
 function addExtra(n){const today=jstDay(Date.now());if(!S.extra||S.extra.d!=today)S.extra={d:today,n:0};S.extra.n+=n;save();total()}
 const KEY='cast-gacha-web-v1';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -58,11 +58,13 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typ
    Firestoreのusersコレクションのルールが反映されるまでは、これまでどおりこの端末だけに保存する */
 let CLOUD={state:'local',timer:0,uid:''};
 function mergeInto(dst,src){if(!src||typeof src!='object')return dst;const so=src.own&&typeof src.own=='object'?src.own:{};for(const [k,v] of Object.entries(so)){if(!v||typeof v!='object')continue;const n=Math.max(0,Math.min(1e6,Number(v.n)||0)),t=Number(v.t)||Date.now();const o=dst.own[k];if(!o)dst.own[k]={n,t,seen:!!v.seen};else{o.n=Math.max(o.n||0,n);o.t=Math.min(o.t||t,t);o.seen=o.seen||!!v.seen}}dst.pulls=Math.max(dst.pulls||0,Number(src.pulls)||0);return dst}
-function cloudSave(){try{if(typeof FB=='undefined')return}catch(e){return}if(!FB||!CLOUD.uid||CLOUD.state=='local'||CLOUD.state=='off')return;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(()=>{const {fs,F}=FB;F.setDoc(F.doc(fs,'users',CLOUD.uid),{own:S.own,pulls:S.pulls||0,at:Date.now()}).catch(e=>{console.warn('クラウド保存できませんでした',e&&e.code);if(e&&e.code=='permission-denied'){CLOUD.state='off';drawSync()}})},1500)}
+function cloudSave(now){try{if(typeof FB=='undefined')return}catch(e){return}if(!FB||!CLOUD.uid||CLOUD.state=='local'||CLOUD.state=='off')return;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(()=>{const {fs,F}=FB;F.setDoc(F.doc(fs,'users',CLOUD.uid),{own:S.own,pulls:S.pulls||0,at:Date.now()}).catch(e=>{console.warn('クラウド保存できませんでした',e&&e.code);if(e&&e.code=='permission-denied'){CLOUD.state='off';drawSync()}})},now?0:4000)}
+addEventListener('pagehide',()=>{if(CLOUD.timer)cloudSave(true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&CLOUD.timer)cloudSave(true)});
 async function cloudLoad(u){if(!FB||!u)return;const {fs,F}=FB;CLOUD.uid=u.uid;try{const d=await F.getDoc(F.doc(fs,'users',u.uid));if(d.exists())mergeInto(S,d.data());try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}CLOUD.state=u.isAnonymous?'anon':'linked';if(typeof rebuild=='function'&&CASTS)rebuild();cloudSave()}catch(e){console.warn('クラウド読み込みできませんでした',e&&e.code);CLOUD.state='off'}drawSync()}
-function drawSync(){const b=$('#sync');if(!b)return;const st=CLOUD.state;b.querySelector('.sy-t').textContent=st=='linked'?'Googleアカウントに保存中。機種変更しても続きから遊べます':st=='anon'?`この端末で自動保存中。Googleで登録すると、機種変更やキャッシュ削除でも消えません${S.regBonus?'':`(登録で+${REG_BONUS}回)`}`:'この端末だけに保存しています(引き継ぎ機能は準備中)';const btn=$('#syncgo');btn.hidden=st=='linked'||st=='off'||st=='local';const nb=$('#syncnudge');if(nb)nb.hidden=!(st=='anon'&&Object.keys(S.own).length>=5)}
+function drawSync(){const b=$('#sync');if(!b)return;const st=CLOUD.state;b.querySelector('.sy-t').textContent=st=='linked'?'Googleアカウントに保存中。機種変更しても続きから遊べます':st=='anon'?`この端末で自動保存中。Googleで登録すると、機種変更やキャッシュ削除でも消えません`:'この端末だけに保存しています(引き継ぎ機能は準備中)';const btn=$('#syncgo');btn.hidden=st=='linked'||st=='off'||st=='local';const nb=$('#syncnudge');if(nb)nb.hidden=!(st=='anon'&&Object.keys(S.own).length>=5)}
 async function linkGoogle(){if(!FB)return;const {auth,F}=FB;const pv=new F.GoogleAuthProvider();const before=JSON.parse(JSON.stringify(S));
-  try{if(auth.currentUser&&auth.currentUser.isAnonymous){await F.linkWithPopup(auth.currentUser,pv)}else{await F.signInWithPopup(auth,pv)}await cloudLoad(auth.currentUser);let gift='';if(!S.regBonus){S.regBonus=true;addExtra(REG_BONUS);gift=`登録のお礼に、今日はあと${REG_BONUS}回多く引けます。`}alertBox('登録できました。'+gift+'別の端末でも「Googleで登録・引き継ぎ」を押すと、同じ図鑑で遊べます。');if(typeof drawOut=='function')drawOut()}
+  try{if(auth.currentUser&&auth.currentUser.isAnonymous){await F.linkWithPopup(auth.currentUser,pv)}else{await F.signInWithPopup(auth,pv)}await cloudLoad(auth.currentUser);alertBox('登録できました。'+'別の端末でも「Googleで登録・引き継ぎ」を押すと、同じ図鑑で遊べます。');if(typeof drawOut=='function')drawOut()}
   catch(e){if(e&&e.code=='auth/credential-already-in-use'){try{const cr=F.GoogleAuthProvider.credentialFromError(e);await F.signInWithCredential(auth,cr);mergeInto(S,before);await cloudLoad(auth.currentUser);alertBox('保存済みの図鑑を読み込み、この端末のカードとまとめました。');return}catch(e2){console.error(e2)}}
     if(e&&(e.code=='auth/popup-closed-by-user'||e.code=='auth/cancelled-popup-request'))return;console.error(e);alertBox('引き継ぎ設定ができませんでした(エラー: '+((e&&e.code)||'unknown')+')')}}
 let region='all',dregion='all';
@@ -87,7 +89,7 @@ function card(c,f,o={}){
   <div class="foot"><div class="nm">${esc(c.name)}</div><div class="st">${esc(c.store)} ・ ${esc(c.area)}</div>${c.no?`<span class="cno">No.${String(c.no).padStart(3,'0')}</span>`:''}</div></${tag}>`;
 }
 const best=id=>byId[id]&&byId[id].rar||'N';
-function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set('#sCast',CASTS.length+'人');set('#sDex',`${own}/${CAST.length}`);set('#sPull',S.pulls.toLocaleString()+'回');set('#sStore',new Set(CASTS.map(c=>c.store)).size+'店');set('#sArea',new Set(CASTS.map(c=>c.pref+c.area)).size+'エリア');const sm=$('#sSample');if(sm)sm.hidden=!!REAL.length;const sn=$('#sampleNote');if(sn)sn.hidden=!!REAL.length;const fl=$('#freeN');if(fl)fl.textContent=`無料・登録なし。今日はあと${pullsLeft()}回引けます`;if(typeof drawDrop=='function')drawDrop()}
+function total(){const own=CAST.filter(c=>S.own[c.id]).length,set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set('#sCast',CASTS.length+'人');set('#sDex',`${own}/${CAST.length}`);set('#sPull',S.pulls.toLocaleString()+'回');set('#sStore',new Set(CASTS.map(c=>c.store)).size+'店');set('#sArea',new Set(CASTS.map(c=>c.pref+c.area)).size+'エリア');const sm=$('#sSample');if(sm)sm.hidden=!!REAL.length;const sn=$('#sampleNote');if(sn)sn.hidden=!!REAL.length;const fl=$('#freeN');if(fl)fl.textContent='無料・登録なし・何回でも引けます';if(typeof drawDrop=='function')drawDrop()}
 
 /* tabs */
 function show(v){
@@ -242,32 +244,131 @@ function cinematic(c,f,force){
     })();
   });
 }
-async function pull(cnt){if(isLoading())return;
+async function pull(cnt,opt={}){if(isLoading())return;
+  if(opt.fortune){if(S.fortune==jstDay(Date.now()))return;}
   if(!regOpen(region))region='all';
-  const left=pullsLeft();
-  if(left<cnt){if(left){$('#res').hidden=false;$('#restitle').textContent=`今日はあと${left}回です。1回ずつ引けます`;$('#gres').innerHTML='';save();return}drawOut(true);return}
-  const pool=region=='all'?CAST:CAST.filter(c=>c.r==region);
-  const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;
+  const pool=opt.pool||(region=='all'?CAST:CAST.filter(c=>c.r==region));
+  const rn=opt.title||(region=='all'?'全国':REGIONS.find(r=>r.id==region).n);
   if(!pool.length){$('#res').hidden=false;$('#restitle').textContent=`${rn}にはまだ掲載キャストがいません`;$('#gres').innerHTML='';return}
   const got=Array.from({length:cnt},()=>roll(pool));if(cnt==10&&!got.some(g=>FORD.indexOf(g.f)>=2)){const g=roll(pool,2);if(g)got[9]=g}
+  if(opt.fortune){if(!got.some(g=>FORD.indexOf(g.f)>=3)){const g=roll(pool,3);if(g)got[9]=g}S.fortune=jstDay(Date.now());drawFortune()}
   got.forEach(({c})=>{const o=S.own[c.id];if(!o)S.own[c.id]={n:1,t:Date.now(),seen:false};else o.n++});
-  S.pulls+=cnt;S.used.n+=cnt;save();total();
+  S.pulls+=cnt;save();total();
   const topI=Math.max(...got.map(g=>FORD.indexOf(g.f)));
   if(!RM.matches){const t=got.find(g=>FORD.indexOf(g.f)==topI);const bs=['#p1','#p10','#r1','#r10'].map(x=>$(x));bs.forEach(b=>b.disabled=true);await cinematic(t.c,t.f);bs.forEach(b=>b.disabled=false)}
   const tp=FORD[Math.max(...got.map(g=>FORD.indexOf(g.f)))];
-  $('#restitle').textContent=`${rn}から${cnt}枚 ・ 最高 ${fname(tp)}`;
+  $('#restitle').textContent=`${opt.fortune?'今日の運勢10連':rn+'から'+cnt+'枚'} ・ 最高 ${fname(tp)}`;
   $('#gres').innerHTML=got.map(({c,f},i)=>card(c,f,{btn:1,cls:'pop',style:`animation-delay:${i*.08}s`})).join('');
   const top=got.slice().sort((a,b)=>FORD.indexOf(b.f)-FORD.indexOf(a.f))[0];
   prepShare(top.c,top.f);
   drawSync();
-  if(!pullsLeft())setTimeout(()=>drawOut(false),RM.matches?0:900);
   if(FORD.indexOf(top.f)>=2&&CLOUD.state=='anon'&&!S.regBonus&&!S.regAsked){S.regAsked=true;save();const n=$('#syncnudge');if(n)n.hidden=false}
   $('#res').hidden=false;
   $('#res').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});
 }
+function drawFortune(){const b=$('#pf');if(!b)return;const done=S.fortune==jstDay(Date.now());b.disabled=done;b.querySelector('small').textContent=done?'今日の分は引きました・0時にまた引けます':'1日1回・キラ以上1枚確定'}
+{const b=$('#pf');if(b)b.onclick=()=>pull(10,{fortune:true});drawFortune()}
 $('#p1').onclick=()=>pull(1);$('#p10').onclick=()=>pull(10);$('#r1').onclick=()=>pull(1);$('#r10').onclick=()=>pull(10);
 $('#gres').onclick=e=>{const c=e.target.closest('.card');if(c)openCard(c.dataset.id)};
 
+
+/* ---------- 今週のガチャ(毎週金曜20時に切り替わる期間限定ガチャ) ---------- */
+const BN_MIN=4,BN_EPOCH=Date.UTC(2026,0,2,11);/* 2026-01-02(金)20時JST */
+let BANNERS=[],BN=null;const BR={run:false,stop:false};
+const weekStart=()=>nextDrop()-7*DAY;
+function bnCands(){const c=[],seen=new Set();
+  const add=(id,title,sub,f,kind='')=>{if(seen.has(id))return;const cs=CASTS.filter(f);if(cs.length>=BN_MIN){seen.add(id);c.push({id,title,sub,ids:cs.map(x=>x.id),kind,auto:1})}};
+  add('new','新人ガチャ','掲載から30日以内のキャストだけが出ます',x=>x.at&&Date.now()-x.at<30*DAY);
+  const m=new Date(Date.now()+JST).getUTCMonth()+1;add('bm'+m,`${m}月生まれガチャ`,`${m}月が誕生日のキャストだけが出ます`,x=>x.bday&&+x.bday.slice(0,2)==m);
+  for(const [k,[nm,t]] of Object.entries(KIND2))add('k'+t,`${nm}ガチャ`,`${nm}の写真があるキャストだけが出ます`,x=>tiersOf(x).includes(t),t);
+  const ar={};CASTS.forEach(x=>{const k=x.pref+'|'+x.area;ar[k]=(ar[k]||0)+1});
+  Object.keys(ar).forEach(k=>{const [pf,an]=k.split('|');add('a'+k,`${an}ガチャ`,`${pf}・${an}のキャストだけが出ます`,x=>x.pref==pf&&x.area==an)});
+  TAGS.forEach(t=>add('t'+t,`${t}ガチャ`,`「${t}」のキャストだけが出ます`,x=>(x.tags||[]).includes(t)));
+  return c.sort((x,y)=>hashI(x.id)-hashI(y.id)||(x.id<y.id?-1:1))}
+function curBanner(){const now=Date.now();
+  const m=BANNERS.filter(b=>b.start<=now&&now<b.end).sort((x,y)=>y.start-x.start)[0];
+  if(m){const ids=m.ids.map(i=>'g_'+i).filter(i=>CASTS.some(c=>c.id==i));if(ids.length)return{...m,ids,auto:0}}
+  const cs=bnCands();const ws=weekStart();
+  if(!cs.length)return{id:'all',title:'全員集合ガチャ',sub:'掲載中のキャスト全員が出ます',ids:CASTS.map(x=>x.id),kind:'',start:ws,end:ws+7*DAY,auto:1};
+  const w=Math.floor((ws-BN_EPOCH)/(7*DAY));return{...cs[((w%cs.length)+cs.length)%cs.length],start:ws,end:ws+7*DAY}}
+const bnPool=b=>CAST.filter(x=>b.ids.includes(x.castId)&&(!b.kind||x.rar=='N'||x.rar==b.kind));
+const bnTop=pool=>pool.reduce((a,x)=>FORD.indexOf(x.rar)>FORD.indexOf(a)?x.rar:a,'N');
+function bnProb(pool,t){const have=new Set(pool.map(x=>x.rar));const fs=FIN.filter(([k])=>have.has(k));const sum=fs.reduce((a,b)=>a+b[1],0);const f=fs.find(a=>a[0]==t);return f&&sum?f[1]/sum:0}
+const bnKey=b=>b.id+'@'+b.start;
+function parseBanner(id,x,rest){const v=k=>{const f=x[k];if(!rest)return f;if(!f)return undefined;if('stringValue' in f)return f.stringValue;if('integerValue' in f)return Number(f.integerValue);if('doubleValue' in f)return f.doubleValue;if('arrayValue' in f)return (f.arrayValue.values||[]).map(e=>e.stringValue).filter(Boolean);return undefined};
+  const title=str(v('title'),24),ids=Array.isArray(v('ids'))?v('ids').filter(i=>typeof i=='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(i)).slice(0,300):[],start=Number(v('start'))||0,end=Number(v('end'))||0,kind=FORD.includes(v('kind'))?v('kind'):'';
+  if(!title||!ids.length||!(end>start))return null;return{id:'m_'+id,_id:id,title,sub:str(v('sub'),40)||'今週だけの特別なガチャ',ids,kind,start,end}}
+function drawBanner(){const el=$('#bn');if(!el)return;if(isLoading()||!CASTS.length||!REAL.length){el.hidden=true;return}
+  BN=curBanner();const pool=bnPool(BN);if(!pool.length){el.hidden=true;return}el.hidden=false;
+  const top=bnTop(pool),p=bnProb(pool,top),rec=S.bnr&&S.bnr[bnKey(BN)];
+  $('#bnT').textContent=BN.title;$('#bnS').textContent=`${BN.sub}(${BN.ids.length}人)`;
+  $('#bnL').textContent=`${fmtLeft(BN.end-Date.now())}で終了 ・ 次のガチャは金曜20時`;
+  const faces=BN.ids.map(id=>CASTS.find(c=>c.id==id)).filter(Boolean).slice(0,8);
+  $('#bnF').innerHTML=faces.map(c=>`<span class="bnf" title="${esc(c.name)}">${esc(c.name)}</span>`).join('')+(BN.ids.length>8?`<span class="bnf more">ほか${BN.ids.length-8}人</span>`:'');
+  $('#bnGoS').textContent=p?`【${fname(top)}】は1回あたり約${(p*100).toFixed(p<.01?2:1)}%・平均${Math.round(1/p).toLocaleString()}回${rec?` ・ あなたの最短 ${rec.best.toLocaleString()}回`:''}`:'';
+  $('#bnGo').querySelector('b').textContent=`【${fname(top)}】が出るまで引く`}
+async function bnGo(){if(BR.run||isLoading()||!BN)return;const pool=bnPool(BN);if(!pool.length)return;const top=bnTop(pool),b=BN;
+  BR.run=true;BR.stop=false;$('#bnGo').hidden=true;$('#bnRes').hidden=true;$('#bnRun').hidden=false;const lock=['#p1','#p10','#pf','#r1','#r10','#bn1','#bn10'];lock.forEach(x=>{const e=$(x);if(e)e.disabled=true});
+  let n=0,hit=null;const nowEl=$('#bnNow'),nEl=$('#bnN');const step=RM.matches?60:7;
+  while(!BR.stop&&!hit&&n<50000){for(let i=0;i<step&&!hit;i++){const g=roll(pool);if(!g)break;n++;const o=S.own[g.c.id];if(!o)S.own[g.c.id]={n:1,t:Date.now(),seen:false};else o.n++;
+      if(g.f==top)hit=g;else if(i==step-1)nowEl.textContent=`${g.c.name}【${fname(g.f)}】`}
+    nEl.textContent=n.toLocaleString();await new Promise(r=>setTimeout(r,RM.matches?0:45))}
+  S.pulls+=n;save();total();BR.run=false;$('#bnRun').hidden=true;$('#bnGo').hidden=false;lock.forEach(x=>{const e=$(x);if(e)e.disabled=false});drawFortune();
+  const box=$('#bnRes');
+  if(!hit){box.innerHTML=`<p class="os-stop">${n.toLocaleString()}回で止めました。引いたカードは図鑑に入っています。</p>`;box.hidden=false;drawBanner();return}
+  const key=bnKey(b);S.bnr=S.bnr||{};const r=S.bnr[key]||{best:0};const isBest=!r.best||n<r.best;S.bnr[key]={best:isBest?n:r.best,last:n};save();
+  if(!RM.matches)await cinematic(hit.c,hit.f);
+  const c=hit.c,sns=[];if(okHandle(c.ig))sns.push(`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(c.ig)}/" target="_blank" rel="noopener">${IC_IG} Instagram</a>`);if(okHandle(c.tt))sns.push(`<a class="btn" href="https://www.tiktok.com/@${encodeURIComponent(c.tt)}" target="_blank" rel="noopener">${IC_TT} TikTok</a>`);
+  box.innerHTML=`<div class="os-hit"><div class="os-big"><b>${n.toLocaleString()}</b>回目で【${esc(fname(hit.f))}】が出た!</div>${isBest&&r.best?'<div class="os-best">自己ベスト更新</div>':''}
+  <div class="os-card">${card(c,hit.f,{btn:1})}</div>
+  <div class="os-who"><b>${esc(c.name)}</b><span>${esc(c.store)} ・ ${esc(c.pref)}${esc(c.area)}</span></div>
+  <div class="os-acts"><button class="main" data-share>「${n.toLocaleString()}回目で出た」をシェア</button><button type="button" id="bnProf">プロフィールを見る</button>${sns.join('')}</div>
+  <button type="button" class="os-again" id="bnAgain">もう一度挑戦</button></div>`;
+  box.hidden=false;prepShare(c,hit.f,{n,title:b.title});box.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});
+  $('#bnAgain').onclick=()=>{box.hidden=true;bnGo()};$('#bnProf').onclick=()=>openCard(c.id);
+  const cd=box.querySelector('.card');if(cd)cd.onclick=()=>openCard(c.id);
+  drawBanner();if(CLOUD.state=='anon'&&!S.regAsked){S.regAsked=true;save();const nb=$('#syncnudge');if(nb)nb.hidden=false}
+}
+{const g=$('#bnGo');if(g){g.onclick=bnGo;$('#bnStop').onclick=()=>{BR.stop=true};
+  $('#bn1').onclick=()=>{if(BN)pull(1,{pool:bnPool(BN),title:BN.title})};$('#bn10').onclick=()=>{if(BN)pull(10,{pool:bnPool(BN),title:BN.title})};
+  setInterval(()=>{try{if(!BR.run)drawBanner()}catch(e){}},60000)}}
+
+/* ---------- 管理画面: 今週のガチャを組む ---------- */
+let BN_ERR='';
+const toLocalDT=t=>{const d=new Date(t+JST);return d.toISOString().slice(0,16)};
+const fromLocalDT=v=>{const t=Date.parse(v+':00Z');return isNaN(t)?0:t-JST};
+function bnRule(type,val){switch(type){
+  case 'area':{const [pf,an]=val.split('|');return{f:x=>x.pref==pf&&x.area==an,title:`${an}ガチャ`,sub:`${pf}・${an}のキャストだけが出ます`}}
+  case 'tag':return{f:x=>(x.tags||[]).includes(val),title:`${val}ガチャ`,sub:`「${val}」のキャストだけが出ます`};
+  case 'kind':{const e=Object.values(KIND2).find(k=>k[1]==val);return{f:x=>tiersOf(x).includes(val),kind:val,title:`${e?e[0]:val}ガチャ`,sub:`${e?e[0]:val}の写真があるキャストだけが出ます`}}
+  case 'bm':return{f:x=>x.bday&&+x.bday.slice(0,2)==+val,title:`${val}月生まれガチャ`,sub:`${val}月が誕生日のキャストだけが出ます`};
+  case 'new':return{f:x=>x.at&&Date.now()-x.at<30*DAY,title:'新人ガチャ',sub:'掲載から30日以内のキャストだけが出ます'};
+  default:return{f:x=>val.split(',').includes(x.id),title:'今週の特別ガチャ',sub:'運営が選んだキャストだけが出ます'}}}
+function renderBnAdmin(){const el=$('#bnAdmin');if(!el)return;const now=Date.now(),cur=curBanner();
+  const ws=weekStart(),cs=bnCands(),w0=Math.floor((ws-BN_EPOCH)/(7*DAY));
+  const plan=[0,1,2,3].map(k=>{const st=ws+k*7*DAY;const m=BANNERS.find(b=>b.start<=st+1&&st+1<b.end);const a=cs.length?cs[(((w0+k)%cs.length)+cs.length)%cs.length]:null;return{st,b:m||a,man:!!m}});
+  const areas=[...new Set(REAL.map(x=>x.pref+'|'+x.area))];
+  const opts={area:areas.map(k=>[k,k.replace('|','・')]),tag:TAGS.map(t=>[t,t]),kind:Object.values(KIND2).map(([n,t])=>[t,n]),bm:[...Array(12)].map((_,i)=>[String(i+1),`${i+1}月`]),new:[['30','掲載30日以内']]};
+  el.innerHTML=`<p style="margin:0 0 6px">いま出ているガチャ: <b>${esc(cur.title)}</b>(${cur.ids.length}人・${cur.auto?'自動':'手動'})</p>
+  <p class="note" style="margin:0 0 10px">何も組まなければ、毎週金曜20時にエリア・タイプ・写真の種類・誕生月・新人の中から${BN_MIN}人以上そろうテーマへ自動で切り替わります。手動で組んだガチャはその期間だけ優先されます。</p>
+  <div class="note" style="margin:0 0 12px">${plan.map(p=>`<div>${new Date(p.st+JST).toISOString().slice(5,10).replace('-','/')}(金)〜 ${p.b?esc(p.b.title)+(p.man?'(手動)':'(自動)'):'—'}</div>`).join('')}</div>
+  ${BANNERS.length?`<div class="rows">${BANNERS.slice().sort((a,b)=>a.start-b.start).map(b=>`<div class="row" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>${esc(b.title)}</b> ${b.ids.length}人 ・ ${toLocalDT(b.start).replace('T',' ')} 〜 ${toLocalDT(b.end).replace('T',' ')}${b.end<now?' (終了)':''}</span><button type="button" data-bndel="${esc(b._id)}">削除</button></div>`).join('')}</div>`:''}
+  <details style="margin-top:12px"><summary><b>ガチャを組む</b></summary>
+  <div class="two" style="margin-top:10px"><label>対象の決め方<select id="bnType"><option value="area">エリア</option><option value="tag">タイプ</option><option value="kind">写真の種類</option><option value="bm">誕生月</option><option value="new">新人</option><option value="pick">キャストを選ぶ</option></select></label><label>中身<select id="bnVal"></select></label></div>
+  <div id="bnPick" hidden style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${REAL.map(c=>`<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" value="${esc(c.id)}">${esc(c.name)}</label>`).join('')}</div>
+  <div class="two"><label>タイトル(24文字まで)<input id="bnTitle" maxlength="24"></label><label>ひと言(40文字まで)<input id="bnSub" maxlength="40"></label></div>
+  <div class="two"><label>開始<input type="datetime-local" id="bnStart" value="${toLocalDT(nextDrop())}"></label><label>終了<input type="datetime-local" id="bnEnd" value="${toLocalDT(nextDrop()+7*DAY)}"></label></div>
+  <p class="note" id="bnCount"></p>
+  <div class="btns"><button class="main" type="button" id="bnSave">このガチャを保存</button></div><p class="note" id="bnMsg">${BN_ERR=='permission-denied'?'保存するには、Firebaseのルールに「banners」の設定を追加して公開してください。':''}</p></details>`;
+  const fill=()=>{const t=$('#bnType').value;$('#bnPick').hidden=t!='pick';$('#bnVal').parentElement.hidden=t=='pick'||t=='new';$('#bnVal').innerHTML=(opts[t]||[]).map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join('');upd(true)};
+  const ids=()=>{const t=$('#bnType').value,v=t=='pick'?[...el.querySelectorAll('#bnPick input:checked')].map(i=>i.value).join(','):$('#bnVal').value;const r=bnRule(t,v);return{r,list:REAL.filter(r.f)}};
+  const upd=reset=>{const {r,list}=ids();if(reset){$('#bnTitle').value=r.title;$('#bnSub').value=r.sub}$('#bnCount').textContent=`対象 ${list.length}人${list.length<BN_MIN?`(${BN_MIN}人以上がおすすめです)`:''}`};
+  $('#bnType').onchange=fill;$('#bnVal').onchange=()=>upd(true);$('#bnPick').onchange=()=>upd(false);fill();
+  $('#bnSave').onclick=async()=>{const {r,list}=ids();const st=fromLocalDT($('#bnStart').value),en=fromLocalDT($('#bnEnd').value),title=$('#bnTitle').value.trim(),sub=$('#bnSub').value.trim(),m=$('#bnMsg');
+    if(!title)return m.textContent='タイトルを入れてください';if(!list.length)return m.textContent='対象のキャストがいません';if(!(en>st))return m.textContent='終了は開始より後にしてください';
+    try{const {fs,F}=FB;await F.addDoc(F.collection(fs,'banners'),{title,sub,ids:list.map(c=>c._id),kind:r.kind||'',start:st,end:en,at:Date.now()});m.textContent='保存しました'}catch(e){console.error(e);m.textContent=e&&e.code=='permission-denied'?'保存できませんでした。Firebaseのルールに「banners」の設定を追加して公開してください。':'保存できませんでした('+((e&&e.code)||'error')+')'}};
+  el.querySelectorAll('[data-bndel]').forEach(b=>b.onclick=async()=>{if(!confirm('このガチャを削除しますか?'))return;try{const {fs,F}=FB;await F.deleteDoc(F.doc(fs,'banners',b.dataset.bndel))}catch(e){alertBox('削除できませんでした('+((e&&e.code)||'error')+')')}});
+}
 /* dex */
 let dsort=(S.dex&&S.dex.sort)||'rar',downed=(S.dex&&S.dex.owned)||'all',drar=(S.dex&&S.dex.rar)||'all';
 const saveDex=()=>{S.dex={sort:dsort,owned:downed,rar:drar};save()};
@@ -355,7 +456,7 @@ function loadImg(src){return new Promise((ok,ng)=>{const i=new Image();i.onload=
 function svgSrc(c){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(portrait(c).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="500" height="700" '))}
 function photoSrc(c){if(okPhoto(c.photo))return c.photo.startsWith('data:')?c.photo:'/api/img?u='+encodeURIComponent(c.photo);return svgSrc(c)}
 function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
-async function shareImage(c,f){
+async function shareImage(c,f,n){
   const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),col=tcol(f);
   let g=x.createRadialGradient(W/2,H*.42,40,W/2,H*.45,H*.85);g.addColorStop(0,'#4a1a40');g.addColorStop(1,'#0b040b');x.fillStyle=g;x.fillRect(0,0,W,H);
   x.save();x.translate(W/2,H*.46);x.globalAlpha=.16;x.fillStyle=col;for(let i=0;i<24;i++){x.rotate(Math.PI/12);x.beginPath();x.moveTo(0,0);x.lineTo(-45,-1300);x.lineTo(45,-1300);x.fill()}x.restore();
@@ -382,17 +483,17 @@ async function shareImage(c,f){
   x.font=`800 34px ${G}`;const label=fname(f),bw=x.measureText(label).width+44;
   rr(x,cx+34,cy+34,bw,58,14);x.fillStyle=f=='SECRET'?'#000':col;x.fill();if(f=='SECRET'){x.strokeStyle='#ffe9a8';x.lineWidth=3;x.stroke()}
   x.fillStyle=f=='SECRET'?'#ffe9a8':'#1a0f18';x.textAlign='left';x.fillText(label,cx+56,cy+75);
-  x.textAlign='center';x.fillStyle='#fff';x.font=`800 46px ${G}`;x.fillText(`【${fname(f)}】を引いた!`,W/2,1145);
+  x.textAlign='center';x.fillStyle='#fff';x.font=`800 46px ${G}`;x.fillText(n?`${n.n.toLocaleString()}回目で【${fname(f)}】が出た!`:`【${fname(f)}】を引いた!`,W/2,1145,W-80);
   x.fillStyle='#bba9ab';x.font=`700 30px ${G}`;x.fillText(`${location.host}　#ヨルコレ`,W/2,1290);
   return await new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(new Error('blob')),'image/jpeg',.9));
 }
 const cardNo=c=>{const i=REAL.findIndex(x=>x.id==c.castId);return i>=0?i+1:0};
 const cardUrl=c=>c._id?`${location.origin}/card/${encodeURIComponent(c._id)}?r=${c.rar}`:`${location.origin}/`;
-function shareText(c,f){const n=cardNo(c);return `ヨルコレで【${fname(f)}】${c.name}（${c.pref}${c.area}）のカードを引いた！\n${n?`No.${n} `:''}#ヨルコレ #推し探しガチャ`}
-async function prepShare(c,f){
+function shareText(c,f,k){const n=cardNo(c);if(k)return `ヨルコレ「${k.title}」で、${k.n.toLocaleString()}回目で【${fname(f)}】${c.name}が出た！\nあなたは何回で出る？ #ヨルコレ #出るまで引く`;return `ヨルコレで【${fname(f)}】${c.name}（${c.pref}${c.area}）のカードを引いた！\n${n?`No.${n} `:''}#ヨルコレ #推し探しガチャ`}
+async function prepShare(c,f,k){
   if(SHARE&&SHARE.url)URL.revokeObjectURL(SHARE.url);
-  const me=SHARE={c,f,ready:false};
-  try{const b=await shareImage(c,f);if(SHARE!==me)return;me.file=new File([b],'yorucolle.jpg',{type:'image/jpeg'});me.url=URL.createObjectURL(b);me.ready=true}catch(e){console.error('シェア画像の作成に失敗',e);me.failed=true}
+  const me=SHARE={c,f,k,ready:false};
+  try{const b=await shareImage(c,f,k);if(SHARE!==me)return;me.file=new File([b],'yorucolle.jpg',{type:'image/jpeg'});me.url=URL.createObjectURL(b);me.ready=true}catch(e){console.error('シェア画像の作成に失敗',e);me.failed=true}
   updSheet();
 }
 document.body.insertAdjacentHTML('beforeend',`<div class="sheetbg" id="sheetbg" hidden><div class="sheet" role="dialog" aria-label="開封結果をシェア">
@@ -410,7 +511,7 @@ function updSheet(){
   $('#shimg').innerHTML=SHARE.ready?`<img src="${SHARE.url}" alt="シェア用のカード画像">`:'<div class="shph">画像を作成中…</div>';
 }
 function doShare(){
-  if(!SHARE)return;const {c,f}=SHARE,url=cardUrl(c),txt=shareText(c,f);
+  if(!SHARE)return;const {c,f,k}=SHARE,url=cardUrl(c),txt=shareText(c,f,k);
   $('#shtxt').innerHTML=`${esc(txt).replace(/\n/g,'<br>')}<span class="shu">${esc(url)}</span>`;
   $('#shpost').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt+'\n'+url);
   const pg=$('#shpage');pg.href=url;pg.hidden=!c._id;
@@ -419,7 +520,7 @@ function doShare(){
 }
 $('#shx').onclick=()=>$('#sheetbg').hidden=true;
 $('#sheetbg').onclick=e=>{if(e.target.id=='sheetbg')$('#sheetbg').hidden=true};
-$('#shcopy').onclick=async()=>{const {c,f}=SHARE;const t=shareText(c,f)+'\n'+cardUrl(c);
+$('#shcopy').onclick=async()=>{const {c,f,k}=SHARE;const t=shareText(c,f,k)+'\n'+cardUrl(c);
   try{await navigator.clipboard.writeText(t);$('#shcopy').textContent='コピーしました ✓'}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');$('#shcopy').textContent='コピーしました ✓'}catch(e2){}ta.remove()}};
 $('#shsave').onclick=async()=>{
   if(!SHARE||!SHARE.ready)return;
@@ -506,7 +607,7 @@ function parseApp(d){const x=d.data()||{};return{_id:d.id,name:str(x.name,16),st
 
 /* ---------- 運営ページ ---------- */
 if(IS_ADMIN_PAGE){
-  const PH={};let pendUnsub=null;
+  const PH={};let pendUnsub=null,bnUnsub=null;
   /* 申請写真(レア度ごと)の表示用URLを取りに行く。古い申請(写真1枚)はノーマル扱い */
   /* 申請の写真(写真1・写真2、古い形式も含む)を並べる */
   const appPaths=a=>{const m={},pp=a.photoPaths||{};if(pp.p1)m.p1=pp.p1;if(pp.p2)m.p2=pp.p2;let n=1;for(const t of FORD)if(pp[t]&&n<=2){if(!m['p'+n])m['p'+n]=pp[t];n++}if(a.photoPath&&!m.p1)m.p1=a.photoPath;return m};
@@ -639,6 +740,7 @@ if(IS_ADMIN_PAGE){
     if(!ok){login();$('#lgmsg').innerHTML=`このアカウント(${esc(u.email||'')})は運営として登録されていません。別のGoogleアカウントでログインしていないか確認してください。<br>Firestoreの <code>admins</code> コレクションに、ドキュメントID <code>${esc(u.uid)}</code> を追加してから再読み込みしてください。`;return}
     $('#lgbox').hidden=true;$('#acontent').hidden=false;$('#glogout').hidden=false;
     if(!apUnsub)apUnsub=FB.F.onSnapshot(FB.F.query(FB.F.collection(FB.fs,'appeals'),FB.F.where('status','==','open')),s=>{APPEALS=s.docs.map(d=>{const x=d.data()||{};return{_id:d.id,castId:str(x.castId,64),castName:str(x.castName,16),reason:str(x.reason,300),want:FORD.includes(x.want)?x.want:'',contact:str(x.contact,60),email:okEmail(x.email)?x.email:'',status:str(x.status,8),at:Number(x.at)||0}}).sort((a,b)=>b.at-a.at);renderAdmin()},e=>console.error(e));
+    if(!bnUnsub)bnUnsub=FB.F.onSnapshot(FB.F.collection(FB.fs,'banners'),q=>{BANNERS=q.docs.map(d=>parseBanner(d.id,d.data()||{},false)).filter(Boolean);renderBnAdmin()},e=>{console.warn('banners',e&&e.code);BN_ERR=e&&e.code||'error';renderBnAdmin()});renderBnAdmin();
     if(!pendUnsub)pendUnsub=FB.F.onSnapshot(FB.F.query(FB.F.collection(FB.fs,'applications'),FB.F.where('status','==','pending')),s=>{PEND=s.docs.map(parseApp).sort((a,b)=>b.at-a.at);renderAdmin()},e=>console.error(e));
     renderAdmin();
   };
@@ -660,6 +762,9 @@ function alertBox(t){$('#mbox').innerHTML=`<div style="grid-column:1/-1"><p>${es
   let live=false;
   const showErr=m=>{if(REAL.length)return;const msg='キャストを読み込めませんでした('+m+')。再読み込みしてください';const lt=$('#loadtxt'),lm=$('#loadmsg');if(lt&&isLoading()){lm.classList.add('err');lt.textContent=msg;return}const t=$('#tot');if(t){t.classList.add('err');t.textContent=msg}};
   /* SDKを待たずに、公開データをREST APIで先に読み込む(SDKが動かない環境でも表示できるように) */
+  (async()=>{try{/* 今週のガチャ(管理画面で組んだもの)。読めなければ自動のテーマを使う */
+    const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/banners?pageSize=100&key=${encodeURIComponent(cfg.apiKey)}`);if(!r.ok)return;
+    const j=await r.json();BANNERS=(j.documents||[]).map(d=>parseBanner(d.name.split('/').pop(),d.fields||{},true)).filter(Boolean);if(typeof drawBanner=='function')drawBanner()}catch(e){}})();
   (async()=>{try{
     const val=v=>{if(v==null)return '';if('booleanValue' in v)return v.booleanValue;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return Number(v.integerValue);if('doubleValue' in v)return v.doubleValue;if('arrayValue' in v)return (v.arrayValue.values||[]).map(val);if('mapValue' in v){const o={};for(const [k,x] of Object.entries(v.mapValue.fields||{}))o[k]=val(x);return o}return ''};
     const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/casts?pageSize=300&key=${encodeURIComponent(cfg.apiKey)}`);
@@ -1026,24 +1131,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-cast]');if
 /* ホーム */
 function fmtLeft(ms){const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?`${d}日${h}時間`:h?`${h}時間${m}分`:`${m}分`}
 function nextReset(){const j=new Date(Date.now()+JST);return Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate()+1)-JST}
-/* 回数を使い切ったあと: 待つ理由と、やれることを並べる */
-function drawOut(scroll){const box=$('#outbox');if(!box)return;const left=pullsLeft();if(left){box.hidden=true;return}
-  const today=jstDay(Date.now()),shared=S.shareDay==today,reg=CLOUD.state=='anon'&&!S.regBonus,regOff=(CLOUD.state=='off'||CLOUD.state=='local')&&!S.regBonus;
-  const mine=CASTS.filter(c=>REAL.length&&(okHandle(c.ig)||okHandle(c.tt))&&CAST.some(x=>x.castId==c.id&&S.own[x.id])).slice(0,6);
-  box.innerHTML=`<div class="ob-h"><b>今日の分は引き終わりました</b><span>また引けるまで <em>${fmtLeft(nextReset()-Date.now())}</em> ・ 新キャスト追加まで <em>${fmtLeft(nextDrop()-Date.now())}</em></span></div>
-  <div class="ob-acts">
-  <button type="button" class="ob-b" data-ob="share" ${shared?'disabled':''}><b>${shared?'今日のおまけは受け取り済み':`シェアして +${SHARE_BONUS}回`}</b><small>友だちに送ると、今日もう少し引けます</small></button>
-  ${reg||regOff?`<button type="button" class="ob-b ob-reg" data-ob="reg" ${regOff?'disabled':''}><b>${regOff?'登録は準備中です':`Googleで登録して +${REG_BONUS}回`}</b><small>図鑑が消えなくなり、機種変更しても続きから遊べます(1回だけ)</small></button>`:''}
-  </div>
-  <div class="ob-links"><button type="button" data-go2="dex">図鑑を見る</button><button type="button" data-go2="cast">キャストを探す</button><button type="button" data-go2="shindan">夜タイプ診断</button></div>
-  ${mine.length?`<div class="ob-sns"><div class="note">引いた推しのSNSをフォローして、次の告知を待とう</div><div class="hgrid">${mine.map(c=>castTile(c)).join('')}</div></div>`:''}`;
-  box.hidden=false;if(scroll)box.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'})}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-ob],[data-go2]');if(!b)return;
-  if(b.dataset.go2){show(b.dataset.go2);scrollTo(0,0);return}
-  if(b.dataset.ob=='reg'){linkGoogle();return}
-  if(b.dataset.ob=='share'){const today=jstDay(Date.now());if(S.shareDay==today)return;const url=location.origin+'/',text='夜の推しを集めるカードガチャ「ヨルコレ」 #ヨルコレ';let ok=false;
-    try{if(navigator.share){await navigator.share({title:'ヨルコレ',text,url});ok=true}else{await navigator.clipboard.writeText(text+' '+url);ok=true;alertBox('リンクをコピーしました。LINEやSNSに貼って送ってください。')}}catch(err){ok=false}
-    if(ok){S.shareDay=today;addExtra(SHARE_BONUS);drawOut(false);$('#outbox').hidden=true}}});
 function drawDrop(){const e=$('#hdrop');if(!e)return;const ms=nextDrop()-Date.now(),d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);const nw=CASTS.filter(c=>REAL.length&&isNew(c)),bd=CASTS.filter(c=>REAL.length&&isBday(c));
   e.innerHTML=`<div class="dropbar"><b>毎週金曜20時 新キャスト追加</b><span>次の追加まで あと${d?d+'日':''}${h}時間${d?'':m+'分'}</span></div>${bd.length?`<h3 class="hh">誕生日週のキャスト <small class="note">今週だけ出やすくなっています</small></h3><div class="hgrid">${bd.map(c=>castTile(c)).join('')}</div>`:''}${nw.length?`<h3 class="hh">今週の新キャスト</h3><div class="hgrid">${nw.slice(0,12).map(c=>castTile(c)).join('')}</div>`:''}`}
 setInterval(()=>{try{drawDrop()}catch(e){}},60000);
