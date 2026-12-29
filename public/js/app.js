@@ -105,7 +105,7 @@ const regOpen=id=>id=='all'||!REAL.length||regCount(id)>=MINR;
 const chipList=sel=>[['all','全国'],...REGIONS.map(r=>[r.id,r.n])].map(([id,nm])=>regOpen(id)?`<button data-r="${id}" aria-pressed="${id==sel}">${nm}</button>`:`<button data-r="${id}" aria-pressed="false" disabled title="掲載キャストが${MINR}人そろったら引けるようになります">${nm}<small style="display:block;font-size:11px;opacity:.8">${regCount(id)?`あと${Math.max(1,MINR-regCount(id))}人で解禁`:'近日公開'}</small></button>`).join('');
 function drawChips(){if(!regOpen(region))region='all';$('#regions').innerHTML=chipList(region);const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;const s=$('#p1s');if(s)s.textContent=`${rn}から1枚`}
 $('#regions').onclick=e=>{const b=e.target.closest('[data-r]');if(b&&!b.disabled){region=b.dataset.r;drawChips()}};
-function drawStack(){const cs=CASTS.slice(0,3);while(cs.length<3)cs.push(cs[0]||SAMPLE[0]);const p=cs.map(c=>{const ts=tiersOf(c),k=c.id+':'+ts[ts.length-1];return byId[k]||expand([c]).pop()}).reverse();$('#stack').innerHTML=[[p[0],-14,-58],[p[1],10,-46],[p[2],0,-50]].map(([c,r,x])=>card(c,c.rar,{style:`transform:translate(${x}%,-50%) rotate(${r}deg)`})).join('')}
+function drawStack(ids){const src=ids&&ids.length?CASTS.filter(c=>ids.includes(c.id)):CASTS;const tv=c=>{const ts=tiersOf(c);return FORD.indexOf(ts[ts.length-1])};const cs=src.map((c,i)=>[c,i]).sort((a,b)=>tv(b[0])-tv(a[0])||a[1]-b[1]).map(x=>x[0]).slice(0,3);while(cs.length<3)cs.push(cs[0]||SAMPLE[0]);const p=cs.map(c=>{const ts=tiersOf(c),k=c.id+':'+ts[ts.length-1];return byId[k]||expand([c]).pop()}).reverse();$('#stack').innerHTML=[[p[0],-14,-58],[p[1],10,-46],[p[2],0,-50]].map(([c,r,x])=>card(c,c.rar,{style:`transform:translate(${x}%,-50%) rotate(${r}deg)`})).join('')}
 const LG={N:'#c9c4cf',SILVER:'linear-gradient(180deg,#fff,#cfd7e2)',GOLD:'linear-gradient(180deg,#fff1c2,#e0b655)',KIRA:'linear-gradient(90deg,#ffb3d6,#ffe3f0)',HOLO:'linear-gradient(90deg,#9ff5e4,#b4c3ff,#ffc2dd)',PRISM:'linear-gradient(90deg,#ffa3cb,#ffe08f,#9ff5e4,#b4c3ff)',SECRET:'#000;color:#ffe9a8;outline:1px solid #ffe9a8'};
 $('#rates').innerHTML=FIN.map(([f,w,j])=>`<span class="rate"><b style="background:${LG[f]}">${j}</b>${w}%</span>`).join('');
 function roll(pool,min=0){
@@ -409,7 +409,7 @@ function drawBanner(){const el=$('#bn');if(!el)return;if(isLoading()||!CASTS.len
   BN=curBanner();const pool=bnPool(BN);if(!pool.length){el.hidden=true;return}el.hidden=false;
   const top=bnTop(pool),p=bnProb(pool,top);
   $('#bnT').textContent=BN.title;$('#bnS').textContent=`${BN.sub}(${BN.ids.length}人)`;
-  $('#bnL').textContent=`${fmtLeft(BN.end-Date.now())}で終了 ・ 次のガチャは金曜20時`;
+  $('#bnL').textContent=`${fmtLeft(BN.end-Date.now())}で終了 ・ 次のガチャは金曜20時`;try{drawStack(BN.ids)}catch(e){}
   const faces=BN.ids.map(id=>CASTS.find(c=>c.id==id)).filter(Boolean).slice(0,8);
   $('#bnF').innerHTML=faces.map(c=>`<span class="bnf" title="${esc(c.name)}">${esc(c.name)}</span>`).join('')+(BN.ids.length>8?`<span class="bnf more">ほか${BN.ids.length-8}人</span>`:'');
 }
