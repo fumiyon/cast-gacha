@@ -102,7 +102,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.
 /* gacha */
 const regCount=id=>CASTS.filter(c=>c.r==id).length;
 const regOpen=id=>id=='all'||!REAL.length||regCount(id)>=MINR;
-const chipList=sel=>[['all','全国'],...REGIONS.map(r=>[r.id,r.n])].map(([id,nm])=>regOpen(id)?`<button data-r="${id}" aria-pressed="${id==sel}">${nm}</button>`:`<button data-r="${id}" aria-pressed="false" disabled title="掲載キャストが${MINR}人そろったら引けるようになります">${nm}<small style="display:block;font-size:11px;opacity:.8">準備中 ${regCount(id)}人</small></button>`).join('');
+const chipList=sel=>[['all','全国'],...REGIONS.map(r=>[r.id,r.n])].map(([id,nm])=>regOpen(id)?`<button data-r="${id}" aria-pressed="${id==sel}">${nm}</button>`:`<button data-r="${id}" aria-pressed="false" disabled title="掲載キャストが${MINR}人そろったら引けるようになります">${nm}<small style="display:block;font-size:11px;opacity:.8">${regCount(id)?`あと${Math.max(1,MINR-regCount(id))}人で解禁`:'近日公開'}</small></button>`).join('');
 function drawChips(){if(!regOpen(region))region='all';$('#regions').innerHTML=chipList(region);const rn=region=='all'?'全国':REGIONS.find(r=>r.id==region).n;const s=$('#p1s');if(s)s.textContent=`${rn}から1枚`}
 $('#regions').onclick=e=>{const b=e.target.closest('[data-r]');if(b&&!b.disabled){region=b.dataset.r;drawChips()}};
 function drawStack(){const cs=CASTS.slice(0,3);while(cs.length<3)cs.push(cs[0]||SAMPLE[0]);const p=cs.map(c=>{const ts=tiersOf(c),k=c.id+':'+ts[ts.length-1];return byId[k]||expand([c]).pop()}).reverse();$('#stack').innerHTML=[[p[0],-14,-58],[p[1],10,-46],[p[2],0,-50]].map(([c,r,x])=>card(c,c.rar,{style:`transform:translate(${x}%,-50%) rotate(${r}deg)`})).join('')}

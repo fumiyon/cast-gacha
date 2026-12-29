@@ -77,12 +77,11 @@ var cur=localStorage.getItem(k);if(cur==null){localStorage.setItem(k,v)}else if(
 </div>
 <div class="panel stage">
   <div class="ctrl">
-    <div class="area"><h2>エリアを選んで引く</h2><div class="chips" id="regions"></div></div>
+    <div class="area"><span class="bn-tag">いつでも引ける</span><h2>通常ガチャ</h2><p class="note" style="margin:2px 0 8px">全国か、エリアを選んで引けます</p><div class="chips" id="regions"></div></div>
     <div class="pull">
       <button class="pbtn p1" id="p1"><b>1回引く</b><small id="p1s">全国から1枚</small></button>
       <button class="pbtn p10" id="p10"><b>10連ガチャ</b><small>ゴールド以上1枚確定!</small></button>
     </div>
-    <button class="pbtn pf" id="pf"><b>今日の運勢10連</b><small>1日1回・キラ以上1枚確定</small></button>
     <p class="note free" id="freeN">無料・登録なし・何回でも引けます</p>
     <p class="note" style="margin:4px 0 0">掲載エリアと店舗は順次追加中です。</p>
     <details class="rd"><summary>排出率を見る</summary><div class="rates" id="rates"></div>

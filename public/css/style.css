@@ -1617,7 +1617,6 @@ body.ivory #pk button{background:#ffffff14;color:#fff;border:1px solid #ffffff33
 .bn-faces{display:none}
 .stage{grid-template-columns:1fr!important}
 .stage .area h2{font-size:18px}
-#regions button:disabled{display:none}
-body.ivory .stage .pbtn.p10{background:#fff!important;color:var(--gold2)!important;border:1px solid var(--gold)!important;box-shadow:0 6px 16px #8c6a3414!important}
-body.ivory .stage .pbtn.p10 b,body.ivory .stage .pbtn.p10 small{color:var(--gold2)}
-body.ivory .stage .pbtn.p10::after{display:none}
+.stage .area h2{font-size:22px;margin:6px 0 0}
+body.ivory #regions button:disabled{opacity:1;background:transparent;border:1px dashed var(--ghair);color:#a69d90}
+body.ivory #regions button:disabled small{color:var(--gold)}
