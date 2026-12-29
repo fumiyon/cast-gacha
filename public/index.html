@@ -71,13 +71,13 @@ var cur=localStorage.getItem(k);if(cur==null){localStorage.setItem(k,v)}else if(
 <section id="v-gacha">
 <div class="panel bn" id="bn" hidden>
   <div class="bn-h"><span class="bn-tag">今週のガチャ</span><h2 id="bnT"></h2><p class="note" id="bnS"></p><p class="bn-left" id="bnL"></p></div>
+  <div class="stack" id="stack"></div>
   <div class="bn-faces" id="bnF"></div>
   <div class="bn-btns"><button class="pbtn p1" id="bn1"><b>1回引く</b></button><button class="pbtn p10" id="bn10"><b>10連</b></button></div>
 </div>
 <div class="panel stage">
-  <div class="stack" id="stack"></div>
   <div class="ctrl">
-    <div class="area"><h2>どの街から引く?</h2><div class="chips" id="regions"></div></div>
+    <div class="area"><h2>エリアを選んで引く</h2><div class="chips" id="regions"></div></div>
     <div class="pull">
       <button class="pbtn p1" id="p1"><b>1回引く</b><small id="p1s">全国から1枚</small></button>
       <button class="pbtn p10" id="p10"><b>10連ガチャ</b><small>ゴールド以上1枚確定!</small></button>

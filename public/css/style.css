@@ -1610,3 +1610,14 @@ body.ivory .pk-new{background:linear-gradient(135deg,#f6e7c1,#c9a46a);color:#1b1
 @media (max-width:720px){body.ivory nav[role=tablist]{background:#fffffff2!important}}
 body.ivory .pbtn.p10 b,body.ivory .pbtn.p10 small,body.ivory .pbtn.p10 span{color:#fff}
 body.ivory #pk button{background:#ffffff14;color:#fff;border:1px solid #ffffff33}
+
+/* ===== ガチャ画面の配置: 今週のガチャを主役に、引くボタンを整理 ===== */
+.bn .stack{height:230px;margin:6px 0 4px}
+.bn .stack .card{width:132px}
+.bn-faces{display:none}
+.stage{grid-template-columns:1fr!important}
+.stage .area h2{font-size:18px}
+#regions button:disabled{display:none}
+body.ivory .stage .pbtn.p10{background:#fff!important;color:var(--gold2)!important;border:1px solid var(--gold)!important;box-shadow:0 6px 16px #8c6a3414!important}
+body.ivory .stage .pbtn.p10 b,body.ivory .stage .pbtn.p10 small{color:var(--gold2)}
+body.ivory .stage .pbtn.p10::after{display:none}
