@@ -381,19 +381,21 @@ $('#gres').onclick=e=>{const c=e.target.closest('.card');if(c)openCard(c.dataset
 
 /* ---------- 今週のガチャ(毎週金曜20時に切り替わる期間限定ガチャ) ---------- */
 const BN_MIN=4,BN_EPOCH=Date.UTC(2026,0,2,11);/* 2026-01-02(金)20時JST */
+/* コードで決めておく今週のガチャ(管理画面のガチャが読めないときも出る。管理画面で組んだものが同じ期間にあればそちらが優先) */
+const FIXED_BANNERS=[{id:'m_fx_newyear2027',title:'お正月ガチャ',sub:'新年最初のガチャ。錦のキャストが出ます',ids:["3aPsiT684TTjAo3FfDgQ", "822qQqQF6NILZNVGENM5", "EHbAkV61FRcySrbYdhJF", "KDWGCe2I5o4PwxcJgkRw", "RCJ6eoF2vW6w6ecuSgoU", "duZPBisxO50f49ugztUz", "gjladYoarXoc5Lw03nuI", "jmId39gZXR9wavtTij0O", "k55LK2Lz9KJKlk8SF5dL", "p9MqxxQdsHP5oXYmZpAn", "sc1ytMh33eWUtUPrT8Ub", "yAtDTUBQ7LSXRbyYLLcr"],kind:'',start:Date.UTC(2027,0,1,11),end:Date.UTC(2027,0,8,11),fixed:1}];
 let BANNERS=[],BN=null;const BR={run:false,stop:false};
 const weekStart=()=>nextDrop()-7*DAY;
-function bnCands(){const c=[],seen=new Set();
+function bnCands(){const c=[],seen=new Set(),ref=weekStart();/* 週の途中でテーマが変わらないよう、新人・誕生月は週の始まりの時点で判定 */
   const add=(id,title,sub,f,kind='')=>{if(seen.has(id))return;const cs=CASTS.filter(f);if(cs.length>=BN_MIN){seen.add(id);c.push({id,title,sub,ids:cs.map(x=>x.id),kind,auto:1})}};
-  add('new','新人ガチャ','掲載から30日以内のキャストだけが出ます',x=>x.at&&Date.now()-x.at<30*DAY);
-  const m=new Date(Date.now()+JST).getUTCMonth()+1;add('bm'+m,`${m}月生まれガチャ`,`${m}月が誕生日のキャストだけが出ます`,x=>x.bday&&+x.bday.slice(0,2)==m);
+  add('new','新人ガチャ','掲載から30日以内のキャストだけが出ます',x=>x.at&&ref-x.at<30*DAY&&ref>=x.at);
+  const m=new Date(ref+JST).getUTCMonth()+1;add('bm'+m,`${m}月生まれガチャ`,`${m}月が誕生日のキャストだけが出ます`,x=>x.bday&&+x.bday.slice(0,2)==m);
   for(const [k,[nm,t]] of Object.entries(KIND2))add('k'+t,`${nm}ガチャ`,`${nm}の写真があるキャストだけが出ます`,x=>tiersOf(x).includes(t),t);
   const ar={};CASTS.forEach(x=>{const k=x.pref+'|'+x.area;ar[k]=(ar[k]||0)+1});
   Object.keys(ar).forEach(k=>{const [pf,an]=k.split('|');add('a'+k,`${an}ガチャ`,`${pf}・${an}のキャストだけが出ます`,x=>x.pref==pf&&x.area==an)});
   TAGS.forEach(t=>add('t'+t,`${t}ガチャ`,`「${t}」のキャストだけが出ます`,x=>(x.tags||[]).includes(t)));
   return c.sort((x,y)=>hashI(x.id)-hashI(y.id)||(x.id<y.id?-1:1))}
 function curBanner(){const now=Date.now();
-  const m=BANNERS.filter(b=>b.start<=now&&now<b.end).sort((x,y)=>y.start-x.start)[0];
+  const m=BANNERS.filter(b=>b.start<=now&&now<b.end).sort((x,y)=>y.start-x.start)[0]||FIXED_BANNERS.filter(b=>b.start<=now&&now<b.end)[0];
   if(m){const ids=m.ids.map(i=>'g_'+i).filter(i=>CASTS.some(c=>c.id==i));if(ids.length)return{...m,ids,auto:0}}
   const cs=bnCands();const ws=weekStart();
   if(!cs.length)return{id:'all',title:'全員集合ガチャ',sub:'掲載中のキャスト全員が出ます',ids:CASTS.map(x=>x.id),kind:'',start:ws,end:ws+7*DAY,auto:1};
