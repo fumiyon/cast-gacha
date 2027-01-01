@@ -383,10 +383,10 @@ $('#gres').onclick=e=>{const c=e.target.closest('.card');if(c)openCard(c.dataset
 const BN_MIN=4,BN_EPOCH=Date.UTC(2026,0,2,11);/* 2026-01-02(金)20時JST */
 let BANNERS=[],BN=null;const BR={run:false,stop:false};
 const weekStart=()=>nextDrop()-7*DAY;
-function bnCands(){const c=[],seen=new Set();
+function bnCands(){const c=[],seen=new Set(),ref=weekStart();/* 週の途中でテーマが変わらないよう、新人・誕生月は週の始まりの時点で判定 */
   const add=(id,title,sub,f,kind='')=>{if(seen.has(id))return;const cs=CASTS.filter(f);if(cs.length>=BN_MIN){seen.add(id);c.push({id,title,sub,ids:cs.map(x=>x.id),kind,auto:1})}};
-  add('new','新人ガチャ','掲載から30日以内のキャストだけが出ます',x=>x.at&&Date.now()-x.at<30*DAY);
-  const m=new Date(Date.now()+JST).getUTCMonth()+1;add('bm'+m,`${m}月生まれガチャ`,`${m}月が誕生日のキャストだけが出ます`,x=>x.bday&&+x.bday.slice(0,2)==m);
+  add('new','新人ガチャ','掲載から30日以内のキャストだけが出ます',x=>x.at&&ref-x.at<30*DAY&&ref>=x.at);
+  const m=new Date(ref+JST).getUTCMonth()+1;add('bm'+m,`${m}月生まれガチャ`,`${m}月が誕生日のキャストだけが出ます`,x=>x.bday&&+x.bday.slice(0,2)==m);
   for(const [k,[nm,t]] of Object.entries(KIND2))add('k'+t,`${nm}ガチャ`,`${nm}の写真があるキャストだけが出ます`,x=>tiersOf(x).includes(t),t);
   const ar={};CASTS.forEach(x=>{const k=x.pref+'|'+x.area;ar[k]=(ar[k]||0)+1});
   Object.keys(ar).forEach(k=>{const [pf,an]=k.split('|');add('a'+k,`${an}ガチャ`,`${pf}・${an}のキャストだけが出ます`,x=>x.pref==pf&&x.area==an)});
